@@ -8,9 +8,16 @@ const roles=['stsReferenceBack','stsReferenceChrome','nativePlayableRim'];
 const suffixes=['Back','Chrome','Rim'];
 export const qualityNames=qualityTiers.flatMap(tier=>suffixes.map(suffix=>'AbyssCardQuality'+tier+suffix));
 const child=(node,name)=>(node.children??node.controls).find(c=>c.name===name);
+function emptyMounts(face,materialRoles){
+  for(const role of materialRoles){
+    const mount=child(face,role);
+    if(!mount?.children?.length)throw Error('Missing authored card material '+face.name+'/'+role);
+    mount.children=[];
+  }
+}
 
 export function prepareCardQuality(layout,theme) {
-  const battle=child(child(layout,'stage'),'battlePanel');
+  const stage=child(layout,'stage'),battle=child(stage,'battlePanel');
   const reference=theme.officialAssets.stsCardReference;
   reference.geometryByTier=Object.fromEntries(qualityTiers.slice(1).map(tier=>[tier,cardTierGeometry(tier)]));
   const templates=[];
@@ -25,14 +32,9 @@ export function prepareCardQuality(layout,theme) {
         size:[...material.size],children:material.children});
     }
   }
-  for(let i=1;i<=10;i++) {
-    const face=child(battle,'card'+i);
-    for(const role of roles){
-      const mount=child(face,role);
-      if(!mount?.children?.length)throw Error('Missing authored hand material '+i+'/'+role);
-      mount.children=[];
-    }
-  }
+  for(let i=1;i<=10;i++)emptyMounts(child(battle,'card'+i),roles);
+  const focus=child(child(child(stage,'deckPanel'),'cardFocus'),'face');
+  emptyMounts(focus,roles.slice(0,2));
   return templates;
 }
 

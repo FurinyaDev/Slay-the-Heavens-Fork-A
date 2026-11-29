@@ -23,7 +23,7 @@ test('official hand materials switch within the same slots and retire under full
   const browser=bindBrowserQuality(parts,ids,Object.values(ids),templates);
   writeFileSync(join(out,'abyss_card_quality_binding.lua'),cardQualityBindingSource(tiers,browser));
   const cli=createRequire(import.meta.url).resolve('fengari-node-cli/src/lua-cli.js');
-  const run=spawnSync(process.execPath,[cli,'tests/lua/card_quality_slot_factory.lua'],{encoding:'utf8',
+  const run=spawnSync(process.execPath,[cli,'-e',"dofile('tests/lua/card_quality_slot_factory.lua')"],{encoding:'utf8',
     timeout:60000,env:{...process.env,LUA_PATH:out.replaceAll('\\','/')+'/?.lua;src/lua/?.lua;;'}});
   assert.ifError(run.error);
   assert.equal(run.status,0,run.stdout+run.stderr);

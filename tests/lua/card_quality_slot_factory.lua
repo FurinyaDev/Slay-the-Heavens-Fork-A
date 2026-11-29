@@ -52,6 +52,12 @@ assert(owned.stop() and owned.release());owned.abandon()
 assert(live==0 and not Roots.managed(face))
 wrongHistory=nil
 local factory=assert(Factory.new(stage,instantiate,destroy))
+local panel=stage:GetChild('deckPanel')
+local focus=panel:GetChild('cardFocus')
+local detail=focus:GetChild('face')
+for _,role in ipairs({'stsReferenceBack','stsReferenceChrome'})do
+    assert(#detail:GetChild(role):GetChildren()==0,'closed detail still owns historical card material')
+end
 assert(factory.readback(nil) and live==3)
 assert(factory.stop() and factory.release() and live==0)
 afterAttach=true
@@ -106,5 +112,46 @@ assert(host:closeExit())
 local route=battle:GetChild('topBar'):GetChild('battleRoute'):GetChild('hit')
 assert(route.click() and host.routeOpen and live==0,'full-screen route retained hand materials')
 assert(host:closeExit() and live==3*#hand and hand[1].uid==identity)
+
+local Display=require('abyss_card_display')
+local detailArt,detailCost=detail:GetChild('art'),detail:GetChild('cost')
+local noteHit=panel:GetChild('detailHit')
+local input=panel:GetChild('close'):GetChild('hit')
+local instance={cardId='body_slam',uid=2201,upgraded=false}
+run.deck={instance}
+local roomMount=F.control({name='roomMount',kind='container',size={150,210}})
+local retiredPart
+for _,key in ipairs({'A','B','C'})do
+    choose(key)
+    local active,parts=factory.readOnlyParts()
+    assert(active==key and #parts==2)
+    if retiredPart then assert(not pcall(factory.createReadOnlyPart,roomMount,retiredPart))end
+    local roomMaterial=factory.createReadOnlyPart(roomMount,parts[1])
+    assert(roomMaterial.name==parts[1].name and destroy(roomMaterial))
+    retiredPart=parts[1]
+    assert(host:openDeck())
+    if key=='A' then
+        afterAttach=true
+        assert(not host.deckUI:showCardDetails(instance) and not focus.visible)
+        assert(#detail:GetChild('stsReferenceBack'):GetChildren()==0,'failed detail attach leaked a backing')
+        local fits,placed=Display.writeFocusedBody(detail:GetChild('label'),'正文',detail,function()return 14,false end)
+        assert(not fits and not placed and #detail:GetChild('stsReferenceChrome'):GetChildren()==0,
+            'rejected detail text leaked the first focus mount')
+    end
+    assert(host.deckUI:showCardDetails(instance))
+    assert(focus.visible and Skin.referenceGeometry(detail).cardFaceTier==key)
+    assert(detailCost.text=='1' and detail:GetChild('label').text==host.deckUI.cardDetail.current.text)
+    assert(host.deckUI:toggleUpgradePreview() and detailCost.text=='0' and not instance.upgraded)
+    for _,part in ipairs(parts)do
+        local children=detail:GetChild(part.role):GetChildren()
+        assert(#children==1 and children[1].name==part.name)
+    end
+    assert(detail:GetChild('art')==detailArt and detail:GetChild('cost')==detailCost)
+    assert(panel:GetChild('detailHit')==noteHit and panel:GetChild('close'):GetChild('hit')==input)
+    assert(host:closeDeck() and not focus.visible)
+    local _,released=Display.clearFocusedFace(detail)
+    assert(released)
+    for _,part in ipairs(parts)do assert(#detail:GetChild(part.role):GetChildren()==0)end
+end
 assert(factory.stop() and factory.release() and live==0 and made==removed)
 print('QUALITY_SLOT_PASS created='..made..' destroyed='..removed..' hand='..#hand)

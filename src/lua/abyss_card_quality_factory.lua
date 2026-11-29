@@ -4,6 +4,7 @@ local CardSkin=require('abyss_card_skin')
 local CardDisplay=require('abyss_card_display')
 local M={}
 local roles={'stsReferenceBack','stsReferenceChrome','nativePlayableRim'}
+local readOnlyRoles={roles[1],roles[2]}
 local function same(a,b)
     return a==b or a and b and a.id~=nil and a.id==b.id
 end
@@ -23,7 +24,7 @@ local function release(slot,destroy)
     CardSkin.resetReference(slot.box)
     CardDisplay.resetReference(slot.box)
     local empty=true
-    for _,role in ipairs(roles)do
+    for _,role in ipairs(slot.roles)do
         local mount=slot.mounts[role]
         -- These mounts are exclusively owned and generated empty. Enumeration
         -- also recovers a creation that attached a native before throwing.
@@ -64,8 +65,11 @@ function M.new(stage,instantiate,destroy,binding,onOwned)
     if not tiers then return end
     assert(type(instantiate)=='function' and type(destroy)=='function','native card quality ports unavailable')
     local battle=stage:GetChild('battlePanel')
+    local focus=stage:GetChild('deckPanel'):GetChild('cardFocus'):GetChild('face')
     local factory,slots={},{}
-    local releaseBrowser,retirementFailed
+    local readOnly={}
+    for tier,parts in pairs(tiers)do readOnly[tier]={parts[1],parts[2]}end
+    local releaseBrowser,releaseReadOnly,retirementFailed
     local key,stopped,busy='history',true,false
     local function transaction(action,...)
         if busy then return false end
@@ -77,13 +81,17 @@ function M.new(stage,instantiate,destroy,binding,onOwned)
     local function ensure(slot)
         if slot.verified then return true end
         if slot.dirty and not release(slot,destroy) then return false end
-        local ok,value=pcall(attach,slot,tiers[key],instantiate)
+        local parts=slot.focus and readOnly[key] or tiers[key]
+        local ok,value=pcall(function()
+            return attach(slot,parts,instantiate) and (not slot.focus or complete(slot,parts))
+        end)
         if ok and value then return true end
         release(slot,destroy)
         return false
     end
     local function clearAll()
         if releaseBrowser and releaseBrowser()~=true then return false end
+        if releaseReadOnly and releaseReadOnly()~=true then return false end
         local cleared=true
         for _,slot in ipairs(slots)do
             if slot.dirty then
@@ -93,38 +101,52 @@ function M.new(stage,instantiate,destroy,binding,onOwned)
         end
         return cleared
     end
-    for i=1,10 do
-        local slot={box=assert(battle:GetChild('card'..i)),mounts={},roots={}}
-        for _,role in ipairs(roles)do
+    local function addSlot(box,materialRoles,isFocus)
+        local slot={box=box,mounts={},roots={},roles=materialRoles,focus=isFocus}
+        for _,role in ipairs(materialRoles)do
             local mount=assert(slot.box:GetChild(role))
             assert(#mount:GetChildren()==0,'card quality mount already occupied')
             slot.mounts[role]=mount
         end
         slot.ensure=function() return not stopped and (slot.verified or transaction(ensure,slot)) end
         slot.release=function() return not slot.dirty or transaction(release,slot,destroy) end
-        slots[i]=slot
+        slots[#slots+1]=slot
     end
+    for i=1,10 do addSlot(assert(battle:GetChild('card'..i)),roles)end
+    addSlot(focus,readOnlyRoles,true)
     function factory.browserParts()
         if binding.browser and key~='history' then return key,binding.browser[key] end
     end
     function factory.onBrowserRelease(callback)
         releaseBrowser=callback
     end
-    function factory.createBrowserPart(parent,part)
-        assert(not stopped and not busy,'native browser tier is changing')
-        local _,current=factory.browserParts()
+    local function createPart(parent,part,current,surface)
+        assert(not stopped and not busy,'native '..surface..' tier is changing')
         for _,allowed in ipairs(current or {})do
             if part.name==allowed.name and part.role==allowed.role and part.templateIndex==allowed.templateIndex then
-                local root=assert(instantiate(part.templateIndex,parent,part.name),'browser material allocation rejected')
-                assert(count(root)==allowed.nodes,'browser material native readback differs')
+                local root=assert(instantiate(part.templateIndex,parent,part.name),surface..' material allocation rejected')
+                assert(count(root)==allowed.nodes,surface..' material native readback differs')
                 return root
             end
         end
-        error('browser material belongs to a retired tier')
+        error(surface..' material belongs to a retired tier')
+    end
+    function factory.createBrowserPart(parent,part)
+        local _,current=factory.browserParts()
+        return createPart(parent,part,current,'browser')
+    end
+    function factory.readOnlyParts()
+        return key,readOnly[key]
+    end
+    function factory.onReadOnlyRelease(callback)
+        releaseReadOnly=callback
+    end
+    function factory.createReadOnlyPart(parent,part)
+        return createPart(parent,part,readOnly[key],'read-only card')
     end
     function factory.abandon()
         stopped=true
-        releaseBrowser=nil
+        releaseBrowser,releaseReadOnly=nil,nil
         for _,slot in ipairs(slots)do Roots.unbind(slot.box,slot) end
     end
     function factory.stop()
@@ -151,7 +173,7 @@ function M.new(stage,instantiate,destroy,binding,onOwned)
         if stopped and not slots[1].dirty and not transaction(ensure,slots[1]) then return false end
         if not slots[1].verified then return false end
         for _,slot in ipairs(slots)do
-            if slot.dirty and not complete(slot,tiers[key]) then return false end
+            if slot.dirty and not complete(slot,slot.focus and readOnly[key] or tiers[key]) then return false end
         end
         return true
     end

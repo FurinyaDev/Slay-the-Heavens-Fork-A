@@ -33,4 +33,14 @@ function M.release(box)
     local slot=owner(box)
     return not slot or slot.release()
 end
+function M.prepareFocus(box)
+    local slot=box and owner(box)
+    if not slot or not slot.focus then return true end
+    local existing=slot.verified
+    return slot.ensure(),not existing
+end
+function M.releaseFocus(box)
+    local slot=box and owner(box)
+    return not slot or not slot.focus or slot.release()
+end
 return M

@@ -127,6 +127,10 @@ function M.clearNativeArt(box,fallback)
     end
     return intent,true
 end
+function M.clearFocusedFace(box)
+    local intent,cleared=M.clearNativeArt(box)
+    return intent,CardRoots.releaseFocus(box) and cleared
+end
 local function nativeSlot(pool,index)
     local group=assert(pool:GetChild(string.format('group%03d',math.floor((index-1)/60))),'missing native art group')
     return assert(group:GetChild(string.format('shape%04d',index-1)),'missing native art slot')
@@ -501,7 +505,11 @@ function M.writeBody(control,text,face,fitText,referenceParts)
     return publishBody(control,text,face,fitText,referenceParts,false)
 end
 function M.writeFocusedBody(control,text,face,fitText)
-    return publishBody(control,text,face,fitText,nil,true)
+    local ready,created=CardRoots.prepareFocus(face)
+    if not ready then return false,false end
+    local fits,placed=publishBody(control,text,face,fitText,nil,true)
+    if created and not (fits and placed) then CardRoots.releaseFocus(face)end
+    return fits,placed
 end
 function M.bodyOverflows(control)
     local state=bodyStates[control]
