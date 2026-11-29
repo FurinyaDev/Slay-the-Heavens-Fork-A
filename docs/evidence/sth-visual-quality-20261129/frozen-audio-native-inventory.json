@@ -1,0 +1,129 @@
+{
+  "sourceCommit": "c363729e96375242494f46bb3cb17664f931700a",
+  "sourceDirty": false,
+  "buildId": "5349b48b-45c3-44ea-b578-6fd7a1426485",
+  "payloadDigest": "5b48cae9860b090e0a124acf966709bd71c99a9ec3e933517576b1de55c2f683",
+  "sha256": "13dc3d972b8fb78dcd536f0dbd9618dcdbfbab7a0216322d3a3c12d85260b320",
+  "bytes": 23011220,
+  "scope": "Read-only native layout and template definitions from the same offline audio GIL.",
+  "layoutDefinitions": 21950,
+  "roomDefinitions": 9995,
+  "templateCount": 23,
+  "templates": [
+    {
+      "name": "AbyssCardQualityhistoryBack",
+      "templateIndex": 1073769245,
+      "definitions": 42
+    },
+    {
+      "name": "AbyssCardQualityhistoryChrome",
+      "templateIndex": 1073769287,
+      "definitions": 219
+    },
+    {
+      "name": "AbyssCardQualityhistoryRim",
+      "templateIndex": 1073769506,
+      "definitions": 46
+    },
+    {
+      "name": "AbyssCardQualityABack",
+      "templateIndex": 1073769552,
+      "definitions": 37
+    },
+    {
+      "name": "AbyssCardQualityAChrome",
+      "templateIndex": 1073769589,
+      "definitions": 128
+    },
+    {
+      "name": "AbyssCardQualityARim",
+      "templateIndex": 1073769717,
+      "definitions": 22
+    },
+    {
+      "name": "AbyssCardQualityBBack",
+      "templateIndex": 1073769739,
+      "definitions": 33
+    },
+    {
+      "name": "AbyssCardQualityBChrome",
+      "templateIndex": 1073769772,
+      "definitions": 42
+    },
+    {
+      "name": "AbyssCardQualityBRim",
+      "templateIndex": 1073769814,
+      "definitions": 19
+    },
+    {
+      "name": "AbyssCardQualityCBack",
+      "templateIndex": 1073769833,
+      "definitions": 18
+    },
+    {
+      "name": "AbyssCardQualityCChrome",
+      "templateIndex": 1073769851,
+      "definitions": 22
+    },
+    {
+      "name": "AbyssCardQualityCRim",
+      "templateIndex": 1073769873,
+      "definitions": 6
+    },
+    {
+      "name": "AbyssQualityADeckBrowserBack",
+      "templateIndex": 1073769879,
+      "definitions": 37
+    },
+    {
+      "name": "AbyssQualityADeckBrowserBanner",
+      "templateIndex": 1073769916,
+      "definitions": 44
+    },
+    {
+      "name": "AbyssQualityADeckBrowserFrame0",
+      "templateIndex": 1073769960,
+      "definitions": 51
+    },
+    {
+      "name": "AbyssQualityADeckBrowserFrame1",
+      "templateIndex": 1073770011,
+      "definitions": 29
+    },
+    {
+      "name": "AbyssQualityBrowserEmptyFrame",
+      "templateIndex": 1073770040,
+      "definitions": 1
+    },
+    {
+      "name": "AbyssQualityBDeckBrowserBack",
+      "templateIndex": 1073770041,
+      "definitions": 33
+    },
+    {
+      "name": "AbyssQualityBDeckBrowserBanner",
+      "templateIndex": 1073770074,
+      "definitions": 24
+    },
+    {
+      "name": "AbyssQualityBDeckBrowserFrame0",
+      "templateIndex": 1073770098,
+      "definitions": 13
+    },
+    {
+      "name": "AbyssQualityCDeckBrowserBack",
+      "templateIndex": 1073770111,
+      "definitions": 18
+    },
+    {
+      "name": "AbyssQualityCDeckBrowserBanner",
+      "templateIndex": 1073770129,
+      "definitions": 9
+    },
+    {
+      "name": "AbyssQualityCDeckBrowserFrame0",
+      "templateIndex": 1073770138,
+      "definitions": 8
+    }
+  ]
+}

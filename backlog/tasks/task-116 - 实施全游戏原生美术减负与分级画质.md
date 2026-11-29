@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-29 03:47'
-updated_date: '2026-11-29 03:55'
+updated_date: '2026-11-29 04:23'
 labels: []
 dependencies: []
 references:
@@ -45,3 +45,9 @@ ordinal: 226000
 <!-- SECTION:PLAN:BEGIN -->
 先冻结正式与热修基线并查实资源和 SDK 合同，再落各自独立实现，最后集成实际树并按同一候选验证。
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+冻结源码 c363729e96375242494f46bb3cb17664f931700a 已通过 43 项 Node 定向、10 个 Lua Hotfix 回归、同种子三次 14 阶段离线 Host 和本地许可清单。实际挂载单卡 A237/B144/C96，独立资源台账、图证及制品身份见 docs/evidence/sth-visual-quality-20261129。正式放行保持 NO-GO，房间根 9,995 个原生定义及合法峰值待治理，未来插画完整配置和实体设备持续验收待完成。以 release 候选为基线的质量棘轮仍报 12 项。
+<!-- SECTION:NOTES:END -->

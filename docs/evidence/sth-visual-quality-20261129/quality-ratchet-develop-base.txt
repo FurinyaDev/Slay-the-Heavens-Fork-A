@@ -1,0 +1,18 @@
+src/lua/abyss_deck_browser.lua:150: match: CC 9 -> 17 exceeds 15
+src/lua/abyss_deck_browser.lua:208: prepare: CC 15 -> 17 exceeds 15
+src/lua/abyss_deck_ui.lua:1: Module length 1109 -> 1208 exceeds 1109; extract a cohesive owner
+src/lua/abyss_deck_ui.lua:237: M.new: CC 27 -> 31 exceeds 27
+src/lua/abyss_deck_ui.lua:340: paintBrowse: CC 12 -> 19 exceeds 15
+src/lua/abyss_deck_ui.lua:638: browserModel: CC new -> 24 exceeds 15
+src/lua/abyss_deck_ui.lua:656: paintBrowser: CC 22 -> 24 exceeds 22
+src/lua/abyss_deck_ui.lua:874: self.open: CC 25 -> 47 exceeds 25
+src/lua/abyss_deck_ui.lua:978: self.update: CC 17 -> 21 exceeds 17
+src/lua/abyss_deck_ui.lua:1109: self.back: CC 19 -> 20 exceeds 19
+src/lua/abyss_map_ui.lua:1: Module length 917 -> 1136 exceeds 1000; extract a cohesive owner
+src/lua/abyss_map_ui.lua:344: M.new: CC 18 -> 21 exceeds 18
+src/lua/abyss_map_ui.lua:673: paintVisibleRoom: CC new -> 26 exceeds 15
+src/lua/abyss_map_ui.lua:731: paintMapRoom: CC new -> 25 exceeds 15
+src/lua/abyss_map_ui.lua:808: self.update: CC 20 -> 21 exceeds 20
+src/lua/abyss_monster_art.lua:116: view:write: CC 12 -> 16 exceeds 15
+src/lua/abyss_traveler_portraits.lua:714: paintRow: CC 15 -> 21 exceeds 15
+Quality ratchet blocked: 68 changed Lua; 17 new violations; 32a15219 -> ceaf0acc

@@ -1,0 +1,16 @@
+{
+  "sourceCommit": "c363729e96375242494f46bb3cb17664f931700a",
+  "auditorCommit": "36b71c23",
+  "buildId": "5349b48b-45c3-44ea-b578-6fd7a1426485",
+  "payloadDigest": "5b48cae9860b090e0a124acf966709bd71c99a9ec3e933517576b1de55c2f683",
+  "artifactSha256": "13dc3d972b8fb78dcd536f0dbd9618dcdbfbab7a0216322d3a3c12d85260b320",
+  "artifactBytes": 23011220,
+  "verifiedQualityTemplateIds": 23,
+  "nativeLayoutDefinitions": 21950,
+  "roomDefinitions": 9995,
+  "auditOk": true,
+  "issues": [],
+  "officialPlaytest": "NOT_TESTED",
+  "officialListening": "NOT_TESTED",
+  "scope": "Read-only evidence from the frozen offline audio GIL. Native artifact bytes were identical before and after the audit."
+}
