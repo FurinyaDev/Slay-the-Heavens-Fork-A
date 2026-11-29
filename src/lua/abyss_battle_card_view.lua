@@ -169,6 +169,36 @@ end
 local function handMetadata(battle)
     if battle then return battle.turn,#battle.hand end
 end
+local function copyFields(value)
+    local fields={}
+    for key,field in pairs(value) do fields[key]=field end
+    return fields
+end
+local function sameFields(value,fields)
+    for key,field in pairs(value) do if fields[key]~=field then return false end end
+    for key in pairs(fields) do if value[key]==nil then return false end end
+    return true
+end
+local function selectionFaceFor(view,context,source,aimUid)
+    if not context.fighting or not context.active or aimUid or view.potionAim then return end
+    local battle=context.battle
+    local slots={}
+    for i,card in ipairs(battle.hand) do
+        local display=context.presentation[card.cardId]
+        slots[i]={fields=copyFields(card),display=display,nativeArt=display.nativeArt,base=battle.catalog.cards[card.cardId]}
+    end
+    return {data=context.data,presentation=context.presentation,source=source,target=view.target,slots=slots,
+        energy=battle.energy,statuses=copyFields(battle.player.statuses)}
+end
+local function sameSelectionCards(face,battle)
+    if face.energy~=battle.energy or not sameFields(battle.player.statuses,face.statuses) then return false end
+    for i,card in ipairs(battle.hand) do
+        local slot=face.slots[i]
+        if not slot or slot.display~=face.presentation[card.cardId] or slot.base~=battle.catalog.cards[card.cardId]
+            or slot.nativeArt~=slot.display.nativeArt or not sameFields(card,slot.fields) then return false end
+    end
+    return true
+end
 local function localBattle(view)
     local run=view.run
     if not view.active or view.busy
@@ -185,6 +215,13 @@ local function matchingHand(view,battle,geometry)
         if not pose or pose.box.alive==false or pose.box~=geometry.child('card'..i)then return false end
     end
     return true
+end
+local function selectionFaceReady(view,controls,face,battle,geometry,eventTail)
+    if not face or face.data~=view.data or face.presentation~=view.presentation
+        or face.source~=controls.platform.imageSource or face.target~=view.target then return false end
+    if view.cardAim or view.info or view.carry or view.gesture or controls.child('dragLayer').visible
+        or not matchingHand(view,battle,geometry) then return false end
+    return eventTail==battle.events[#battle.events] and sameSelectionCards(face,battle)
 end
 local function localAimBattle(view,geometry,g)
     if Theme.presentationProfile~='official-assets-first' then return end
@@ -428,6 +465,7 @@ function M.new(view, controls)
     local glowBoxes={}
     local handGeometryOwner={}
     local paintGeneration,handPlayable=0,false
+    local selectionFace
     local handWidth,handHeight,handTurn,handCount,handTop,openingHand,eventTail
     local recentDrawOrigins={}
     local function syncHandViewport(current)
@@ -610,6 +648,7 @@ function M.new(view, controls)
     end
     local function suspendHand()
         paintGeneration=paintGeneration+1
+        selectionFace=nil
         if not handSuspended then handSuspended=releaseCoveredHand(child) end
     end
     local function finishHand(battle,playable,selectedBox)
@@ -628,6 +667,7 @@ function M.new(view, controls)
         paintGeneration=paintGeneration+1
         local paint=paintGeneration
         handSuspended=false
+        selectionFace=nil
         local context = { data = data, presentation = presentation, battle = battle, fighting = fighting,run=view.run,
             active = active, reward = reward, rewards = picking and Run.rewardOptions(view.run) or {} }
         local aimUid, aimTarget = currentAim(view,dragTarget)
@@ -645,6 +685,7 @@ function M.new(view, controls)
             if card then playable = playable or card.enabled end
             if hotBox then selectedBox,handTop=hotBox,i end
         end
+        selectionFace=selectionFaceFor(view,context,controls.platform.imageSource,aimUid)
         return finishHand(fighting and battle,playable,selectedBox)
     end
     local function geometryPorts()
@@ -691,6 +732,10 @@ function M.new(view, controls)
         if not battle or view.carry or view.gesture and (view.gesture.moving or view.info) then return false end
         -- A fresh hand press can retire carry before hiding its native aim and target preview.
         if child('dragLayer').visible or not matchingHand(view,battle,geometryPorts()) then return false end
+        return refreshHandFocus(battle)
+    end
+    local function refreshSelection(battle)
+        if handSuspended or not selectionFaceReady(view,controls,selectionFace,battle,geometryPorts(),eventTail) then return false end
         return refreshHandFocus(battle)
     end
 
@@ -748,10 +793,12 @@ function M.new(view, controls)
     end
     local function destroy()
         paintGeneration=paintGeneration+1
+        selectionFace=nil
         for _,box in pairs(glowBoxes)do CardGlow.clear(box)end
         glowBoxes={}
     end
     return { renderCards = renderCards, suspendHand = suspendHand, renderDrag = renderDrag, refreshHover=refreshHover,
-        refreshAim=refreshAim, refreshReward=refreshReward, refreshRetiredDrag=refreshRetiredDrag, update = update, destroy=destroy }
+        refreshAim=refreshAim, refreshReward=refreshReward, refreshRetiredDrag=refreshRetiredDrag, refreshSelection=refreshSelection,
+        update = update, destroy=destroy }
 end
 return M
