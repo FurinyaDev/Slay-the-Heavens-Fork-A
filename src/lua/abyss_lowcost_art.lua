@@ -2,6 +2,7 @@
 local Theme=require('abyss_theme')
 local M={}
 local painted=setmetatable({},{__mode='k'})
+local suppressedAtlas=setmetatable({},{__mode='k'})
 local function poolFor(icon)
  if not icon or icon.alive==false then return nil end
  if type(icon.name)~='string' then return nil end
@@ -16,6 +17,16 @@ local function current(pool,icon,state)
  return painted[pool]==state and pool.alive~=false and icon.alive~=false
   and icon.parent==state.parent and pool.parent==state.parent
 end
+local function paintAtlas(icon,pool,hide)
+ local parent=icon.parent
+ suppressedAtlas[icon]=hide or nil
+ visible(icon,not hide)
+ -- A native setter may paint the next relic and complete this older write last.
+ local nextOwner=pool and painted[pool]
+ local nextHides=suppressedAtlas[icon] or (nextOwner and nextOwner.hideAtlas)
+ if (hide==true)==(nextHides==true) or icon.alive==false or icon.parent~=parent then return end
+ if nextHides or not nextOwner or not nextOwner.ready then visible(icon,not nextHides)end
+end
 local function fallback(pool,icon,state,restore)
  visible(pool,false)
  local active=painted[pool]
@@ -25,7 +36,7 @@ local function fallback(pool,icon,state,restore)
   if not active.asset then return end
   active.ready=false
  elseif restore==false then return end
- visible(icon,not active.hideAtlas)
+ paintAtlas(icon,pool,active.hideAtlas)
 end
 local function check(pool,icon,state)
  if current(pool,icon,state)then return end
@@ -105,10 +116,12 @@ function M.paint(icon,kind,id,size,platform)
  -- The official atlas entry for Blue Candle is the generic treasure box.
  local hideAtlas=kind=='relic' and id=='blue_candle' and Theme.presentationProfile=='official-assets-first'
  local pool=poolFor(icon)
+ local wasSuppressed=icon and suppressedAtlas[icon]
  if not pool then
-  if hideAtlas and icon and icon.alive~=false then visible(icon,false)end
+  if (hideAtlas or wasSuppressed) and icon and icon.alive~=false then paintAtlas(icon,nil,hideAtlas)end
   return false
  end
+ if not hideAtlas then suppressedAtlas[icon]=nil end
  local registry=Theme.lowCostArt and Theme.lowCostArt[kind]
  local asset=registry and registry.assets[id]
  if not asset or not platform.imageSource or not platform.color then
@@ -128,7 +141,10 @@ function M.paint(icon,kind,id,size,platform)
 end
 function M.hide(icon,restore)
  local pool=poolFor(icon)
- if not pool then return end
+ if not pool then
+  if restore~=false and icon and suppressedAtlas[icon] and icon.alive~=false then paintAtlas(icon,nil,false)end
+  return
+ end
  hidePool(pool,icon,restore)
 end
 -- Relic consumed/charged presentation must colour the actual native shapes,
