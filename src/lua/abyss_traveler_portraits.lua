@@ -105,7 +105,6 @@ local function controller(host, data, display, templates, options)
     local phase,generation,nextIndex='idle',0,1
     local page,group,pageIndex,groupIndex=nil,nil,0,0
     local revealGroups,revealIndex,revealedPages={},1,{}
-    local presenting=false
     local unmaskedTemplate
     local working,pending,hiding=false,false,false
     local reason,cleanupFailures=nil,0
@@ -149,7 +148,7 @@ local function controller(host, data, display, templates, options)
     end
     -- Official ClientUIBaseControl: active/visible are read-only observations;
     -- SetActive also gates attached scripts. These slots carry no root script.
-    -- V25 and progressive selection use checked transitions. Legacy profiles
+    -- V25 and official selection use checked transitions. Legacy profiles
     -- retain their setter ordering, and pausing keeps the cache.
     local function nativeTransition(active,visible,reset)
         activationEpoch=activationEpoch+1
@@ -287,15 +286,9 @@ local function controller(host, data, display, templates, options)
             nativeActive=nativeActive,nativeStateKnown=known,nativePaused=nativePaused,
             shown=fixedSelectionTemplate and host.alive~=false and host.visible==true}
     end
-    -- Keep the first broad layers together. The initial base alone is a flat
-    -- underpaint; the second authored group gives the scene readable structure.
-    local function hasSelectionImage()
-        return revealIndex>math.min(2,math.ceil(#data.rows/GROUP_SIZE))
-    end
     function self.present(_,wanted)
-        presenting=wanted
         if phase~='building' and phase~='ready' then return false end
-        local visible=wanted and hasSelectionImage()
+        local visible=wanted and phase=='ready'
         if host.visible==visible and host.active==wanted then return true end
         return transition(wanted,visible,false)
     end
@@ -348,7 +341,6 @@ local function controller(host, data, display, templates, options)
             call(token,revealGroups[revealIndex].control,'SetVisible',true)
             revealIndex=revealIndex+1
         end
-        if presenting and hasSelectionImage() and not host.visible then call(token,host,'SetVisible',true)end
     end
     local function makeContainer(token,parent)
         local control=create(token,Asset.containerPrefabId,parent)
@@ -429,7 +421,7 @@ local function controller(host, data, display, templates, options)
     function self.release(_)
         if phase=='destroyed'then return true end
         if pending then return true end
-        local wasWorking=working;working=true;generation=generation+1;phase='released';pending=true;presenting=false
+        local wasWorking=working;working=true;generation=generation+1;phase='released';pending=true
         local hidden=hide();if wasWorking then return hidden end
         local cleaned=cleanup();working=false;return hidden and cleaned
     end
@@ -529,6 +521,12 @@ end
 local function fallbackControls(row)
     return (row.name~='selection' or row.active or row.restoreOnPause)and row.fallback or {}
 end
+local function paintSelectionLoading(control,panel,row)
+    if not control or control.alive==false then return end
+    local visible=panel.visible==true and row~=nil and row.adapter:status().phase=='building'
+    if visible and control.text~='···' then control.text='···'end
+    if control.visible~=visible then control:SetVisible(visible)end
+end
 local function anyPortrait(selecting,fighting,carding,landing)
     return selecting or fighting or carding or landing
 end
@@ -555,7 +553,8 @@ function M.new(stage,report,flags,cardTemplates)
     if landing and not lowpoly(Asset.lowpolyLand) then landing=false end
     if not anyPortrait(selecting,fighting,carding,landing) then return nil end
     local avatar,battle,selection,details,rows=nil,nil,nil,nil,{}
-    local selections,selectionRow,activeSelection={},nil,nil
+    local selections,selectionRow,activeSelection,residentSelection={},nil,nil,nil
+    local selectionPanel,selectionLoading
     local result,resultHost,resultRow,resultOutcome
     local templates=portraitTemplates(Asset,cardTemplates)
     local function prepareLanding()
@@ -573,6 +572,7 @@ function M.new(stage,report,flags,cardTemplates)
     local function prepareOfficialSelection(panel)
         assert(Asset.selectionUses=='lowpolyLumine','official selection requires approved background schema')
         local entries=officialSelections(Asset)
+        selectionPanel,selectionLoading=panel,details:GetChild('portraitLoading')
         local seenHosts={}
         for _,entry in ipairs(entries)do
             local container=assert(panel:GetChild(entry.host),'missing approved selection background host')
@@ -582,7 +582,7 @@ function M.new(stage,report,flags,cardTemplates)
             local adapter=controller(host,entry.drawing,1280,Asset,{fixedSelectionTemplate=true,
                 ownerEpoch=function()return epoch end,retryFailedOnPause=true})
             selections[entry.id]={name='selection',adapter=adapter,fallback=selectionFallback(panel,details,true),
-                active=false,restoreOnPause=true,progressive=true}
+                active=false,restoreOnPause=true,officialSelection=true}
         end
         for _,entry in ipairs(entries)do rows[#rows+1]=selections[entry.id]end
         selectionRow=selections.ironclad;selection=selectionRow.adapter
@@ -708,11 +708,18 @@ function M.new(stage,report,flags,cardTemplates)
     end
     local function presenting(row,state)
         if not row.active then return false end
-        if row.progressive then return state.shown end
+        if row.officialSelection then return state.shown end
         return state.phase=='ready'
     end
     local function paintRow(row)
         local state=row.adapter:status()
+        -- Build every group under the hidden figure and publish only the
+        -- completed drawing for the live selection.
+        if row.officialSelection and row.active and state.phase=='ready' and not state.shown then
+            row.adapter:present(true)
+            if destroyed or pendingSync then return end
+            state=row.adapter:status()
+        end
         local visible=presenting(row,state)
         local fallbackVisible=(row.name~='selection' or row.restoreOnPause) and row.fallbackVisible~=false
         for _,control in ipairs(fallbackControls(row))do
@@ -737,12 +744,15 @@ function M.new(stage,report,flags,cardTemplates)
         painting=true
         for _,row in ipairs(rows)do
             if destroyed or pendingSync then break end
-            if not row.progressive or row==(activeSelection or selectionRow) then paintRow(row)end
+            if not row.officialSelection or row==(residentSelection or selectionRow) then paintRow(row)end
+        end
+        if not destroyed and not pendingSync then
+            pcall(paintSelectionLoading,selectionLoading,selectionPanel,activeSelection)
         end
         painting=false
     end
     function self.status(_)
-        local adapter=activeSelection and activeSelection.adapter or selection
+        local adapter=residentSelection and residentSelection.adapter or selection
         return {avatar=avatar and avatar:status() or {phase='disabled',owned=0},
             battle=battle and battle:status() or {phase='disabled',owned=0},selection=adapter and adapter:status(),
             result=result and result:status(),batchSize=SELECTION_BUILD_LIMIT}
@@ -804,22 +814,31 @@ function M.new(stage,report,flags,cardTemplates)
             row.adapter:present(true)
         end
     end
-    local function syncSelected(wanted,token)
+    local function retireOtherSelection(wanted,stopped)
+        if not residentSelection or not stopped and (not wanted or wanted==residentSelection) then return true end
+        -- Keep ownership of rejected destroys and block allocation of any
+        -- replacement until the old drawing actually releases its controls.
+        if not residentSelection.adapter:release() then return false end
+        residentSelection=nil
+        return true
+    end
+    local function syncSelected(wanted,stopped,token)
         local previous=activeSelection
-        if wanted==previous then return end
+        if wanted==previous and not stopped then return end
         activeSelection=nil
         if previous then
             previous.active=false
             previous.adapter:pause()
         end
+        if epoch~=token or pendingSync or not retireOtherSelection(wanted,stopped) then return end
         if not wanted or epoch~=token or pendingSync then return end
-        activeSelection=wanted
+        activeSelection,residentSelection=wanted,wanted
         showSelected(wanted,token)
     end
     local function syncRows(wanted,mode,stopped,token)
         for _,row in ipairs(rows)do
             if pendingSync then break end
-            if not row.progressive then
+            if not row.officialSelection then
                 local accepted=transitionRow(row,wanted,mode,stopped)
                 if epoch~=token or destroyed then return false end
                 if profile and accepted==false then return false end
@@ -843,7 +862,7 @@ function M.new(stage,report,flags,cardTemplates)
         if profile or official then preloadSelection=false end
         local wanted=presentationTargets(mode,characterOpen,stopped,character,preloadSelection)
         if characterOpen and not stopped and retainedCharacter=='ironclad' then wanted.selection=true end
-        syncSelected(selectedRow(characterOpen,stopped,character,retainedCharacter),token)
+        syncSelected(selectedRow(characterOpen,stopped,character,retainedCharacter),stopped,token)
         local accepted=epoch==token and syncRows(wanted,mode,stopped,token)
         if not pendingSync then paint()end
         finishSync()
@@ -871,7 +890,7 @@ function M.new(stage,report,flags,cardTemplates)
             if progressed then return true,kind,true end
         end
         for _,row in ipairs(rows)do
-            if row.active and not row.progressive then
+            if row.active and not row.officialSelection then
                 local progressed,kind=row.adapter:step()
                 if progressed then return true,kind,false end
             end
@@ -909,12 +928,14 @@ function M.new(stage,report,flags,cardTemplates)
         warmAdmission=eligible
         -- Only the default portrait can build offscreen before it is selected.
         if not eligible or not admitted or busy or activeSelection or not idleFrame(dt) then return end
+        if residentSelection and residentSelection~=selectionRow then return end
         local adapter=selectionRow.adapter
         local phase=adapter:status().phase
         if phase~='idle' and phase~='released' and phase~='building' then return end
         local start=os.clock()
         if start-frameStarted>=SELECTION_BUILD_SECONDS then return end
         busy=true
+        residentSelection=selectionRow
         buildWarm(adapter,start)
         finishSync()
     end
@@ -927,6 +948,7 @@ function M.new(stage,report,flags,cardTemplates)
         warmAdmission=false;activeSelection=nil
         pendingSync=nil;epoch=epoch+1;local old=busy;busy=true;local ok=true
         for _,row in ipairs(rows)do row.active=false;if not row.adapter:release()then ok=false end end
+        if ok then residentSelection=nil end
         paint();pendingSync=nil;busy=old;return ok
     end
     function self.onEngineDestroy(_)

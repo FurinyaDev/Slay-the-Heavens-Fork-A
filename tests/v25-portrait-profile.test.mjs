@@ -120,18 +120,22 @@ local a=Portraits.new(stage,nil,{selectionAvatar=true,battlePortrait=true})
 assert(a:sync('menu',true,false,'ironclad'))
 assert(a:readyForPage('menu',true,'ironclad','characterPanel'),'selection art delayed page input')
 assert(a:status().selection.phase=='building' and not selectionHost.visible,'cold selection published an incomplete group')
-local partial=false
+local publications,nativeVisible=0,selectionHost.SetVisible
+selectionHost.SetVisible=function(self,value)
+ if value then
+  assert(a:status().selection.phase=='ready' and #Images()==1600,'selection published an incomplete drawing')
+  publications=publications+1
+ end
+ return nativeVisible(self,value)
+end
 for _=1,1000 do
  a:tick()
  local state=a:status().selection
  if state.phase=='ready' then break end
- if selectionHost.visible then
-  assert(state.revealIndex>2,'selection published before its first two complete groups')
-  partial=true
- end
+ assert(not selectionHost.visible and publications==0,'selection visibly published before completion')
 end
-assert(partial,'selection waited for all 1600 images before publishing its first groups')
 assert(a:status().selection.total==1600 and a:status().selection.phase=='ready')
+assert(selectionHost.visible and publications==1,'the completed artwork must be published once')
 assert(a:status().avatar.owned==0 and a:readyForPage('menu',true,'ironclad','characterPanel'),
  'hidden legacy avatar blocked the complete native page')
 traveler:SetVisible(true);assert(a:sync('menu',true,false,'ironclad'))
@@ -190,7 +194,7 @@ os.clock=originalClock
 `,{runtimeV2:true,officialAssets:true});
 });
 
-test('one title worker warms the default across four role slots and switching never publishes an older role',()=>{
+test('one title worker warms the default and changing roles retires the previous native drawing',()=>{
  withPortraitVm(`
 local panel=stage.children.characterPanel
 local keys={'ironclad','hutao','arlecchino','watcher'}
@@ -201,7 +205,9 @@ for i,id in ipairs(keys)do
 end
 local backing=tree();backing:SetVisible(true);panel.children.v25Background=backing
 local note=tree();note.text=''
-panel.children.details=tree({portraitNote=note})
+local dots=tree();dots:SetVisible(false)
+panel.children.details=tree({portraitNote=note,portraitLoading=dots})
+panel:SetVisible(true)
 traveler:SetVisible(false)
 local rows={}
 for i=1,130 do rows[i]=Asset.lowpolyLumine.rows[i]end
@@ -231,18 +237,36 @@ a:sync('menu',true,false,nil);visible(nil)
 a:sync('menu',true,false,'ironclad');visible('ironclad')
 assert(LiveCount()==1628,'warm selection created new controls in the click')
 a:sync('menu',true,false,'hutao');a:tick(1/60,false)
-assert(a:status().selection.owned==0);visible(nil)
-a:tick(1/60);local b=a:status().selection.owned
-assert(b>0 and b<=64)
+assert(LiveCount()==0 and a:status().selection.owned==0,'retired controls remain alive while the new role waits')
+visible(nil);assert(dots.visible and dots.text=='···')
+a:tick(1/60);local partial=a:status().selection.owned
+assert(partial>0 and partial<=64)
 a:sync('menu',true,false,'arlecchino');visible(nil)
+assert(LiveCount()==0,'superseded partial role retained native controls')
 for _=1,4 do a:tick(1/60)end
 assert(a:status().selection.phase=='ready');visible('arlecchino')
-assert(LiveCount()==1628+b+134,'superseded B or speculative fourth role kept building')
+assert(LiveCount()==134 and not dots.visible,'another role is resident or the loading state was not cleared')
+assert(panel:GetChild('v25Background')==backing,'selection replaced its shared backing')
 a:sync('battle',false,false,'ironclad');visible(nil)
 assert(not hosts.arlecchino.active);a:tick(1/60)
-local resident=LiveCount();a:sync('menu',true,false,'arlecchino');visible('arlecchino')
-a:sync('menu',true,false,'ironclad');visible('ironclad')
-assert(LiveCount()==resident)
+local resident=LiveCount();local generation=a:status().selection.generation
+a:sync('menu',true,false,'arlecchino');visible('arlecchino')
+assert(LiveCount()==resident and a:status().selection.generation==generation,'same role lost its prepared cache')
+local destroy=game.DestroyClientUIControl
+game.DestroyClientUIControl=function(control)
+ if not control.isGroup then return false end
+ return destroy(control)
+end
+a:sync('menu',true,false,'ironclad');visible(nil)
+local rejected=a:status().selection
+assert(rejected.phase=='release_failed' and rejected.retained==134 and LiveCount()==134,
+ 'a rejected destroy lost live ownership')
+for _=1,4 do a:tick(1/60)end
+assert(LiveCount()==134,'replacement allocated while the retiring role still owned controls')
+game.DestroyClientUIControl=destroy
+a:sync('menu',true,false,'ironclad');visible(nil);assert(LiveCount()==0)
+for _=1,30 do a:tick(1/60)end
+visible('ironclad');assert(LiveCount()==1628)
 a:sync('menu',true,false,nil);visible(nil)
 local native=hosts.ironclad.SetVisible
 hosts.ironclad.SetVisible=function(self,value)
@@ -251,6 +275,16 @@ hosts.ironclad.SetVisible=function(self,value)
 end
 a:sync('menu',true,false,'ironclad')
 visible(nil);assert(LiveCount()==0 and not hosts.ironclad.active)
+local create=game.InstantiateClientUIControl
+game.InstantiateClientUIControl=function()return nil end
+a:sync('menu',true,false,'watcher');a:tick(1/60)
+visible(nil);assert(a:status().selection.phase=='failed' and LiveCount()==0 and not dots.visible)
+game.InstantiateClientUIControl=create
+a:sync('menu',true,false,'arlecchino');a:tick(1/60)
+a:sync('menu',true,false,'watcher')
+for _=1,4 do a:tick(1/60)end
+visible('watcher');assert(LiveCount()==134 and not dots.visible,'new selection did not recover from allocation failure')
+assert(a:release() and LiveCount()==0)
 os.clock=previousClock
 `,{runtimeV2:true,officialAssets:true});
 });
