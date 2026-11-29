@@ -54,16 +54,16 @@ function M.new(port,onRelease)
         if not ok then error(reason,0) end
         forget(slot)
     end
-    function owner:drop(box)
+    function owner.drop(_,box)
         local slot=handles[box] or box.alive~=false and slots[key(box)]
         if slot then release(slot) end
     end
-    function owner:touch(box)
+    function owner.touch(_,box)
         local slot=slots[key(box)]
         if slot then slot.generation=generation;return slot.box end
         return box
     end
-    function owner:ensure(box,grid)
+    function owner.ensure(_,box,grid)
         local id=key(box)
         local tier,parts=port.readOnlyParts()
         assert(tier and parts and #parts==2,'unbound room card materials')
@@ -95,19 +95,19 @@ function M.new(port,onRelease)
         slot.ready=true
         return slot.box
     end
-    function owner:switch(nextScope)
+    function owner.switch(_,nextScope)
         if scope~=nextScope then
             for _,slot in pairs(slots)do if not slot.grid then release(slot) end end
             scope=nextScope
         end
     end
-    function owner:beginRender()generation=generation+1 end
-    function owner:finishRender()
+    function owner.beginRender(_)generation=generation+1 end
+    function owner.finishRender(_)
         for _,slot in pairs(slots)do
             if not slot.grid and slot.generation~=generation then release(slot) end
         end
     end
-    function owner:clear()
+    function owner.clear(_)
         for _,slot in pairs(slots)do release(slot) end
     end
     return owner

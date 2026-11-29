@@ -20,7 +20,7 @@ function M.new(root,port)
         local owner=Materials.new(host,{groups={group}},port.instantiate,port.destroy)
         slots[#slots+1]={page=page,host=host,owner=owner}
     end
-    function scenery:sync()
+    function scenery.sync(_)
         -- Retire the departing room before preparing the incoming art. Record
         -- native roots individually even when several hosts are simultaneously shown.
         for _,slot in ipairs(slots)do
@@ -39,7 +39,7 @@ function M.new(root,port)
             end
         end
     end
-    function scenery:clear()
+    function scenery.clear(_)
         for _,slot in ipairs(slots)do
             assert(slot.owner:release(),'room scenery retirement failed')
         end
