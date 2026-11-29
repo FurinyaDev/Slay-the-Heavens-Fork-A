@@ -52,6 +52,7 @@
     "abyss_face_trader_event": "core",
     "abyss_node_ui_event_cards": "ui",
     "abyss_node_ui_materials": "ui",
+    "abyss_node_ui_scenery": "ui",
     "abyss_combat_catalog": "core",
     "abyss_relic_card_rewards": "core",
     "abyss_boss_relics": "core",
