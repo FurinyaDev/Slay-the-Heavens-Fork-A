@@ -1,0 +1,47 @@
+---
+id: TASK-116
+title: 减少三分支重复验证并交付同包正式候选
+status: In Progress
+assignee:
+  - Furinya
+created_date: '2026-11-29 13:10'
+updated_date: '2026-11-29 13:11'
+labels: []
+dependencies: []
+documentation:
+  - docs/CI.md
+  - docs/versions/GOVERNANCE.md
+priority: medium
+type: enhancement
+ordinal: 226000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+## 情况
+普通交付的 PR、队列和合后 Full 叠加，Hotfix 目标缺统一准入，测试与产品证据多次重复录入。
+
+## 任务
+用现有 Quality、Licenses、独立 Review、Backlog、Release Plan 和 GIL 工件完成轻量化。
+
+## 边界
+维持测试和正式发布标准。v2.1.2 沿现有发布通道。实际准入和回退演练通过后才迁移生效保护。
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 普通 develop、release 与 hotfix 目标受双平台 Fast 或风险 Full、静态检查及绑定当前组合的独立审查保护。
+- [ ] #2 替代准入、陈旧证据负例与回退均验证后再撤日常队列，普通重复 Full 收敛，生产回流和冻结验证保持精确可追溯。
+- [ ] #3 复用任务和版本记录完成冻结对账，正式 GIL 及回执保持同包用于正式性能、独立验收与发布。
+- [ ] #4 用真实版本交付验证整链与反馈耗时，完成依赖清理后退役旧日常入口。
+<!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. 从最新 develop 独立分片改三分支 Quality、独审及合后校验，旧路径在演练前仍可回退。
+2. 收敛 GIL 触发与同包晋级，修复版本化 UI 核验，更新现有任务与版本总入口。
+3. 分片复验和独立审查，按正式 PR 和 Ruleset 顺序逐步落地。先验证替代准入与陈旧证据拒绝，再撤队列，最后收敛普通 push Full。
+4. 沿现有 Release Plan 用真实版本验证各项证据与指标。
+<!-- SECTION:PLAN:END -->
