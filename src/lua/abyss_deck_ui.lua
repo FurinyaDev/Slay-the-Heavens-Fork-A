@@ -545,6 +545,13 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         permanentCatalog=nil
         if pool then pool:release() end
     end
+    function self.retireBrowserForBattle()
+        if not pool then return true end
+        if self.visible and self.paged then return false end
+        local released=pool:retireHidden()
+        self.battleBrowserRetirement=not released or nil
+        return released
+    end
     function self.onEngineDestroy()
         browsePreview.clear(self)
         if pool then pool:release(true) end
@@ -836,7 +843,12 @@ function M.new(root, presentation, clickEvent, platform, onClose)
             self.pendingGrid=false
         end
     end
+    local function retryBattleBrowserRetirement()
+        if not self.battleBrowserRetirement or self.visible then return end
+        if self:retireBrowserForBattle() and onChanged then onChanged() end
+    end
     function self.update(_, dt)
+        retryBattleBrowserRetirement()
         if self.qualityRepaint then
             self.qualityRepaint=nil
             if self.visible and self.paged and not inDetail() then browserRequest() end

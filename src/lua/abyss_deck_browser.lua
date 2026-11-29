@@ -270,6 +270,14 @@ local function prepare(pool,job)
     publishEntry(pool,job,entry,i)
 end
 
+local function releaseAndVerify(pool)
+    pool:release()
+    if pool.container.alive==false then return true end
+    if #pool.retired>0 then return false end
+    if #pool.container:GetChildren()>0 then recoverShell(pool) end
+    return #pool.retired==0 and #pool.container:GetChildren()==0
+end
+
 function M.new(container,factory,platform,click,startY,model,paint,pick)
     local pool={container=container,factory=factory,quality=platform.visualQualityFactory,pointerBlocked=platform.pointerBlocked,
         cursor=platform.cursorEvents or {},click=click,startY=startY,model=model,paint=paint,pick=pick,
@@ -310,11 +318,19 @@ function M.new(container,factory,platform,click,startY,model,paint,pick)
     end
     function pool:releaseQuality()
         if self.stepping or self.changing>0 then return false end
-        self:release()
-        if self.container.alive==false then return true end
-        if #self.retired>0 then return false end
-        if #self.container:GetChildren()>0 then recoverShell(self) end
-        return #self.retired==0 and #self.container:GetChildren()==0
+        -- A native destroy may synchronously request another page paint. Keep
+        -- the transaction locked until the native host has been read back.
+        self.changing=self.changing+1
+        local ok,cleared=pcall(releaseAndVerify,self)
+        self.changing=self.changing-1
+        local verified=ok and cleared
+        self.retirementUnconfirmed=not verified or nil
+        return verified
+    end
+    function pool:retireHidden()
+        if not self.job and not self.incomplete and #self.entries==0 and #self.retired==0
+            and not self.retirementUnconfirmed and not self.stepping and self.changing==0 then return true end
+        return self:releaseQuality()
     end
     function pool:request(cards)
         local revision=self:cancel(#cards>0)

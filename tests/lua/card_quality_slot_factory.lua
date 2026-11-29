@@ -8,12 +8,16 @@ local face=battle:GetChild('card1')
 local hit,art,cost=face:GetChild('hit'),face:GetChild('art'),face:GetChild('cost')
 local made,removed,live,browserParts=0,0,0,0
 local wrong,reject,afterAttach,wrongHistory,failSecond
+local browserStage
 local tierBinding=require('abyss_card_quality_binding')
 local ids={}
 for _,parts in pairs(tierBinding.tiers)do for _,part in ipairs(parts)do ids[part.templateIndex]=part.name end end
 for _,parts in pairs(tierBinding.browser)do for _,part in ipairs(parts)do ids[part.templateIndex]=part.name end end
 local function instantiate(id,parent,name)
     assert(ids[id]==name and #parent:GetChildren()==0)
+    if browserStage and parent.parent and parent.parent.name:match('^card%d+$') then
+        assert(#browserStage:GetChildren()==0,'battle hand allocated alongside the retired browser')
+    end
     if wrongHistory and name=='AbyssCardQualityhistoryBack' then name='AbyssCardQualityABack' end
     if wrong and name=='AbyssCardQualityCChrome' then name='AbyssCardQualityAChrome' end
     local child=F.control(assert(F.Templates[name]),parent)
@@ -88,8 +92,20 @@ assert(live==3,'rollback populated unrequested hand slots')
 local second=battle:GetChild('card2')
 Roots.ensure(second)
 for _,part in ipairs(tierBinding.tiers.A) do assert(#second:GetChild(part.role):GetChildren()==1) end
-choose('C')
-local host=F.GameUI.new(stage,F.Data,F.Presentation,'click',{seed=1,deckBrowser=F.deckBrowser(),imageSource='static',
+choose('A')
+browserStage=panel:GetChild('pileGrid')
+local browserFactory=F.deckBrowser()
+local destroyBrowser=browserFactory.destroy
+local host,rejectBrowserDestroy,reentrantRetirement
+browserFactory.destroy=function(control)
+    if rejectBrowserDestroy then
+        rejectBrowserDestroy=nil
+        reentrantRetirement=host.deckUI:retireBrowserForBattle()
+        return false
+    end
+    return destroyBrowser(control)
+end
+host=F.GameUI.new(stage,F.Data,F.Presentation,'click',{seed=1,deckBrowser=browserFactory,imageSource='static',
     visualQualityFactory=factory,imageFillRight='right',cursorEvents={CursorDown='down',CursorUp='up'},color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end})
 assert(F.start(host))
 assert(host.mapUI:choose(F.Nodes.available(host.run,host.map)[1].id))
@@ -97,21 +113,41 @@ local run=host.run
 local hand=run.combat.hand
 assert(live==3*#hand)
 local identity,energy=hand[1].uid,run.combat.energy
-for _,kind in ipairs({'deck','draw','discard'})do
+local function openCoveredDeck(kind)
     if kind=='deck' then assert(host:openDeck()) else assert(host:openDeck(kind)) end
     for i=1,80 do host:update(1/60);if not host.deckUI.pendingGrid then break end end
-    assert(live==0 and not host.deckUI.prepareError,'covered hands must release every dynamic material')
+    assert(live==0 and not host.deckUI.pendingGrid and not host.deckUI.prepareError,
+        'covered hands must release every dynamic material before the browser is ready')
+end
+for _,kind in ipairs({'deck','draw','discard'})do
+    openCoveredDeck(kind)
     assert(host:closeDeck())
+    assert(#browserStage:GetChildren()==0,'live battle retained closed deck or pile roots')
     assert(live==3*#hand and identity==hand[1].uid and energy==run.combat.energy)
     assert(face:GetChild('hit')==hit and face:GetChild('art')==art and face:GetChild('cost')==cost)
 end
-assert(browserParts==50,'warm C deck material chunks were replaced unnecessarily')
 assert(host:openMenu())
 assert(live==3*#hand,'partial settings retained the underlying hand')
 assert(host:closeExit())
 local route=battle:GetChild('topBar'):GetChild('battleRoute'):GetChild('hit')
 assert(route.click() and host.routeOpen and live==0,'full-screen route retained hand materials')
-assert(host:closeExit() and live==3*#hand and hand[1].uid==identity)
+openCoveredDeck('deck')
+local cells,created=browserStage:GetChildren(),browserParts
+assert(#cells==10)
+assert(host:closeDeck() and host.routeOpen and #browserStage:GetChildren()==10 and live==0)
+openCoveredDeck('deck')
+assert(browserParts==created,'route reopen replaced warm browser material')
+for _,cell in ipairs(cells)do assert(cell.alive and cell.visible)end
+local oldHit=cells[1]:GetChild('hit')
+assert(host:closeDeck() and host.routeOpen)
+rejectBrowserDestroy=true
+assert(host:closeExit() and not host.routeOpen)
+assert(reentrantRetirement==false,'a nested hand paint observed a half-retired pool')
+assert(#browserStage:GetChildren()==1 and live==0 and not host.battleUI.active,
+    'battle returned before the refused destroy could be retried')
+assert(host:update(1/60) and #browserStage:GetChildren()==0)
+assert(live==3*#hand and host.battleUI.active and hand[1].uid==identity and run.combat.energy==energy)
+assert(not cells[1].alive and not oldHit.click())
 
 local Display=require('abyss_card_display')
 local detailArt,detailCost=detail:GetChild('art'),detail:GetChild('cost')
