@@ -228,12 +228,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
             end
         end
     end
-    local function paintBrowse()
-        local active=canBrowse()
-        local sorting=active and not self.pileKind
-        local showSort=sorting and self.browserShell==true
-        setVisible(deckSort,showSort)
-        if showSort then paintDeckSort() end
+    local function paintBrowseHeading(active,sorting)
         setVisible(description,active==true)
         if active then
             local text=browseDescriptions[self.pileKind or 'deck']
@@ -246,6 +241,14 @@ function M.new(root, presentation, clickEvent, platform, onClose)
             if caption and pileHeading.text~=caption then pileHeading.text=caption end
             setVisible(pileHeading,caption~=nil or self.detailPages~=nil)
         end
+    end
+    local function paintBrowse()
+        local active=canBrowse()
+        local sorting=active and not self.pileKind
+        local showSort=sorting and self.browserShell==true
+        setVisible(deckSort,showSort)
+        if showSort then paintDeckSort() end
+        paintBrowseHeading(active,sorting)
         local legacySort=sorting and not self.browserShell
         setVisible(browseTitle,legacySort==true)
         if legacySort then browseTitle.text=self.listTitle end
@@ -612,8 +615,9 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         self.pendingGrid=#cards>0
         self.preparedCards,self.prepareError=0,nil
     end
-    local quality=platform.visualQualityFactory
-    if pool and quality and quality.onBrowserRelease then
+    local function bindQualityRelease()
+        local quality=platform.visualQualityFactory
+        if not pool or not quality or not quality.onBrowserRelease then return end
         quality.onBrowserRelease(function()
             if not pool:releaseQuality() then return false end
             if self.visible and self.paged and not inDetail() then
@@ -624,6 +628,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
             return true
         end)
     end
+    bindQualityRelease()
     local function refreshGrid()
         if self.paged then browserRequest();return end
         self.gridReady=nil
@@ -708,6 +713,28 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         end
         setVisible(header,not self.browserShell)
     end
+    local function restorePage(run,pileKind)
+        local entry=self.previewInfo and ('starter:'..self.previewInfo.id) or pileKind or 'deck'
+        local saved=self.paged and self.savedPage
+        self.entry,self.pageIndex=entry,1
+        if saved and saved.entry==entry and saved.battle==(pileKind and run.combat or nil) then self.pageIndex=saved.page end
+    end
+    local function paintOpeningTitle(choice,pileKind,count)
+        self.listTitle=browserHeading(pileKind).." · "..count.." 张"
+        if self.browseEnabled then projectCards() end
+        local title=choice and choicePrompts(choice)[choice.op] or self.listTitle
+        if self.multiple then title=title..' · 已选'..#choice.selected..(choice.required and '/'..choice.required or '') end
+        if titleControl.text~=title then titleControl.text=title end
+    end
+    local function paintOpeningReturn(choice)
+        if pileReturn then setVisible(pileReturn,self.browserShell) end
+        setVisible(closeButton,not self.browserShell and (not choice or self.multiple==true or self.optional==true))
+        if self.browserShell then return end
+        local close=closeButton:GetChild('hit')
+        close.interactable=not choice or self.optional==true or self.multiple and (not choice.required or #choice.selected==choice.required) or false
+        close.raycastTarget=close.interactable
+        closeLabel(self.optional and '跳过' or self.multiple and '确认选择' or '关闭')
+    end
     function self.open(_, run, choice, onPick, pileKind)
         if self.visible then return false end
         if resetPileReturn then resetPileReturn() end
@@ -730,32 +757,15 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         self.visible,self.run,self.allCards,self.cards,self.catalog=true,run,cards,cards,catalog
         self.browseEnabled=choice==nil
         restoreSort(run)
-        local entry=self.previewInfo and ('starter:'..self.previewInfo.id) or pileKind or 'deck'
-        local saved=self.paged and self.savedPage
-        self.entry=entry
-        self.pageIndex=1
-        if saved and saved.entry==entry and saved.battle==(pileKind and run.combat or nil) then
-            self.pageIndex=saved.page
-        end
+        restorePage(run,pileKind)
         self.detailOnly,self.detailPages,self.cardDetail=nil,nil,nil
         setVisible(upgradePreview,false)
         setVisible(grid,not self.paged);setVisible(details,false);setVisible(detailHit,false)
         self.indexBase, self.pending, self.calibrating = nil, false, true
         root:SetVisible(true)
         root:SetAsLastSibling()
-        self.listTitle=browserHeading(pileKind).." · "..#cards.." 张"
-        if self.browseEnabled then projectCards() end
-        local title=choice and choicePrompts(choice)[choice.op] or self.listTitle
-        if self.multiple then title=title..' · 已选'..#choice.selected..(choice.required and '/'..choice.required or '') end
-        if titleControl.text~=title then titleControl.text=title end
-        if pileReturn then setVisible(pileReturn,self.browserShell) end
-        setVisible(closeButton,not self.browserShell and (not choice or self.multiple==true or self.optional==true))
-        if not self.browserShell then
-            local close=closeButton:GetChild('hit')
-            close.interactable=not choice or self.optional==true or self.multiple and (not choice.required or #choice.selected==choice.required) or false
-            close.raycastTarget=close.interactable
-            closeLabel(self.optional and '跳过' or self.multiple and '确认选择' or '关闭')
-        end
+        paintOpeningTitle(choice,pileKind,#cards)
+        paintOpeningReturn(choice)
         paintBrowse()
         if self.paged then NativeArt.setLeasePage('deckPanel') end
         refreshGrid()
@@ -812,6 +822,20 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         refreshing=false
         ready()
     end
+    local function advanceBrowser()
+        if inDetail() or not self.pendingGrid then return end
+        require('abyss_page_reveal').registerSource(platform,'deckPanel')
+        pool:step()
+        local job=pool.job
+        if not job then return end
+        if job.assigned then self.preparedCards=job.next-1 end
+        if job.error then
+            self.prepareError=job.error;self.pendingGrid=false
+            if not platform.presentationReady then pageHint.text='卡牌加载失败，返回后可重试' end
+        elseif job.ready then
+            self.pendingGrid=false
+        end
+    end
     function self.update(_, dt)
         if self.qualityRepaint then
             self.qualityRepaint=nil
@@ -819,21 +843,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         end
         browsePreview.update(self,dt)
         if self.focusRead and not self.focusCurrent() then return onClose() end
-        if self.paged then
-            if not inDetail() and self.pendingGrid then
-                require('abyss_page_reveal').registerSource(platform,'deckPanel')
-                pool:step()
-                local job=pool.job
-                if job and job.assigned then self.preparedCards=job.next-1 end
-                if job and job.error then
-                    self.prepareError=job.error;self.pendingGrid=false
-                    if not platform.presentationReady then pageHint.text='卡牌加载失败，返回后可重试' end
-                elseif job and job.ready then
-                    self.pendingGrid=false
-                end
-            end
-            return
-        end
+        if self.paged then return advanceBrowser() end
         if not self.visible or inDetail() then liveFaces();return end
         if self.browserShell then liveFaces()
         else liveFaces(function(face)CardSkin.tick(face,dt or 0)end) end
@@ -913,6 +923,13 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         if Pointer.blocked(platform)then return false end
         return nextPage()
     end)
+    local function confirmChoice()
+        if not root:GetChild('close'):GetChild('hit').interactable or not self.run or self.run.combat~=self.battle
+            or not self.battle.pendingChoice or self.battle.pendingChoice.token~=self.choiceToken then return false end
+        local callback,token=self.onPick,self.choiceToken
+        self:close()
+        return callback(token,0)
+    end
     function self.back(_)
         if not self.visible then return false end
         if self.focusRead then return onClose() end
@@ -938,12 +955,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
             else self.pending=true end
             return true
         end
-        if self.multiple or self.optional then
-            if not root:GetChild('close'):GetChild('hit').interactable or not self.run or self.run.combat~=self.battle
-                or not self.battle.pendingChoice or self.battle.pendingChoice.token~=self.choiceToken then return false end
-            local callback,token=self.onPick,self.choiceToken
-            self:close();return callback(token,0)
-        end
+        if self.multiple or self.optional then return confirmChoice() end
         if self.choiceToken then return false end
         return onClose()
     end
