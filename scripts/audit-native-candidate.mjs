@@ -1,3 +1,4 @@
+import {cardQualityBindingModule,qualityNames,bindCardQuality,cardQualityBindingSource} from './card-quality-templates.mjs';
 import {refinedMonsterTierNames,monsterPowerTemplateName,monsterActorBindingModule,monsterActorTemplateName} from './monster-art.mjs';
 import {normalizeArtFeatures,artFeatureBuildArgs,artBuildOptionsFromReceipt} from './art-features.mjs';
 import {portraitRuntimeInputs,portraitModule} from './official-portraits.mjs';
@@ -154,7 +155,7 @@ export async function auditNativeCandidate(options) {
     const template = save('template.json', getClientUi({ mapPath, template: 'AbyssDeckCard' }));
     const background = flags.menuBackground
       ? save('background-template.json', getClientUi({mapPath,template:backgroundTemplate})) : undefined;
-    const runtimeNames=[...(flags.cards||portraits||flags.menuBackground||buildReceipt?.v25CardAssets||buildReceipt?.v25UiMasks?[readyArtImageTemplate]:[]),readyArtGroupTemplate,monsterActorTemplateName,monsterPowerTemplateName,
+    const runtimeNames=[...(buildReceipt?.cardQuality?qualityNames:[]),...(flags.cards||portraits||flags.menuBackground||buildReceipt?.v25CardAssets||buildReceipt?.v25UiMasks?[readyArtImageTemplate]:[]),readyArtGroupTemplate,monsterActorTemplateName,monsterPowerTemplateName,
       ...(artOptions.refinedReleaseMonsterArt?refinedMonsterTierNames(buildReceipt):[]),
       ...(artOptions.officialAssets&&flags.selectionAvatar?[selectionHalfTemplate]:[]),...Object.keys(buildReceipt?.v25CardAssets?.templateIndices??{}),...Object.keys(buildReceipt?.v25UiMasks?.templateIndices??{}),...(buildReceipt?.deckBrowser?[deckBrowserTemplateName,...deckBrowserParts.filter(part=>buildReceipt.deckBrowser.parts?.some(row=>row.name===part.name)).map(part=>part.name)]:[])];
     const runtimeTemplates=runtimeNames.map(name=>save(name+'.json',getClientUi({mapPath,template:name})));
@@ -252,6 +253,15 @@ export async function auditNativeCandidate(options) {
           imageTemplateId:runtimeTemplates.find(row=>row.template?.name===readyArtImageTemplate)?.templateIndex,
           groupTemplateId:runtimeTemplates.find(row=>row.template?.name===readyArtGroupTemplate)?.templateIndex});
     }
+    const qualityBinding=deployment.find(({name})=>name===cardQualityBindingModule);
+    if(qualityBinding&&artOptions.refinedReleaseMonsterArt&&artOptions.officialAssets&&uiProfileFromReceipt(buildReceipt)){
+      const rows=Object.fromEntries(runtimeTemplates.map(row=>[row.template?.name,row.templateIndex]));
+      const native=bindCardQuality(rows,runtimeTemplates.map(row=>row.templateIndex),runtimeTemplates.map(row=>row.template));
+      for(const name of qualityNames){
+        if(rows[name]!==buildReceipt.cardQuality?.templateIndices?.[name])throw Error('Card quality native readback mismatch '+name);
+      }
+      writeFileSync(qualityBinding.sourceFile,cardQualityBindingSource(native));
+    }
     const browserBinding=deployment.find(({name})=>name===deckBrowserBindingModule);
     if(browserBinding){
       const browser=runtimeTemplates.find(row=>row.template?.name===deckBrowserTemplateName);
@@ -278,11 +288,11 @@ export async function auditNativeCandidate(options) {
     const expectedTemplates = JSON.parse(readFileSync(join(snapshot, 'build/lua/game-ui-templates.json'), 'utf8'));
     const expectedTemplate = expectedTemplates.find(template => template.name === 'AbyssDeckCard');
     const expectedRuntimeTemplates=runtimeNames.map(name=>({
-      template:expectedTemplates.find(row=>row.name===name),templateIndex:name===deckBrowserTemplateName?buildReceipt.deckBrowser.templateIndex:buildReceipt?.deckBrowser?.parts?.find(part=>part.name===name)?.templateIndex??buildReceipt?.v25CardAssets?.templateIndices[name]??buildReceipt?.v25UiMasks?.templateIndices[name]??(name===monsterPowerTemplateName?buildReceipt?.monsterActors?.powerTemplateIndex:
+      template:expectedTemplates.find(row=>row.name===name),templateIndex:buildReceipt?.cardQuality?.templateIndices?.[name]??(name===deckBrowserTemplateName?buildReceipt.deckBrowser.templateIndex:buildReceipt?.deckBrowser?.parts?.find(part=>part.name===name)?.templateIndex??buildReceipt?.v25CardAssets?.templateIndices[name]??buildReceipt?.v25UiMasks?.templateIndices[name]??(name===monsterPowerTemplateName?buildReceipt?.monsterActors?.powerTemplateIndex:
         name===monsterActorTemplateName?buildReceipt?.monsterActors?.templateIndex:buildReceipt?.monsterActors?.tiers?.[name]?.templateIndex??(name===selectionHalfTemplate?
         buildReceipt?.officialPortraits?.selectionHalfImageTemplateIndex:name===readyArtImageTemplate?
         buildReceipt?.v25TextureRuntime?.imageTemplateIndex??sharedReceipt?.imageTemplateIndex:
-        buildReceipt?.v25TextureRuntime?.containerTemplateIndex??sharedReceipt?.containerTemplateIndex??buildReceipt?.monsterActors?.containerTemplateIndex))}));
+        buildReceipt?.v25TextureRuntime?.containerTemplateIndex??sharedReceipt?.containerTemplateIndex??buildReceipt?.monsterActors?.containerTemplateIndex)))}));
     const expectedBackgroundTemplate = expectedTemplates.find(template => template.name === backgroundTemplate);
     const expectedBackground = expectedBackgroundTemplate ? {template:expectedBackgroundTemplate,
       templateIndex:buildReceipt?.officialBackground?.templateIndex} : undefined;

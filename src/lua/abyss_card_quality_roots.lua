@@ -9,7 +9,7 @@ end
 function M.managed(box) return owner(box)~=nil end
 function M.cacheKey(box)
     local slot=owner(box)
-    return slot and slot.box or box
+    return slot and slot.box or box,slot~=nil
 end
 function M.same(a,b) return a==b or a and b and a.id~=nil and a.id==b.id end
 function M.bind(box,slot)

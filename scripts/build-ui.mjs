@@ -1,3 +1,4 @@
+import {cardQualityBindingModule,prepareCardQuality,cardQualityBindingSource} from './card-quality-templates.mjs';
 import {prepareRefinedReleaseMonsterArt,refinedReleaseMonsterRegistry} from './refined-release-monsters.mjs';
 import {validateOfficialAssets,candidateAssetsArgs,officialAssetFlagsFor} from './official-assets-profile.mjs';
 import {applyOfficialAssets,officialAssetsTheme} from './official-assets-layout.mjs';
@@ -107,7 +108,7 @@ function rejectInputOutputAliases(outputDirectory, extraInputs = []) {
     stat: statSync(input, { bigint: true }) }));
   const outputs = ['abyss_theme.lua', 'abyss_chapter_battle_scene_data.lua', 'map-ui.json', 'abyss_map_layout.lua', 'abyss_map_controls.lua',
     'abyss_narrative.lua', 'abyss_presentation.lua', 'battle-ui.json', 'game-ui.json', 'abyss_ui_layout.lua',
-    'game-ui-templates.json', 'abyss_ui_templates.lua', `${deckBrowserBindingModule}.lua`, 'native-card-art-receipt.json', 'lightweight-2d.json', 'v25-theme.json', 'official-assets-theme.json', `${uiProfileModule}.lua`, `${backgroundModule}.lua`,
+    'game-ui-templates.json',cardQualityBindingModule+'.lua', 'abyss_ui_templates.lua', `${deckBrowserBindingModule}.lua`, 'native-card-art-receipt.json', 'lightweight-2d.json', 'v25-theme.json', 'official-assets-theme.json', `${uiProfileModule}.lua`, `${backgroundModule}.lua`,
     'abyss_ready_card_binding.lua','abyss_ready_card_assets.lua','abyss_traveler_portrait_assets.lua',`${artFeatureModule}.lua`,'abyss_monster_art_data.lua','abyss_monster_actor_binding.lua','abyss_component_binding.lua','art-performance.json','art-render-v2.json'];
   outputs.push(`${v25CardModule}.lua`);
   for (const file of outputs) {
@@ -222,6 +223,7 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
   anchorBattlePeriphery(stage, theme.canvas.base[0], officialAssets);
   const browserParts=officialAssets&&nativePageLifecycle?deckBrowserParts:[];
   if(browserParts.length)templates.push(...splitDeckBrowserCard(templates.find(t=>t.name==='AbyssBattlePileCard')));
+  if(officialAssets&&nativePageLifecycle&&refined) templates.push(...prepareCardQuality(layout,theme));
   for (const tree of [battle, layout, ...templates]) assertNativeUiCapacity(tree);
   const rendered = spawnSync(python, ['tools/render_traveler_cards.py', 'data/cards.json', 'data/presentation/traveler.zh-CN.json'],
     { encoding: 'utf8', timeout: 15000, maxBuffer: 1024 * 1024, env: { ...process.env, PYTHONUTF8: '1' } });
@@ -236,6 +238,7 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
   const {scene: _chapterSceneLayout, ...chapterSceneData} = chapterScenes ?? {};
   writeFileSync(join(outputDirectory,'abyss_chapter_battle_scene_data.lua'),
     'return '+toLua(chapterSceneData)+'\n');
+  writeFileSync(join(outputDirectory,cardQualityBindingModule+'.lua'),cardQualityBindingSource());
   writeFileSync(join(outputDirectory, deckBrowserBindingModule+'.lua'), deckBrowserBindingSource(0,browserParts));
   writeFileSync(join(outputDirectory,uiProfileModule+'.lua'),uiProfileSource(nativePageLifecycle));
   if(options.lightweight2d===true)writeLightweightProfile(outputDirectory);

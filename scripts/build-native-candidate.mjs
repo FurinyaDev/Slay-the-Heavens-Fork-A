@@ -1,3 +1,4 @@
+import {cardQualityBindingModule,qualityNames,bindCardQuality,cardQualityBindingSource} from './card-quality-templates.mjs';
 import {prepareRefinedReleaseMonsterArt,refinedReleaseMonsterRegistry} from './refined-release-monsters.mjs';
 import {validateOfficialAssets,candidateAssetsArgs,matchesOfficialAssetFlags,officialAssetsProfile,refinedReleaseOfficialAssetsProfile,officialAssetFlagsFor} from './official-assets-profile.mjs';
 import {deckBrowserTemplateName,deckBrowserBindingModule,deckBrowserBindingSource,deckBrowserParts} from './deck-ui-layout.mjs';
@@ -36,6 +37,7 @@ import {prepareComponentControlLayout,assertComponentControlOutput,componentBind
 
 export const generatedRuntimeModules = {
   [deckBrowserBindingModule]:'scripts/build-ui.mjs',
+  [cardQualityBindingModule]:'scripts/build-ui.mjs',
   abyss_component_binding:'scripts/build-ui.mjs',
   abyss_chapter_battle_scene_data:'scripts/build-ui.mjs',
   [v25CardModule]:'scripts/build-ui.mjs',
@@ -257,10 +259,14 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
           deckBrowserParts.some(part=>templates.some(t=>t.name===part.name)&&!cachedUi.templateResults[part.name]))))cachedUi=null;
       else {cachedUi.templateResults[monsterActorTemplateName]={templateIndex:actors.templateIndex};cachedUi.templateResults[monsterPowerTemplateName]={templateIndex:actors.powerTemplateIndex};}
     }
+    const qualityEnabled=templates.some(template=>qualityNames.includes(template.name));
+    const qualityIndices={};
+    if(cachedUi&&qualityEnabled&&qualityNames.some(name=>!cachedUi.templateResults[name]?.templateIndex))cachedUi=null;
     if(cachedUi)receipt.reusedUi=cachedUi.receipt;
     for(const template of templates) {
       const result=cachedUi?(cachedUi.templateResults[template.name]??{reused:true}):await call('scene_add_client_template',{template,mapPath,replace:true,outputName:'abyss-full-game-test'});
       allTemplateIds.push(result.templateIndex);
+      if(qualityNames.includes(template.name))qualityIndices[template.name]=result.templateIndex;
       if(v25Masks&&template.name===v25UiMaskTemplate)maskTemplateIndices[template.name]=result.templateIndex;
       if(v25Cards?.templates.some(row=>row.name===template.name))v25TemplateIndices[template.name]=result.templateIndex;
       if(template.name===deckBrowserTemplateName)deckTemplate=result;
@@ -275,6 +281,12 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
         if(!modules.has(backgroundModule))throw Error('Official background template has no runtime module');
         readyTemplates.background=result;
       }
+    }
+    if(qualityEnabled){
+      if(!modules.has(cardQualityBindingModule))throw Error('Card quality binding missing from candidate');
+      const tiers=bindCardQuality(qualityIndices,allTemplateIds,templates);
+      writeFileSync(join(generated,cardQualityBindingModule+'.lua'),cardQualityBindingSource(tiers));
+      receipt.cardQuality={templateIndices:qualityIndices};
     }
     if(modules.has(deckBrowserBindingModule)){
       const index=deckTemplate?.templateIndex;

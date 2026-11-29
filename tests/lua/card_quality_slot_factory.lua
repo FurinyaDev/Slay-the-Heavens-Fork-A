@@ -1,0 +1,77 @@
+local F=dofile('tests/lua/support/game_ui_fixture.lua')
+local Factory=require('abyss_card_quality_factory')
+local Roots=require('abyss_card_quality_roots')
+local Skin=require('abyss_card_skin')
+local stage=F.Viewport.apply(F.control({children=F.Layout}),1280,720)
+local battle=stage:GetChild('battlePanel')
+local face=battle:GetChild('card1')
+local hit,art,cost=face:GetChild('hit'),face:GetChild('art'),face:GetChild('cost')
+local made,removed,live=0,0,0
+local wrong,reject,afterAttach
+local tierBinding=require('abyss_card_quality_binding')
+local ids={}
+for _,parts in pairs(tierBinding.tiers)do for _,part in ipairs(parts)do ids[part.templateIndex]=part.name end end
+local function instantiate(id,parent,name)
+    assert(ids[id]==name and #parent:GetChildren()==0)
+    if wrong and name=='AbyssCardQualityCChrome' then name='AbyssCardQualityAChrome' end
+    local child=F.control(assert(F.Templates[name]),parent)
+    local function nativeFill(c)
+        c.SetFillUnused=function(self)self.fill=nil end
+        c.SetFillHorizontal=function(self,dir,amount)self.fill={dir,amount} end
+        c.SetPivot=function(self,x,y)self.pivot={x,y}end
+        for _,node in ipairs(c:GetChildren())do nativeFill(node) end
+    end
+    nativeFill(child)
+    parent.children[name]=child
+    made,live=made+1,live+1
+    if afterAttach then afterAttach=nil;error('bridge lost its handle') end
+    return child
+end
+local function destroy(child)
+    if reject then return false end
+    assert(child.parent.children[child.name]==child)
+    child.parent.children[child.name]=nil
+    removed,live=removed+1,live-1
+    return true
+end
+local factory=assert(Factory.new(stage,instantiate,destroy))
+assert(factory.readback(nil) and live==3)
+assert(factory.stop() and factory.release() and live==0)
+afterAttach=true
+assert(not factory.create('B') and live==0 and factory.release())
+wrong=true
+assert(factory.create('C') and not factory.readback('C'))
+wrong=nil;reject=true
+assert(not factory.release() and not factory.create('A') and live==3)
+reject=false
+local function choose(key)
+    assert(factory.stop() and factory.release() and live==0)
+    assert(factory.create(key) and factory.readback(key) and factory.resume() and live==3)
+end
+for _,key in ipairs({'A','B','C'})do
+    choose(key)
+    for i=1,10 do
+        local box=battle:GetChild('card'..i)
+        Roots.ensure(box)
+        assert(Skin.referenceGeometry(box).cardFaceTier==key)
+    end
+    assert(live==30 and face:GetChild('hit')==hit and face:GetChild('art')==art and face:GetChild('cost')==cost)
+end
+local host=F.GameUI.new(stage,F.Data,F.Presentation,'click',{seed=1,deckBrowser=F.deckBrowser(),imageSource='static',
+    imageFillRight='right',cursorEvents={CursorDown='down',CursorUp='up'},color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end})
+assert(F.start(host))
+assert(host.mapUI:choose(F.Nodes.available(host.run,host.map)[1].id))
+local run=host.run
+local hand=run.combat.hand
+assert(live==3*#hand)
+local identity,energy=hand[1].uid,run.combat.energy
+for _,kind in ipairs({'deck','draw','discard'})do
+    if kind=='deck' then assert(host:openDeck()) else assert(host:openDeck(kind)) end
+    for i=1,80 do host:update(1/60);if not host.deckUI.pendingGrid then break end end
+    assert(live==0 and not host.deckUI.prepareError,'covered hands must release every dynamic material')
+    assert(host:closeDeck())
+    assert(live==3*#hand and identity==hand[1].uid and energy==run.combat.energy)
+    assert(face:GetChild('hit')==hit and face:GetChild('art')==art and face:GetChild('cost')==cost)
+end
+assert(factory.stop() and factory.release() and live==0 and made==removed)
+print('QUALITY_SLOT_PASS created='..made..' destroyed='..removed..' hand='..#hand)

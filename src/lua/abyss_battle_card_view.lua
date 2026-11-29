@@ -1,3 +1,4 @@
+local QualityRoots=require('abyss_card_quality_roots')
 local AimArrow=require("abyss_battle_aim_arrow")
 local CardGlow=require('abyss_battle_card_glow')
 -- Card faces, placement and drag trajectory only. The host owns input validity
@@ -236,7 +237,7 @@ local function refreshHandCard(view,controls,entry,battle,instance,slot,hot,sele
         end
     end
     if Theme.presentationProfile=='official-assets-first' and entry.selected~=selected then
-        local rim=entry.box:GetChild('nativePlayableRim')
+        local rim=QualityRoots.get(entry.box,'nativePlayableRim')
         CardGlow.bind(entry.box,rim,rim.visible,controls.platform,selected,instance.uid)
     end
     entry.selected=selected
@@ -274,7 +275,8 @@ local function releaseCoveredHand(child)
         CardGlow.clear(box)
         local hidden=box:GetChild('nativePlayableRim'):SetVisible(false)~=false
         local _,released=CardDisplay.clearNativeArt(box)
-        cleared=hidden and released and cleared
+        local retired=QualityRoots.release(box)
+        cleared=hidden and released and retired and cleared
     end
     return cleared
 end
@@ -420,7 +422,9 @@ function M.new(view, controls)
             local rim=assert(box:GetChild('nativePlayableRim'),'official playable rim is required')
             local ready=context.active and canAimCard(card,context.battle)
             rim:SetVisible(ready)
-            CardGlow.bind(box,rim,ready,controls.platform,card.selected,card.instance and card.instance.uid or 'preview')
+            local material=QualityRoots.get(box,'nativePlayableRim')
+            if material~=rim then material:SetVisible(ready) end
+            CardGlow.bind(box,material,ready,controls.platform,card.selected,card.instance and card.instance.uid or 'preview')
         end
     end
 
@@ -433,7 +437,8 @@ function M.new(view, controls)
         local instance = context.fighting and context.battle.hand[i]
         local id = instance and instance.cardId or context.rewards[i]
         box:SetVisible(id ~= nil and id ~= false)
-        if not id then CardGlow.clear(box);CardDisplay.clearNativeArt(box);return end
+        if not id then CardGlow.clear(box);CardDisplay.clearNativeArt(box);QualityRoots.release(box);return end
+        QualityRoots.ensure(box)
         local card = slotCard(context, instance, id, i)
         writeName(box, card)
         writeDetails(box, card, context.battle, aimUid, aimTarget)
@@ -480,6 +485,9 @@ function M.new(view, controls)
         if not handSuspended then handSuspended=releaseCoveredHand(child) end
     end
     local function renderCards(data, presentation, battle, fighting, active, reward, picking)
+        if view.qualityHandCovered and fighting and not active and QualityRoots.managed(child('card1')) then
+            suspendHand();return false
+        end
         rewardPaint=rewardPaint+1
         handSuspended=false
         local context = { data = data, presentation = presentation, battle = battle, fighting = fighting,run=view.run,

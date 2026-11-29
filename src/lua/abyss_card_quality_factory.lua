@@ -1,0 +1,130 @@
+local Roots=require('abyss_card_quality_roots')
+local CardGlow=require('abyss_battle_card_glow')
+local CardSkin=require('abyss_card_skin')
+local CardDisplay=require('abyss_card_display')
+local M={}
+local roles={'stsReferenceBack','stsReferenceChrome','nativePlayableRim'}
+local function same(a,b)
+    return a==b or a and b and a.id~=nil and a.id==b.id
+end
+local function check(slot,role)
+    local root=slot.roots[role]
+    local children=slot.mounts[role]:GetChildren()
+    return root and root.alive~=false and #children==1 and same(root,children[1]) and #root:GetChildren()>0
+end
+local function count(root)
+    local total=1
+    for _,child in ipairs(root:GetChildren())do total=total+count(child) end
+    return total
+end
+local function release(slot,destroy)
+    if CardGlow.clear(slot.box)==false then return false end
+    CardSkin.resetReference(slot.box)
+    CardDisplay.resetReference(slot.box)
+    local empty=true
+    for _,role in ipairs(roles)do
+        local mount=slot.mounts[role]
+        -- These mounts are exclusively owned and generated empty. Enumeration
+        -- also recovers a creation that attached a native before throwing.
+        for _,child in ipairs(mount:GetChildren())do
+            if destroy(child)==false then empty=false end
+        end
+        if #mount:GetChildren()==0 then slot.roots[role]=nil else empty=false end
+    end
+    slot.verified=nil
+    slot.dirty=not empty
+    return empty
+end
+local function attach(slot,parts,instantiate)
+    slot.dirty=true
+    for _,part in ipairs(parts)do
+        local mount=slot.mounts[part.role]
+        if #mount:GetChildren()~=0 then return false end
+        local root=instantiate(part.templateIndex,mount,part.name)
+        if not root then return false end
+        slot.roots[part.role]=root
+        if not check(slot,part.role) then return false end
+    end
+    CardSkin.resetReference(slot.box)
+    CardDisplay.resetReference(slot.box)
+    slot.verified=true
+    return true
+end
+function M.new(stage,instantiate,destroy,binding)
+    local tiers=(binding or require('abyss_card_quality_binding')).tiers
+    if not tiers then return end
+    assert(type(instantiate)=='function' and type(destroy)=='function','native card quality ports unavailable')
+    local battle=stage:GetChild('battlePanel')
+    local factory,slots={},{}
+    local key,stopped,busy='history',true,false
+    local function transaction(action,...)
+        if busy then return false end
+        busy=true
+        local ok,value=pcall(action,...)
+        busy=false
+        return ok and value==true
+    end
+    local function ensure(slot)
+        if slot.verified then return true end
+        local ok,value=pcall(attach,slot,tiers[key],instantiate)
+        if ok and value then return true end
+        release(slot,destroy)
+        return false
+    end
+    local function clearAll()
+        local cleared=true
+        for _,slot in ipairs(slots)do
+            if not release(slot,destroy) then cleared=false end
+        end
+        return cleared
+    end
+    for i=1,10 do
+        local slot={box=assert(battle:GetChild('card'..i)),mounts={},roots={}}
+        for _,role in ipairs(roles)do
+            local mount=assert(slot.box:GetChild(role))
+            assert(#mount:GetChildren()==0,'card quality mount already occupied')
+            slot.mounts[role]=mount
+        end
+        slot.ensure=function() return not stopped and (slot.verified or transaction(ensure,slot)) end
+        slot.release=function() return not slot.dirty or transaction(release,slot,destroy) end
+        slots[i]=slot
+    end
+    for _,slot in ipairs(slots)do Roots.bind(slot.box,slot) end
+    function factory.abandon()
+        stopped=true
+        for _,slot in ipairs(slots)do Roots.unbind(slot.box,slot) end
+    end
+    function factory.stop()
+        if busy then return false end
+        stopped=true
+        return true
+    end
+    function factory.release()
+        return stopped and transaction(clearAll)
+    end
+    function factory.create(target)
+        target=target or 'history'
+        if not stopped or busy or not tiers[target] then return false end
+        for _,slot in ipairs(slots)do if slot.dirty then return false end end
+        key=target
+        -- Exercise actual candidate-local templates before acknowledging the
+        -- tier. Other hand slots acquire materials only for a visible card.
+        return transaction(ensure,slots[1])
+    end
+    function factory.readback(target)
+        if busy or key~=(target or 'history') then return false end
+        if stopped and not slots[1].dirty and not transaction(ensure,slots[1]) then return false end
+        for _,part in ipairs(tiers[key])do
+            if not check(slots[1],part.role) or count(slots[1].roots[part.role])~=part.nodes then return false end
+        end
+        return true
+    end
+    function factory.resume()
+        if busy then return false end
+        stopped=false
+        return true
+    end
+    assert(factory.create(nil) and factory.readback(nil) and factory.resume(),'historical card material bootstrap failed')
+    return factory
+end
+return M

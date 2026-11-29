@@ -332,6 +332,8 @@ function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResourc
             coveredDeckBattle=nil
             coveredPaint=coveredPaintCheck(run,deckBattle,pass)
         end
+        self.battleUI.qualityHandCovered=self.mode=='battle' and run and run.phase=='combat' and
+            (self.routeOpen or deckOpen and self.deckUI.browserShell)
         self.battleUI:setActive(self.mode == "battle" and not deckOpen and not potionOpen and not blocked,
             suspendBattle(run,deckOpen,potionOpen),deferDeckRender,deckBattle~=nil and self.deckUI.browserShell==true)
         if visibilityPass==pass then coveredDeckBattle=deckBattle end

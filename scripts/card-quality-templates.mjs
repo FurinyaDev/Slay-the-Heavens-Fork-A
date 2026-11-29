@@ -1,0 +1,53 @@
+import {buildCardQualityLayers,cardTierGeometry} from './sts-card-reference-profile.mjs';
+import {toLua} from './build-lua-data.mjs';
+
+export const cardQualityBindingModule='abyss_card_quality_binding';
+export const qualityTiers=['history','A','B','C'];
+const roles=['stsReferenceBack','stsReferenceChrome','nativePlayableRim'];
+const suffixes=['Back','Chrome','Rim'];
+export const qualityNames=qualityTiers.flatMap(tier=>suffixes.map(suffix=>'AbyssCardQuality'+tier+suffix));
+const child=(node,name)=>(node.children??node.controls).find(c=>c.name===name);
+
+export function prepareCardQuality(layout,theme) {
+  const battle=child(child(layout,'stage'),'battlePanel');
+  const reference=theme.officialAssets.stsCardReference;
+  reference.geometryByTier=Object.fromEntries(qualityTiers.slice(1).map(tier=>[tier,cardTierGeometry(tier)]));
+  const templates=[];
+  for(const tier of qualityTiers){
+    const geometry=reference.geometryByTier[tier]??reference.geometry;
+    const variant={...theme,officialAssets:{...theme.officialAssets,stsCardReference:{...reference,geometry}}};
+    const layers=buildCardQualityLayers(variant);
+    for(const role of roles){
+      const material=layers[role];
+      // The fixed host supplies the original transform. Only its children move.
+      templates.push({name:qualityNames[templates.length],kind:'container',position:[0,0],
+        size:[...material.size],children:material.children});
+    }
+  }
+  for(let i=1;i<=10;i++) {
+    const face=child(battle,'card'+i);
+    for(const role of roles){
+      const mount=child(face,role);
+      if(!mount?.children?.length)throw Error('Missing authored hand material '+i+'/'+role);
+      mount.children=[];
+    }
+  }
+  return templates;
+}
+
+const count=node=>1+(node.children??[]).reduce((sum,child)=>sum+count(child),0);
+export function bindCardQuality(rows,occupied,templates) {
+  const result={};
+  for(const [tierIndex,tier] of qualityTiers.entries()){
+    result[tier]=roles.map((role,i)=>{
+      const name=qualityNames[3*tierIndex+i],templateIndex=rows[name];
+      if(!Number.isSafeInteger(templateIndex)||templateIndex<=0||occupied.filter(id=>id===templateIndex).length!==1)
+        throw Error('Missing or aliased card quality template '+name);
+      const template=templates.find(tree=>tree.name===name);
+      if(!template)throw Error('Missing card material inventory '+name);
+      return {role,name,templateIndex,nodes:count(template)};
+    });
+  }
+  return result;
+}
+export const cardQualityBindingSource=tiers=>'-- Candidate-local native card material handles.\nreturn '+toLua({tiers:tiers??false})+'\n';
