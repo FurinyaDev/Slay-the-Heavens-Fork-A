@@ -81,4 +81,36 @@ assert(callback() and #stage:GetChildren()==0)
 tier=nil;settle()
 assert(#visible()==1 and count(visible()[1])>spec.counts.A)
 assert(run.deck[11].uid==uid and run.deck[11].cardId=='defend')
+assert(view:close());assert(callback())
+run.combat=F.Combat.new(F.Data,{seed=42,deck={'strike','defend','inflame'},enemies={'raven_adept'}})
+run.relics={'frozen_eye'}
+run.phase='combat'
+local live={uid=222,cardId='body_slam',costForTurn=0}
+run.combat.player.block=7
+run.combat.draw={{uid=221,cardId='strike'},live}
+run.combat.discard={live}
+run.combat.exhaust={}
+for _,pair in ipairs({{'draw','B'},{'discard','C'},{'exhaust','A'}})do
+    local kind,key=pair[1],pair[2]
+    tier=key
+    assert(view:openPile(run,kind));settle()
+    if kind=='exhaust' then
+        assert(view.pageCount==0 and #visible()==0)
+    else
+        assert(view.cards[1].uid==222)
+        local found
+        for _,row in ipairs(visible())do
+            if row.x==-354 then found=row end
+        end
+        assert(found and count(found)==spec.counts[key])
+        local face=found:GetChild('face')
+        assert(face:GetChild('cost').text=='0' and face:GetChild('label').text:find('7',1,true))
+        local h=found:GetChild('hit')
+        h.listeners.down({touchId=9});h.listeners.up({touchId=9});assert(h.click({touchId=9}))
+        assert(view.cardDetail.instance.uid==222 and view.cardDetail.combat)
+        assert(view:back());settle();assert(view.pageIndex==1)
+    end
+    assert(view:close());assert(callback())
+end
+assert(run.combat.draw[1].uid==221 and run.combat.draw[2]==live and live.costForTurn==0 and run.combat.player.block==7)
 print('QUALITY_DECK_BROWSER_VERIFIED',shells,parts)
