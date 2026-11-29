@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,writeFileSync,rmSync,readFileSync} from 'node:fs';
+import {mkdtempSync,writeFileSync,rmSync,readFileSync,realpathSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {currentFastQualityJobs,fastQualityJobErrors,prFastErrors,collectFastCheckout} from '../scripts/pr-quality-evidence.mjs';
 import {main as publishPrQuality} from '../scripts/publish-pr-quality.mjs';
 import {armAutoMerge,requiredContexts,reviewContext} from '../scripts/arm-auto-merge.mjs';
 import {collectPrDelivery,collectMergedDelivery,verifyDelivery,verifyAutoMergeArm,verifyMergedDelivery,checkoutReceipt,currentFullQualityJobs} from '../scripts/verify-delivery.mjs';
+import {runCloseout} from '../scripts/branch-closeout.mjs';
 import {projectRepositoryId} from '../scripts/repository-identity.mjs';
 import {INDEPENDENT_AI_REVIEW_MARKER,collectIndependentAiReview} from '../scripts/independent-ai-review.mjs';
 
@@ -384,4 +385,146 @@ test('native Full authorization records intent while unchanged exact Full eviden
   assert.equal(result.proof.schemaVersion,9);assert(!('fullPreflight' in result.proof));
   const preflight=collectPrDelivery(repo,m.e.number,m.review,m.query,m.load).evidence;assert.equal(preflight.schemaVersion,3);assert.deepEqual(verifyDelivery(preflight),[]);
  }finally{m.cleanup();}
+});
+
+function branchCloseoutFixture() {
+ const names={origin:'FurinyaWorks/Slay-the-Heavens','fork-a':'FurinyaDev/Slay-the-Heavens-Fork-A',
+  'fork-b':'v5g95m7t8m-max/Slay-the-Heavens-Fork-B'};
+ const ids={origin:1429751262,'fork-a':1460097312,'fork-b':1460133275};
+ const repositories=Object.fromEntries(Object.entries(names).map(([remote,full_name])=>[remote,
+  {full_name,id:ids[remote],default_branch:'develop',fork:remote!=='origin',parent:{id:ids.origin}}]));
+ const head='a'.repeat(40),merge='b'.repeat(40),develop='c'.repeat(40),branch='fix/source',preflight='ci/full/source';
+ const fullRef='refs/heads/'+branch,preflightRef='refs/heads/'+preflight;
+ const pr={number:17,state:'closed',merged:true,merge_commit_sha:merge,changed_files:1,
+  head:{ref:branch,sha:head,repo:repositories.origin},base:{ref:'develop',repo:repositories.origin},
+  body:`Backlog: none\nCloseout-ref: ${names['fork-a']}:${branch}@${head}\nCloseout-ref: ${names['fork-b']}:${preflight}@${head}`};
+ const state={pr,retained:head,protect:false,inFlight:false,openPRs:[],works:[],dirty:'',pushes:[],removals:[],
+  pushRace:null,records:[],changedFiles:[{filename:'scripts/change.mjs'}]};
+ const remotes=new Map([['origin '+fullRef,head],['fork-a '+fullRef,head],['fork-b '+preflightRef,head],
+  ['origin refs/heads/develop',develop]]);
+ const args={evidence:{state:'merged_passed',repo:names.origin,pr:structuredClone(pr)},backlog:{state:'backlog_synced',taskIds:[]},
+  refs:['origin/'+branch,'fork-a/'+branch,'fork-b/'+preflight]};
+ const api=(...parts)=>{
+  const path=parts.at(-1);
+  if(path.startsWith('repositories/'))return Object.values(repositories).find(repo=>'repositories/'+repo.id===path);
+  if(path.endsWith('/pulls/17'))return state.pr;
+  if(path.includes('/pulls/17/files?'))return[state.changedFiles];
+  if(path.includes('/compare/'))return{base_commit:{sha:merge},merge_base_commit:{sha:merge},status:'ahead'};
+  if(path.includes('/branches/'))return{name:decodeURIComponent(path.split('/branches/').at(-1)),
+   commit:{sha:head},protected:state.protect};
+  if(path.includes('/actions/runs?')){
+   return state.inFlight?{total_count:1,workflow_runs:[{head_branch:branch,head_sha:head,status:'queued'}]}:
+    {total_count:0,workflow_runs:[]};
+  }
+  if(path.includes('/pulls?'))return path.includes(names['fork-b'])?[state.openPRs]:[[]];
+  throw Error('Unexpected API request '+path);
+ };
+ const git=(...parts)=>{
+  const [cmd,a,b]=parts;
+  if(cmd==='remote')return 'https://github.com/'+names[parts.at(-1)]+'.git\n';
+  if(cmd==='rev-parse'&&a==='HEAD')return develop+'\n';
+  if(cmd==='check-ref-format')return '';
+  if(cmd==='ls-remote'){
+   const oid=b==='refs/pull/17/head'?state.retained:remotes.get(a+' '+b);
+   return oid?oid+'\t'+b+'\n':'';
+  }
+  if(cmd==='worktree'&&a==='list')return [
+   ['worktree '+process.cwd(),'HEAD '+develop,'branch refs/heads/work','',''].join('\0'),
+   ...state.works.map(path=>['worktree '+path,'HEAD '+head,'branch '+fullRef,'',''].join('\0'))
+  ].join('');
+  if(cmd==='worktree'&&a==='remove'){assert.equal(parts.length,3);state.removals.push(b);rmSync(b,{recursive:true});return '';}
+  if(cmd==='-C'&&b==='status'){assert.ok(parts.includes('--ignored=matching'));return state.dirty;}
+  if(cmd==='push'){
+   const remote=parts.at(-2),ref=parts.at(-1).slice(1),current=remotes.get(remote+' '+ref);
+   assert.ok(parts.includes('--force-with-lease='+ref+':'+current));
+   if(state.pushRace){
+    remotes.set(remote+' '+ref,state.pushRace);
+    throw Error('remote rejected stale deletion');
+   }
+   state.pushes.push([remote,ref]);remotes.delete(remote+' '+ref);return '';
+  }
+  throw Error('Unexpected Git command '+parts.join(' '));
+ };
+ return{args,state,remotes,head,fullRef,preflightRef,pr,names,run:overrides=>
+  runCloseout({...args,...overrides},{api,git,verify:evidence=>({state:evidence.state}),readRecords:()=>state.records})};
+}
+
+test('merged branch closeout dry run and apply bind exact owned refs and read back remote state',()=>{
+ const f=branchCloseoutFixture();
+ assert.deepEqual(f.run().refs.map(row=>row.status),['eligible','eligible','eligible']);
+ assert.deepEqual(f.state.pushes,[]);
+ assert.deepEqual(f.run({apply:true}).refs.map(row=>row.status),['deleted','deleted','deleted']);
+ assert.deepEqual(f.state.pushes,[['origin',f.fullRef],['fork-a',f.fullRef],['fork-b',f.preflightRef]]);
+ assert.deepEqual(f.run({apply:true}).refs.map(row=>row.status),['already-absent','already-absent','already-absent']);
+});
+
+test('merged branch closeout preserves exact refs used as open PR heads, bases or by queued workflows',()=>{
+ const f=branchCloseoutFixture();
+ f.state.openPRs=[{state:'open',head:{repo:null,ref:'ci/full/source'},
+  base:{repo:{full_name:f.names['fork-a']},ref:'fix/source'}}];
+ assert.deepEqual(f.run().refs.map(row=>row.status),[
+  'eligible','retained: open PR uses this head or base','retained: open PR uses this head or base']);
+ f.state.inFlight=true;
+ assert.equal(f.run().refs[0].status,'retained: workflow active or unverified');
+ f.state.protect=true;
+ assert.equal(f.run().refs[0].status,'retained: branch protected or changed');
+ f.remotes.set('origin '+f.fullRef,'d'.repeat(40));
+ assert.equal(f.run().refs[0].status,'retained: remote HEAD changed');
+ assert.deepEqual(f.state.pushes,[]);
+});
+
+test('merged branch closeout binds the Backlog receipt to actual PR changes and task state',()=>{
+ const f=branchCloseoutFixture();
+ assert.throws(()=>f.run({apply:true,backlog:{state:'backlog_synced',taskIds:['TASK-9']}}),/receipt does not match/);
+ f.state.changedFiles=[{filename:'backlog/tasks/task-9 - recorded-work.md'}];
+ assert.throws(()=>f.run({apply:true}),/pending actions or invalid records/);
+ f.state.pr.body=f.state.pr.body.replace('Backlog: none','Backlog: TASK-9=continue');
+ const backlog={state:'backlog_synced',taskIds:['TASK-9']};
+ assert.throws(()=>f.run({apply:true,backlog}),/declaration changed/);
+ f.args.evidence.pr.body=f.state.pr.body;
+ assert.throws(()=>f.run({apply:true,backlog}),/pending actions or invalid records/);
+ const merge=f.pr.merge_commit_sha;
+ f.state.records=[{id:'TASK-9',location:'tasks',status:'In Progress',acCount:2,acCompleted:1,
+  source:`[delivery:${merge}] continue PR #17; remaining AC: 1.`}];
+ assert.deepEqual(f.run({backlog}).refs.map(row=>row.status),['eligible','eligible','eligible']);
+ assert.deepEqual(f.state.pushes,[]);
+});
+
+test('merged branch closeout fails closed for incomplete evidence, undeclared forks and other refs',()=>{
+ const f=branchCloseoutFixture();
+ assert.throws(()=>f.run({backlog:{state:'pending'},apply:true}),/Backlog closeout required/);
+ assert.throws(()=>f.run({refs:['origin/master'],apply:true}),/outside this slice/);
+ f.state.pr.body=f.state.pr.body.split('\n')[0];
+ assert.throws(()=>f.run({apply:true}),/no exact delivery ownership declaration/);
+ f.state.retained=null;
+ assert.throws(()=>f.run({apply:true}),/Original source is not retained/);
+ assert.deepEqual(f.state.pushes,[]);
+});
+
+test('merged branch closeout preserves work published between inspection and leased deletion',()=>{
+ const f=branchCloseoutFixture();
+ f.state.pushRace='d'.repeat(40);
+ assert.equal(f.run({apply:true,refs:[f.args.refs[0]]}).refs[0].status,'retained: remote HEAD changed');
+ assert.equal(f.remotes.get('origin '+f.fullRef),f.state.pushRace);
+ assert.deepEqual(f.state.pushes,[]);
+});
+
+test('merged branch closeout leaves any local worktree unless it is explicitly owned and clean',t=>{
+ const f=branchCloseoutFixture(),root=realpathSync(mkdtempSync(join(tmpdir(),'sth-branch-closeout-')));
+ t.after(()=>rmSync(root,{recursive:true,force:true}));
+ assert.throws(()=>f.run({apply:true,worktree:join(root,'missing')}),/worktree missing/);
+ assert.deepEqual(f.state.pushes,[]);
+ f.state.works=[root];
+ assert.deepEqual(f.run({apply:true}).refs.slice(0,2).map(row=>row.status),[
+  'retained: local worktree uses this branch','retained: local worktree uses this branch']);
+ f.state.pushes.length=0;
+ f.state.dirty='!! build/\n';
+ assert.throws(()=>f.run({apply:true,worktree:root}),/ignored changes/);
+ assert.deepEqual(f.state.pushes,[]);
+ f.state.dirty='';
+ assert.equal(f.run({worktree:root}).worktree,'eligible');
+ assert.equal(f.run({apply:true,worktree:root}).worktree,'removed');
+ assert.deepEqual(f.state.removals,[root]);
+ f.state.works=[];
+ assert.equal(f.run({apply:true,worktree:root}).worktree,'already-absent');
 });
