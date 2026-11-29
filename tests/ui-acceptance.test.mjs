@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { sha256 } from '../scripts/evidence-files.mjs';
-import { approvedDesignDigest, criticalUiChecks, reviewUiAcceptance } from '../scripts/verify-ui-acceptance.mjs';
+import { loadUiReferences } from '../scripts/check-ui-references.mjs';
+import { approvedDesignDigest, criticalUiChecks, reviewUiAcceptance, uiCandidateTargetVersion } from '../scripts/verify-ui-acceptance.mjs';
 
 test('UI proof accepts complete decoded fixture and rejects missing fields, changed images and invalid reviews',()=>{
   const dir=mkdtempSync(join(tmpdir(),'abyss-ui-proof-'));
@@ -70,6 +71,67 @@ test('UI proof accepts complete decoded fixture and rejects missing fields, chan
     for(const row of Object.values(manifest.screens))row.baselineHash=row.screenshotHash=sha256(readFileSync(image));
     assert(check(manifest).some(error=>error.includes('Image decode failed')));
   }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test('published menu approval accepts its recorded reference image and rejects another real image', () => {
+  const references = loadUiReferences();
+  const image = 'docs/evidence/sts1-main-menu-20261121/original-sts1-reference.jpg';
+  const imageHash = '07ba0a65572376c22c687436afba469993376184a58126578aca52ab00fcd39e';
+  const expected = {
+    buildId: 'fixture', runId: 'fixture-run', payloadDigest: 'b'.repeat(64),
+    candidateHash: 'a'.repeat(64), baselineRevision: 'c'.repeat(64), targetVersion: 'v2.0.0',
+  };
+  const otherImage = 'docs/evidence/sts1-main-menu-20261121/runtime-menu-normal.png';
+  const otherHash = sha256(readFileSync(otherImage));
+  const manifest = {
+    schemaVersion: 1, buildId: expected.buildId, runId: expected.runId, payloadDigest: expected.payloadDigest,
+    baselineRevision: expected.baselineRevision,
+    screens: {menu: {
+      status: 'pass', candidateHash: expected.candidateHash, buildId: expected.buildId, runId: expected.runId,
+      baseline: image, baselineHash: imageHash, screenshot: otherImage, screenshotHash: otherHash,
+      captureSource: 'official-client', reviewer: 'validator fixture', reviewedAt: '2026-10-01T00:00:00Z',
+      reviewScope: 'asset identity fixture only', operations: ['test start'], unresolved: [],
+      checks: Object.fromEntries(criticalUiChecks.menu.map(field => [field, true])),
+    }},
+  };
+  const errors = (targetVersion = expected.targetVersion, rows = references) =>
+    reviewUiAcceptance(manifest, {...expected, targetVersion}, {references: rows}).filter(error => error.startsWith('menu:'));
+  assert.deepEqual(errors(), []);
+  assert.deepEqual(errors('v2.2.0'), []);
+  const menu = references.find(row => row.acceptanceScreen === 'menu');
+  const changedMenu = {...menu, targetVersion: 'v2.2.0', acceptanceScreen: undefined, acceptanceImage: undefined};
+  assert(errors('v2.2.0', [...references, changedMenu]).includes('menu: current approved screen reference required'));
+  manifest.screens.menu.baseline = otherImage;
+  manifest.screens.menu.baselineHash = otherHash;
+  assert(errors().some(error => error.includes('approved screen reference required')));
+});
+
+test('v2.2 uses its registered design and checks the approved selection contents', () => {
+  const references = loadUiReferences();
+  assert.notEqual(approvedDesignDigest(undefined, references, 'v2.2.0'), approvedDesignDigest(undefined, references, 'v2.0.0'));
+  assert.throws(() => approvedDesignDigest(undefined, references, 'v2.3.0'), /No approved UI design for v2\.3\.0/);
+  const checks = Object.fromEntries(criticalUiChecks.character.filter(field => field !== 'initialDeck').map(field => [field, true]));
+  checks.initialRelic = true;
+  const manifest = {screens: {character: {status: 'pass', checks}}};
+  const getErrors = targetVersion => reviewUiAcceptance(manifest, {targetVersion}, {references});
+  assert(getErrors('v2.0.0').includes('character: initialDeck not verified in game'));
+  assert(!getErrors('v2.2.0').includes('character: initialDeck not verified in game'));
+  delete checks.initialRelic;
+  assert(getErrors('v2.2.0').includes('character: initialRelic not verified in game'));
+  delete checks.confirm;
+  assert(getErrors('v2.2.0').includes('character: confirm not verified in game'));
+});
+
+test('receipt cannot substitute a different engineering version for the verified package', () => {
+  const root = mkdtempSync(join(tmpdir(), 'abyss-ui-version-'));
+  try {
+    writeFileSync(join(root, 'package.json'), JSON.stringify({version: '2.2.0'}));
+    assert.equal(uiCandidateTargetVersion({release: {version: 'v2.2.0'}}, root), 'v2.2.0');
+    assert.equal(uiCandidateTargetVersion({}, root), 'v2.2.0');
+    assert.throws(() => uiCandidateTargetVersion({release: {version: 'v2.0.0'}}, root), /release version differs/);
+  } finally {
+    rmSync(root, {recursive: true, force: true});
+  }
 });
 
 
