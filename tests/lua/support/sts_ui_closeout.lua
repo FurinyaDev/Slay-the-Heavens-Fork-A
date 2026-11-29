@@ -14,7 +14,7 @@ end
 local function color(r,g,b,a) return {r=r,g=g,b=b,a=a} end
 
 local hasQualityBinding,binding=pcall(require,'abyss_card_quality_binding')
-local boundQuality=hasQualityBinding and type(binding)=='table' and binding.tiers~=nil
+local boundQuality=hasQualityBinding and type(binding)=='table' and type(binding.tiers)=='table'
 local function cardQuality(root)
     if not boundQuality then return end
     local names={}
