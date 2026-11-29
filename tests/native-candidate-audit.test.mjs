@@ -416,3 +416,15 @@ test('artwork resolves named ready templates after unrelated quality and monster
   for(const rows of [[...extra,image],[image,group,image],[row(image.template.name,47),group],[row(image.template.name,12),group]])
     assert.throws(()=>auditSharedArtBindings(rows,receipt),/matching shared template binding/);
 });
+
+test('only an exact native rectangle centre pivot can be omitted in readback',()=>{
+  const rect={name:'face',kind:'image',size:[150,210],image:100003};
+  const centre={...rect,pivot:[.5,.5]};
+  assert(nativeControlsEqual([centre],[rect]));
+  for(const pivot of [[.25,.5],[.5,0],[.5,.5,1],[.5,.5000001]])
+    assert(!nativeControlsEqual([{...rect,pivot}],[rect]));
+  assert(!nativeControlsEqual([centre],[{...rect,pivot:[.75,.5]}]));
+  assert(!nativeControlsEqual([centre],[{...rect,size:[151,210]}]));
+  assert(!nativeControlsEqual([{name:'metadata',kind:'custom',pivot:[.5,.5]}],[{name:'metadata',kind:'custom'}]));
+  assert(!nativeControlsEqual([{...rect,metadata:{pivot:[.5,.5]}}],[{...rect,metadata:{}}]));
+});
