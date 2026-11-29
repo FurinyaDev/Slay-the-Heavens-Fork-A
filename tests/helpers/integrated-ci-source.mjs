@@ -10,6 +10,7 @@ import {releaseBootstrapCiSource,releaseBootstrapCiCheckedSource,assertReleaseBo
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {chapterBattleSceneReader} from './chapter-battle-scene-source.mjs';
 import {beforeBattlePeriphery} from './battle-periphery-source.mjs';
+import {beforeRefinedCardQualityFixture} from './refined-card-quality-fixture-source.mjs';
 const hash=s=>createHash('sha256').update(s).digest('hex'),norm=s=>s.replaceAll('\r\n','\n');
 const freeze=v=>{if(v&&typeof v==='object'&&!Object.isFrozen(v)){Object.values(v).forEach(freeze);Object.freeze(v);}return v;};
 export const integratedCiProof=freeze(JSON.parse(gunzipSync(integratedCiBytes)));
@@ -139,12 +140,14 @@ export function assertIntegratedLuaFixturesCurrent(read){
   assert(exactSourceMatches(read(path,'utf8'),binding),'fresh current integrated Lua fixture source: '+path);
 }
 function matchesIntegratedEvidence(path,source,binding){
+ source=beforeRefinedCardQualityFixture(path,source);
  if(!exactSourceMatches(source,binding))return false;
  if(path!==relicCloseoutOwner&&path!=='.release-please-manifest.json'&&path!=='scripts/verify-delivery.mjs')return true;
  const lf=norm(source);
  return source===lf||source===lf.replaceAll('\n','\r\n');
 }
 function beforeIntegrationEvidence(path,source){
+ source=beforeRefinedCardQualityFixture(path,source);
  const binding=Object.hasOwn(integratedEvidenceSuccessors,path)?integratedEvidenceSuccessors[path]
   :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;
  if(!binding||!matchesIntegratedEvidence(path,source,binding))return source;
@@ -225,7 +228,7 @@ export function integratedPriorInventory(paths,target,kind='js',read=readFileSyn
  for(const path of added){
   const row=integratedCiProof.files[path];assert(row,'complete added inventory source: '+path);
   const source=read(path,'utf8');
-  if(Object.hasOwn(jsInventorySuccessors,path)&&exactSourceMatches(source,jsInventorySuccessors[path]))continue;
+  if(Object.hasOwn(jsInventorySuccessors,path)&&matchesIntegratedEvidence(path,source,jsInventorySuccessors[path]))continue;
   const preflight=beforePreflightSource(path,source);
   assert.equal(hash(norm(releaseBootstrapCiSource(path,beforeIntegrationEvidence(path,preflight),row.current))),row.current.sha256,'fresh added inventory source: '+path);
  }

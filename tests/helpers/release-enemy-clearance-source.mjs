@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {beforeStsDetailSource} from './release-sts-detail-source.mjs';
+import {beforeRefinedCardQualityFixture} from './refined-card-quality-fixture-source.mjs';
 
 // Exact pre-fix Release base: 7dded1e93f169f319c4a52e38f1ba47943ac4463.
 // Only historical readers apply this inverse. Live battle checks use current files.
@@ -383,6 +384,7 @@ const changes = {
 export const releaseEnemyClearanceIdentity = path => Object.hasOwn(changes,path) ? changes[path].current : undefined;
 
 export function releaseEnemyClearanceStage(path,source) {
+ source=beforeRefinedCardQualityFixture(path,source);
  const row=Object.hasOwn(changes,path)&&changes[path];
  if(!row||typeof source!=='string')return undefined;
  const lf=source.replaceAll('\r\n','\n');
@@ -601,7 +603,7 @@ export function beforeStsDetailInput(path,raw){
 }
 
 export function beforeReleaseEnemyClearance(path,raw) {
- raw=beforeStsDetailInput(path,raw);
+ raw=beforeStsDetailInput(path,beforeRefinedCardQualityFixture(path,raw));
  const row=Object.hasOwn(changes,path)&&changes[path];
  if(!row)return raw;
  const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;

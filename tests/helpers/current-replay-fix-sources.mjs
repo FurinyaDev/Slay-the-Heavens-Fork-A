@@ -3,6 +3,7 @@
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {beforeApprovedUiEntrance} from './ui-entrance-approved-sources.mjs';
+import {beforeRefinedCardQualityFixture} from './refined-card-quality-fixture-source.mjs';
 
 const bindings = new Map([
  {
@@ -2790,6 +2791,7 @@ function beforeGameUiPortraitTrace(path,source){
 // Retain at most one verified byte-for-byte projection per declared path.
 const lastVerifiedProjection=new Map();
 export function beforeCurrentReplayFixes(path, source){
+ source=beforeRefinedCardQualityFixture(path,source);
  source=beforeGameUiPortraitTrace(path,source);
  source=beforeCombinedCharacterBackflow(path,source);
  source=beforeOfficialCharacterBackflow(path,beforeApprovedUiEntrance(path,source));
