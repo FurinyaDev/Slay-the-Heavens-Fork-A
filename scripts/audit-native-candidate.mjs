@@ -22,8 +22,20 @@ import { exportedCandidatePath, newEvidenceDirectory } from './native-audit-path
 import { releaseSourceFiles } from './release-notes.mjs';
 import { mediaFiles, mediaPointer } from './ci-media-lfs.mjs';
 
+function singleTemplate(templates,name){
+  const rows=templates.filter(row=>row?.template?.name===name);
+  return rows.length===1?rows[0]:undefined;
+}
+export function auditSharedArtBindings(templates,receipt){
+  const image=singleTemplate(templates,readyArtImageTemplate),group=singleTemplate(templates,readyArtGroupTemplate);
+  if(!Number.isSafeInteger(image?.templateIndex)||image.templateIndex<=0||
+    !Number.isSafeInteger(group?.templateIndex)||group.templateIndex<=0||image.templateIndex===group.templateIndex||
+    image.templateIndex!==receipt?.imageTemplateIndex||group.templateIndex!==receipt?.containerTemplateIndex)
+    throw Error('Artwork requires matching shared template binding');
+  return {image,group};
+}
 export function auditPortraitTemplateBindings(receipt,templates,{sourceSha,candidateHash,officialAssets=false,selectionAvatar=false}={}){
-  const single=name=>{const rows=templates.filter(row=>row?.template?.name===name);return rows.length===1?rows[0]:undefined;};
+  const single=name=>singleTemplate(templates,name);
   const image=single(readyArtImageTemplate),container=single(readyArtGroupTemplate);
   if(receipt?.sourceCommit!==sourceSha||receipt?.candidate?.sha256!==candidateHash
     ||!Number.isSafeInteger(image?.templateIndex)||image.templateIndex<=0
@@ -190,22 +202,22 @@ export async function auditNativeCandidate(options) {
     const {generatedRuntimeModules}=await import(pathToFileURL(join(snapshot,'scripts/build-native-candidate.mjs')));
     const deployment = candidateScriptFiles(join(snapshot, 'src/lua'), join(snapshot, 'build/lua'),Object.keys(generatedRuntimeModules));
     const uiBgmParameter = deployment.find(script => script.name === 'abyss_ui')?.variables?.find(variable => variable.name === 'nativeBgmEnabled');
+    const sharedReceipt=dynamicCards?buildReceipt?.readyCardArt:flags.cards||portraits?buildReceipt?.officialPortraits:buildReceipt?.officialBackground;
+    const shared=(flags.cards||portraits||flags.menuBackground)?auditSharedArtBindings(runtimeTemplates,sharedReceipt):undefined;
     if(flags.menuBackground) {
       if(buildReceipt?.sourceCommit!==sourceSha || buildReceipt?.candidate?.sha256!==before
         || buildReceipt?.officialBackground?.templateIndex!==background?.templateIndex)
         throw Error('Official background requires matching same-candidate receipt and template readback');
       const {bindBackgroundTemplate}=await import(pathToFileURL(join(snapshot,'scripts/official-background.mjs')));
-      bindBackgroundTemplate(join(snapshot,'build/lua'),background,{root:snapshot,containerTemplateIndex:runtimeTemplates?.[1]?.templateIndex});
+      bindBackgroundTemplate(join(snapshot,'build/lua'),background,{root:snapshot,containerTemplateIndex:shared.group.templateIndex});
     }
-    const sharedReceipt=dynamicCards?buildReceipt?.readyCardArt:flags.cards||portraits?buildReceipt?.officialPortraits:buildReceipt?.officialBackground;
-    if((flags.cards||portraits||flags.menuBackground)&&(runtimeTemplates[0]?.templateIndex!==sharedReceipt?.imageTemplateIndex||runtimeTemplates[1]?.templateIndex!==sharedReceipt?.containerTemplateIndex))throw Error('Artwork requires matching shared template binding');
     if(dynamicCards) {
       if(buildReceipt?.sourceCommit!==sourceSha||buildReceipt?.candidate?.sha256!==before
-        ||runtimeTemplates?.[0]?.templateIndex!==buildReceipt?.readyCardArt?.imageTemplateIndex
-        ||runtimeTemplates?.[1]?.templateIndex!==buildReceipt?.readyCardArt?.containerTemplateIndex)
+        ||shared.image.templateIndex!==buildReceipt?.readyCardArt?.imageTemplateIndex
+        ||shared.group.templateIndex!==buildReceipt?.readyCardArt?.containerTemplateIndex)
         throw Error('Ready artwork requires matching same-candidate binding and templates');
       const {bindReadyArtTemplates}=await import(pathToFileURL(join(snapshot,'scripts/art/ready-card-runtime.mjs')));
-      bindReadyArtTemplates(join(snapshot,'build/lua'),{image:runtimeTemplates[0],group:runtimeTemplates[1]},{enabled:buildReceipt.readyCardArt.enabled});
+      bindReadyArtTemplates(join(snapshot,'build/lua'),shared,{enabled:buildReceipt.readyCardArt.enabled});
     }
     if(portraits||flags.cards||flags.menuBackground) {
       const portraitBindings=auditPortraitTemplateBindings(buildReceipt,runtimeTemplates,{sourceSha,candidateHash:before,

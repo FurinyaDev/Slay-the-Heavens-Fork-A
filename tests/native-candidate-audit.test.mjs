@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { compareNativeCandidate, requireSourceSha, candidateEntrySource,nativeControlsEqual } from '../scripts/native-candidate-audit.mjs';
 import { withNativeImageTypes, withNativeRectMaskParents } from '../scripts/native-ui-encoder.mjs';
-import {auditPortraitTemplateBindings} from '../scripts/audit-native-candidate.mjs';
+import {auditSharedArtBindings,auditPortraitTemplateBindings} from '../scripts/audit-native-candidate.mjs';
 import {selectionHalfImage,selectionHalfTemplate} from '../scripts/lumine-selection-background.mjs';
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/native-candidate-audit/readback-slice.json', import.meta.url)));
@@ -405,4 +405,14 @@ test('native child guard admits only the proven invisible rectangular mask',asyn
  for(const mutate of [{mask:false},{opacity:1},{image:100002},{fill:{}},{invertMask:true}])
   assert.throws(()=>native.encode({...mask,...mutate}),/leaf parent/);
  assert.throws(()=>withNativeRectMaskParents(source.replace('c.children?.length','c.children')),/guard changed/);
+});
+
+test('artwork resolves named ready templates after unrelated quality and monster templates',()=>{
+  const row=(name,templateIndex)=>({template:{name},templateIndex});
+  const image=row('AbyssReadyCardImage',38),group=row('AbyssReadyCardGroup',47);
+  const extra=[row('AbyssCardQualityhistoryBack',7),row('AbyssMonsterActor',12)];
+  const receipt={imageTemplateIndex:38,containerTemplateIndex:47};
+  assert.deepEqual(auditSharedArtBindings([...extra,group,image],receipt),{image,group});
+  for(const rows of [[...extra,image],[image,group,image],[row(image.template.name,47),group],[row(image.template.name,12),group]])
+    assert.throws(()=>auditSharedArtBindings(rows,receipt),/matching shared template binding/);
 });
