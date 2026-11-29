@@ -66,6 +66,14 @@ local function retainByrdSamplePool(view,asset)
  -- owner for each Byrd variant until retirement or replacement.
  view.samples=assert(optionalChild(view.root,'monsterSamples'),'missing Byrd art pool')
 end
+local function fitSamples(view,portrait)
+ local pool=view.samples or view.root:GetChild('monsterSamples')
+ local scale=portrait/math.max(view.data.canvas[1],view.data.canvas[2])
+ if not view.samples or view.sampleScale~=scale then
+  pool:SetLocalScale(scale,scale,1)
+  view.sampleScale=scale
+ end
+end
 local function newPool(stage,platform,data,poolIndex,actorBox)
  local overlay=not actorBox and optionalChild(stage,'topBar')
  local view={root=actorBox and optionalChild(actorBox,'monsterArt') or overlay and optionalChild(overlay,poolIndex and poolIndex>1 and 'monsterArt'..poolIndex or 'monsterArt'),platform=platform,data=data,origin=actorBox and {0,0} or data.hostOrigin or {0,0}}
@@ -123,9 +131,7 @@ local function newPool(stage,platform,data,poolIndex,actorBox)
   local ok=CardDisplay.writeNativeArt(self.host,{id=self.asset.enemyId},self.asset,self.platform,fallback)
   if not ok then self.ready=false;self.root:SetVisible(false);return useFallback(self,box,colour) end
   self.x,self.y=actorBox and 0 or x,actorBox and 0 or y
-  local pool=self.samples or self.root:GetChild('monsterSamples')
-  local scale=portrait/math.max(self.data.canvas[1],self.data.canvas[2])
-  if not self.samples or self.sampleScale~=scale then pool:SetLocalScale(scale,scale,1);self.sampleScale=scale end
+  fitSamples(self,portrait)
   local pose=self.poseState
   -- A recovered ground-art write must reposition and show its root even if
   -- the latest fallback feedback has the same frame as the last native pose.
