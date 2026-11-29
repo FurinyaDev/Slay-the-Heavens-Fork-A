@@ -181,8 +181,7 @@ function M.new(root, data, presentation, clickEvent, platform)
 
     self.openDeck = Overlays.openDeck(inputCovered,self)
     self.openStarterDeck = Overlays.openStarterDeck(inputCovered,self,platform,owner)
-    -- TASK-4.7 owned relics: icon-disc slots, not a text dump. Opening rides
-    -- the deck gate so it stays read-only for battle, map, camp and chest.
+    -- The deck gate keeps the owned relic overlay read-only in gameplay.
     self.openRelics = Overlays.openRelics(self,inputCovered,platform)
     self.closeDeck = Overlays.closeDeck(self)
 
