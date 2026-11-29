@@ -48,6 +48,7 @@ const {base:hotfixBase,current:hotfixHead,files:hotfixFiles}=JSON.parse(gunzipSy
 assert.equal(hotfixBase,'5a972c7371d0217ce4d9806df35ba1464c50f40f');
 assert.equal(hotfixHead,'3a183740e22de90a01d809cca13f92bc1ee345c1');
 const deckLayout='scripts/deck-ui-layout.mjs';
+const deckPath='src/lua/abyss_deck_ui.lua';
 assert.deepEqual(Object.keys(hotfixFiles).sort(),[...Object.keys(files),deckLayout].sort());
 for(const [path,{before}] of Object.entries(hotfixFiles))assert(current(before.source,before),'exact hotfix map deck predecessor: '+path);
 
@@ -144,6 +145,35 @@ function uniformCurrent(source,binding){
   return source===lf||source===lf.replaceAll('\n','\r\n');
 }
 
+// The release's exact map/deck predecessors remain available after the
+// separately reviewed quality owners are combined. Runtime fixtures still
+// execute the current files and the archive is never used for a live build.
+const qualityArchive=readFileSync(new URL('../fixtures/quality-map-deck-source.json.gz',import.meta.url));
+assert.equal(hash(qualityArchive),'e72c3422173c47191647c37ba768807c98b801c1f40dfbe7169ba4b33c1a7aca','exact quality map and deck proof');
+const {base:qualityBase,files:qualityFiles}=JSON.parse(gunzipSync(qualityArchive));
+assert.equal(qualityBase,'4fe3c9f35d14f63fc6ac7e0f509c46dc339ff99c');
+assert.deepEqual(Object.keys(qualityFiles).sort(),[...Object.keys(productionMapDeckSources),deckLayout].sort());
+for(const [name,{before,after}] of Object.entries(qualityFiles)){
+  assert.match(after.sha256,/^[a-f0-9]{64}$/);
+  assert.match(after.gitBlob,/^[a-f0-9]{40}$/);
+  if(before)assert(uniformCurrent(before.source,before),'exact archived quality predecessor: '+name);
+}
+
+function beforeQualityMapDeckOwner(path,source,read){
+  const row=Object.hasOwn(qualityFiles,path)&&qualityFiles[path];
+  if(!row?.before||!uniformCurrent(source,row.after))return source;
+  // The layout bytes are shared by both release epochs. Use the DeckUI
+  // identity to distinguish the later cohort before authorizing its peers.
+  if(path===deckLayout&&!uniformCurrent(read(deckPath,'utf8'),qualityFiles[deckPath].after))return source;
+  for(const [name,{after}] of Object.entries(qualityFiles)){
+    const label=name===deckLayout?'Forethought':'map deck';
+    let live;
+    try{live=read(name,'utf8');}catch{assert.fail(label+' linked owner missing: '+name);}
+    assert(uniformCurrent(live,after),label+' linked owner identity: '+name);
+  }
+  return source.includes('\r\n')?row.before.source.replaceAll('\n','\r\n'):row.before.source;
+}
+
 // #1065 only chooses the Collector throne for its encounter. Keep this exact
 // successor valid as a freshly read map/deck peer without reusing cached bytes.
 const collectorSceneView=Object.freeze({
@@ -187,7 +217,8 @@ export function beforeMapRoomSource(path,source){
 }
 
 export function beforeMapDeckSource(path,source,read){
- const deckPath='src/lua/abyss_deck_ui.lua';
+ const qualityPrior=beforeQualityMapDeckOwner(path,source,read);
+ if(qualityPrior!==source)return qualityPrior;
  const rawRead=read;
  const mapPath='src/lua/abyss_map_ui.lua';
  const beforeOwner=(owner,raw)=>owner===deckPath?beforeReleaseDeckPointer(owner,beforeStsDetailSource(owner,raw)):
