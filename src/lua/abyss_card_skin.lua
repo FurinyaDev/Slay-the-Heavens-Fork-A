@@ -1,5 +1,6 @@
 -- Shared read-only native card decoration. All colours and dimensions come from Theme.
 local Theme=require('abyss_theme')
+local Roots=require('abyss_card_quality_roots')
 local M={}
 local surface,surfaceEnabled=nil,false
 local surfaceVisibility=setmetatable({},{__mode='k'})
@@ -67,13 +68,29 @@ local function referenceRoot(box)
     if Theme.presentationProfile~='official-assets-first' or not tokens or not tokens.geometry then return end
     local root=referenceRoots[box]
     if root==nil then
-        local ok,value=pcall(box.GetChild,box,'stsReferenceChrome')
+        local ok,value=pcall(Roots.get,box,'stsReferenceChrome')
         root=ok and value or false;referenceRoots[box]=root
     end
     return root or nil
 end
+local rootGeometry=setmetatable({},{__mode='k'})
+local function geometryOf(root)
+    local ref=Theme.officialAssets.stsCardReference
+    if not ref.geometryByTier then return ref.geometry end
+    if rootGeometry[root] then return rootGeometry[root] end
+    for _,child in ipairs(root:GetChildren())do
+        local tier=child.name:match('^plaqueFace([ABC])$')
+        if tier then rootGeometry[root]=assert(ref.geometryByTier[tier]);return rootGeometry[root] end
+    end
+    return ref.geometry
+end
 function M.referenceGeometry(box)
-    return referenceRoot(box)and Theme.officialAssets.stsCardReference.geometry or nil
+    local root=referenceRoot(box)
+    return root and geometryOf(root)
+end
+function M.resetReference(box)
+    referenceRoots[box],referenceStates[box]=nil,nil
+    phases[box],activeHalos[box],decorations[box],pillWidths[box]=nil,nil,nil,nil
 end
 local referenceMaterials={frame='frame',frameRails='frame',frameShadow='frameShadow',frameHighlight='frameHighlight',
     plaqueOutline='frame',plaqueFace='plaque',well='portrait',joint0='frame',joint1='frame'}
@@ -97,30 +114,36 @@ local function discoverReferencePortraits(state,portraits)
     end
 end
 local function discoverReferenceFrame(state,frame,parts)
-    local capacity=#Theme.officialAssets.stsCardReference.geometry.frameProfiles.power
+    local capacity=state.geometry.frameCapacity or #state.geometry.frameProfiles.power
     state.materials.frame={}
     for first=1,capacity,50 do
         local index=math.floor((first-1)/50)
         local batch=parts and parts['AbyssDeckBrowserFrame'..index] or frame:GetChild('batch'..index)
         for i=first,math.min(capacity,first+49) do
             local part=batch:GetChild('part'..i)
-            state.frameParts[i]=part;state.materials.frame[i]=part
+            state.frameParts[i]=part
+            if not state.geometry.wellProfiles then state.materials.frame[i]=part end
         end
     end
 end
 local function referenceState(box,root,templateKind,parts)
     local state=referenceStates[box]
     if state then return state end
-    state={root=root,groups={},materials={},wells={},banner={front={},fold={}},bodyMaterials={},frameParts={}}
+    state={root=root,geometry=geometryOf(root),groups={},materials={},wells={},banner={front={},fold={}},bodyMaterials={},frameParts={}}
     if templateKind then
         -- Read-only browser faces start with the generated common Geo materials.
         state.rarity,state.bodyKind,state.wellKind='common','geo',templateKind
     end
     -- One discovery per face. Future types reuse the cached controls.
-    local back=parts and parts.AbyssDeckBrowserBack or box:GetChild('stsReferenceBack')
-    discoverReferencePortraits(state,back:GetChild('portraits'))
+    local back=parts and parts.AbyssDeckBrowserBack or Roots.get(box,'stsReferenceBack')
+    local portraits=back:GetChild('portraits')
+    if state.geometry.wellProfiles then
+        state.wellGroup,state.frameGroup=portraits,root:GetChild('frame')
+        state.wellParts={}
+        for i=1,state.geometry.wellCapacity do state.wellParts[i]=assert(portraits:GetChild('well'..i))end
+    else discoverReferencePortraits(state,portraits)end
     discoverReferenceFrame(state,root:GetChild('frame'),parts)
-    local plaque=root:GetChild('plaqueFace');state.materials.plaque={plaque}
+    local plaque=root:GetChild('plaqueFace'..(state.geometry.cardFaceTier or ''));state.materials.plaque={plaque}
     local bodyKinds={bodyFit='outer',paperWell='body',topBevel='shade',leftBevel='shade',rightBevel='outer',bottomBevel='outer',innerLight='bevel',cornerBevel='bevel'}
     for _,part in ipairs(back:GetChild('body'):GetChildren())do
         local key=bodyKinds[part.name];state.bodyMaterials[key]=state.bodyMaterials[key]or{};collectReferenceLeaves(part,state.bodyMaterials[key])
@@ -427,7 +450,7 @@ local function referenceKind(state,definition,templateKind,templateMaterials)
     if previous==kind then state.kind=kind;return end
     state.kind=nil
     for name,group in pairs(state.groups)do group:SetVisible(name==kind)end
-    local profiles=Theme.officialAssets.stsCardReference.geometry.frameProfiles
+    local profiles=state.geometry.frameProfiles
     local geometry=profiles[kind]
     local count=previous and math.max(#profiles[previous],#geometry) or #state.frameParts
     local prior=templateMaterials and previous and profiles[previous]
@@ -443,9 +466,13 @@ local function referenceInk(box,platform)
 end
 local function applyReference(box,definition,platform,look,accent,tint,reference)
     local state=referenceBanner(box,definition,tint,reference,look.templateMaterials and look.templateKind,look.referenceParts)
-    referenceKind(state,definition,look.templateKind,look.templateMaterials)
+    if state.geometry.wellProfiles then
+        require('abyss_card_quality_material').paint(state,definition,platform,Theme)
+    else
+        referenceKind(state,definition,look.templateKind,look.templateMaterials)
+        referencePortrait(state,definition,tint)
+    end
     referenceBody(state,definition,tint)
-    referencePortrait(state,definition,tint)
     costs(box,definition,look,accent,platform,tint,false)
     referenceInk(box,platform)
     blockedState(box,look)

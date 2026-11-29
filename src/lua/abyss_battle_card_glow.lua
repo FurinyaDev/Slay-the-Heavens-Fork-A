@@ -1,6 +1,7 @@
 -- Four preallocated CardGlowBorder silhouettes: 1.2s lifetime / 0.3s emission.
 -- The state cannot retain its weak card key via native handle wrappers.
 local Theme=require('abyss_theme')
+local Roots=require('abyss_card_quality_roots')
 local M={}
 local states=setmetatable({},{__mode='k'})
 local parts={'vertical','horizontal','vertical2','horizontal2','corner-1_-1','corner-1_1','corner1_-1','corner1_1'}
@@ -11,7 +12,7 @@ local function layer(box,state,index)
     local key=(index-1)*STRIDE+1
     local pulse=state.refs[key]
     if not pulse then
-        pulse=assert(box:GetChild('nativePlayableRim'):GetChild(layerName(index)),'official glow pulse required')
+        pulse=assert(Roots.get(box,'nativePlayableRim'):GetChild(layerName(index)),'official glow pulse required')
         state.refs[key]=pulse
     end
     return pulse,key
@@ -25,11 +26,16 @@ end
 function M.clear(box)
     local state=states[box]
     if not state then return end
+    if state.quality then
+        local cleaned=require('abyss_card_quality_glow').clear(state.quality)
+        if cleaned then states[box]=nil end
+        return cleaned
+    end
     states[box]=nil
     -- Tween handles outlive their target's alive flag. Always retire them first.
     killNative(state)
     if box.alive==false then return end
-    local rim=box:GetChild('nativePlayableRim')
+    local rim=Roots.get(box,'nativePlayableRim')
     if not rim or rim.alive==false then return end
     local soft=rim:GetChild('softEdge')
     if soft and soft.alive~=false then soft:SetVisible(false)end
@@ -120,7 +126,7 @@ local function startNative(state,platform)
             if state.closed then return end
             local owner,p=state.refs[-1],state.refs[key]
             if owner and owner.alive~=false and not p then
-                local rim=state.refs[0]or owner:GetChild('nativePlayableRim')
+                local rim=state.refs[0]or Roots.get(owner,'nativePlayableRim')
                 if rim and rim.alive~=false then p=rim:GetChild(layerName(index));state.refs[key]=p end
             end
             if not owner or owner.alive==false or owner.visible==false or owner.activeInHierarchy==false
@@ -159,8 +165,29 @@ local function createState(box,rim,platform,color,identity)
     return state
 end
 function M.bind(box,rim,enabled,platform,focused,identity)
+    rim=Roots.get(box,'nativePlayableRim') or rim
     local color=type(platform)=='table' and platform.color or platform
     if not enabled or not color or box.alive==false or rim.alive==false then M.clear(box);return end
+    local ref=Theme.officialAssets and Theme.officialAssets.stsCardReference
+    if ref and (ref.geometryByTier or ref.geometry and ref.geometry.cardFaceTier) then
+        local geometry=require('abyss_card_skin').referenceGeometry(box)
+        local tier=geometry and geometry.cardFaceTier
+        if tier then
+            local module=require('abyss_card_quality_glow')
+            local current=states[box]
+            if current and (not current.quality or current.identity~=identity or current.rim~=rim) then
+                assert(M.clear(box)~=false,'quality highlight cleanup rejected')
+                current=nil
+            end
+            if not current then
+                current={identity=identity,rim=rim,quality=module.create(rim,tier,color)}
+                states[box]=current
+            end
+            local ok,err=pcall(module.bind,current.quality,focused==true,Theme)
+            if not ok then M.clear(box);error(err,0)end
+            return
+        end
+    end
     local existing=reusableState(box,rim,identity)
     if existing then
         applyFocus(box,existing,rim,focused)
@@ -213,6 +240,11 @@ function M.tick(box,dt)
     if state.closed or box.alive==false or box.visible==false or box.activeInHierarchy==false then M.clear(box);return end
     -- Native owns the fixed Tweens after bind: no per-frame allocations or
     -- colour writes. SDK loop-end/8-bit colour quantization differs from Lua.
+    if state.quality then
+        local ok,err=pcall(require('abyss_card_quality_glow').tick,state.quality,dt,Theme)
+        if not ok then M.clear(box);error(err,0)end
+        return
+    end
     if state.motion=='static' then tickFlash(box,state,dt);return end
     if state.native then return end
     local style=Theme.officialAssets.battleCardChrome.glow
