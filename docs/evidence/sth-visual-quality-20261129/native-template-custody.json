@@ -1,6 +1,6 @@
 {
   "mapPath": "/workspace/work/sth-quality/e-sdk-write/scenes/saves/quality-roundtrip.gil",
-  "digest": "b3784aaafc7dfa203176a170858ada8222d0ec70bccd356795d6fddaef9afc07",
+  "digest": "3041f80cc022404eb37eb505714a44295f7d9af17026616ddfeabb69053ccf08",
   "rows": {
     "AbyssCardQualityhistoryBack": 1073741863,
     "AbyssCardQualityhistoryChrome": 1073741905,
@@ -13,7 +13,18 @@
     "AbyssCardQualityBRim": 1073742432,
     "AbyssCardQualityCBack": 1073742451,
     "AbyssCardQualityCChrome": 1073742469,
-    "AbyssCardQualityCRim": 1073742491
+    "AbyssCardQualityCRim": 1073742491,
+    "AbyssQualityADeckBrowserBack": 1073742497,
+    "AbyssQualityADeckBrowserBanner": 1073742534,
+    "AbyssQualityADeckBrowserFrame0": 1073742578,
+    "AbyssQualityADeckBrowserFrame1": 1073742629,
+    "AbyssQualityBrowserEmptyFrame": 1073742658,
+    "AbyssQualityBDeckBrowserBack": 1073742659,
+    "AbyssQualityBDeckBrowserBanner": 1073742692,
+    "AbyssQualityBDeckBrowserFrame0": 1073742716,
+    "AbyssQualityCDeckBrowserBack": 1073742729,
+    "AbyssQualityCDeckBrowserBanner": 1073742747,
+    "AbyssQualityCDeckBrowserFrame0": 1073742756
   },
   "counts": {
     "AbyssCardQualityhistoryBack": 42,
@@ -27,6 +38,17 @@
     "AbyssCardQualityBRim": 19,
     "AbyssCardQualityCBack": 18,
     "AbyssCardQualityCChrome": 22,
-    "AbyssCardQualityCRim": 6
+    "AbyssCardQualityCRim": 6,
+    "AbyssQualityADeckBrowserBack": 37,
+    "AbyssQualityADeckBrowserBanner": 44,
+    "AbyssQualityADeckBrowserFrame0": 51,
+    "AbyssQualityADeckBrowserFrame1": 29,
+    "AbyssQualityBrowserEmptyFrame": 1,
+    "AbyssQualityBDeckBrowserBack": 33,
+    "AbyssQualityBDeckBrowserBanner": 24,
+    "AbyssQualityBDeckBrowserFrame0": 13,
+    "AbyssQualityCDeckBrowserBack": 18,
+    "AbyssQualityCDeckBrowserBanner": 9,
+    "AbyssQualityCDeckBrowserFrame0": 8
   }
 }

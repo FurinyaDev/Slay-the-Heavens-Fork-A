@@ -1,0 +1,307 @@
+{
+  "exactSource": "c75200a9e27905d1ffab3171280a31d4da34ec28",
+  "exactSourceGeneratedLayoutNodesExcludingCanvas": 22734,
+  "exactSourcePerPage": {
+    "nodePanel": 9995,
+    "battlePanel": 3048,
+    "menuPanel": 2308,
+    "mapPanel": 2032,
+    "characterPanel": 1553,
+    "deckPanel": 914,
+    "relicBar": 651,
+    "runMenu": 418,
+    "choicePanel": 400,
+    "relicPanel": 390,
+    "potionEntry": 353,
+    "exitPanel": 166,
+    "potionPanel": 162,
+    "deckEntry": 115,
+    "combatRewards": 73,
+    "relicEntry": 51,
+    "exitEntry": 39,
+    "pageReveal": 25,
+    "victoryEasterEgg": 25,
+    "officialBattleBackdrop": 10,
+    "cardKeywordTip": 4
+  },
+  "rootCountByKind": {
+    "image": 17833,
+    "container": 3506,
+    "cursorArea": 245,
+    "text": 1081,
+    "presetButton": 65,
+    "grid": 4
+  },
+  "standaloneGILProbe": {
+    "sha256": "3041f80cc022404eb37eb505714a44295f7d9af17026616ddfeabb69053ccf08",
+    "nativeUniqueIDs": 23,
+    "nativeIDRange": [
+      1073741863,
+      1073742756
+    ],
+    "sourceAndNativeCountsEqual": true
+  },
+  "olderPhaseSourceBase": "df5d8ec728ffb657134bc7dbd971d4c366c559f8",
+  "olderPhaseSDKStats": [
+    {
+      "device": "pc-16-9",
+      "totalRegistered": 22138,
+      "panelSubsetSum": 22135,
+      "perPanel": [
+        {
+          "name": "nodePanel",
+          "visible": false,
+          "count": 9995
+        },
+        {
+          "name": "battlePanel",
+          "visible": false,
+          "count": 3235
+        },
+        {
+          "name": "menuPanel",
+          "visible": true,
+          "count": 2308
+        },
+        {
+          "name": "mapPanel",
+          "visible": false,
+          "count": 2032
+        },
+        {
+          "name": "deckPanel",
+          "visible": false,
+          "count": 914
+        },
+        {
+          "name": "characterPanel",
+          "visible": false,
+          "count": 769
+        },
+        {
+          "name": "relicBar",
+          "visible": false,
+          "count": 651
+        },
+        {
+          "name": "runMenu",
+          "visible": false,
+          "count": 418
+        },
+        {
+          "name": "choicePanel",
+          "visible": false,
+          "count": 400
+        },
+        {
+          "name": "relicPanel",
+          "visible": false,
+          "count": 390
+        },
+        {
+          "name": "potionEntry",
+          "visible": false,
+          "count": 353
+        },
+        {
+          "name": "exitPanel",
+          "visible": false,
+          "count": 166
+        },
+        {
+          "name": "potionPanel",
+          "visible": false,
+          "count": 162
+        },
+        {
+          "name": "deckEntry",
+          "visible": false,
+          "count": 115
+        },
+        {
+          "name": "combatRewards",
+          "visible": false,
+          "count": 73
+        },
+        {
+          "name": "relicEntry",
+          "visible": false,
+          "count": 51
+        },
+        {
+          "name": "exitEntry",
+          "visible": false,
+          "count": 39
+        },
+        {
+          "name": "pageReveal",
+          "visible": false,
+          "count": 25
+        },
+        {
+          "name": "victoryEasterEgg",
+          "visible": false,
+          "count": 25
+        },
+        {
+          "name": "officialBattleBackdrop",
+          "visible": false,
+          "count": 10
+        },
+        {
+          "name": "cardKeywordTip",
+          "visible": false,
+          "count": 4
+        }
+      ],
+      "titleMaterialCountAtEarlierSample": 0,
+      "afterExplicitSingleCardEnsure": [
+        [
+          "stsReferenceChrome",
+          1,
+          "AbyssCardQualityAChrome"
+        ],
+        [
+          "stsReferenceBack",
+          1,
+          "AbyssCardQualityABack"
+        ],
+        [
+          "nativePlayableRim",
+          1,
+          "AbyssCardQualityARim"
+        ]
+      ]
+    },
+    {
+      "device": "mobile-16-9",
+      "totalRegistered": 22045,
+      "panelSubsetSum": 22042,
+      "perPanel": [
+        {
+          "name": "nodePanel",
+          "visible": false,
+          "count": 9995
+        },
+        {
+          "name": "battlePanel",
+          "visible": false,
+          "count": 3142
+        },
+        {
+          "name": "menuPanel",
+          "visible": true,
+          "count": 2308
+        },
+        {
+          "name": "mapPanel",
+          "visible": false,
+          "count": 2032
+        },
+        {
+          "name": "deckPanel",
+          "visible": false,
+          "count": 914
+        },
+        {
+          "name": "characterPanel",
+          "visible": false,
+          "count": 769
+        },
+        {
+          "name": "relicBar",
+          "visible": false,
+          "count": 651
+        },
+        {
+          "name": "runMenu",
+          "visible": false,
+          "count": 418
+        },
+        {
+          "name": "choicePanel",
+          "visible": false,
+          "count": 400
+        },
+        {
+          "name": "relicPanel",
+          "visible": false,
+          "count": 390
+        },
+        {
+          "name": "potionEntry",
+          "visible": false,
+          "count": 353
+        },
+        {
+          "name": "exitPanel",
+          "visible": false,
+          "count": 166
+        },
+        {
+          "name": "potionPanel",
+          "visible": false,
+          "count": 162
+        },
+        {
+          "name": "deckEntry",
+          "visible": false,
+          "count": 115
+        },
+        {
+          "name": "combatRewards",
+          "visible": false,
+          "count": 73
+        },
+        {
+          "name": "relicEntry",
+          "visible": false,
+          "count": 51
+        },
+        {
+          "name": "exitEntry",
+          "visible": false,
+          "count": 39
+        },
+        {
+          "name": "pageReveal",
+          "visible": false,
+          "count": 25
+        },
+        {
+          "name": "victoryEasterEgg",
+          "visible": false,
+          "count": 25
+        },
+        {
+          "name": "officialBattleBackdrop",
+          "visible": false,
+          "count": 10
+        },
+        {
+          "name": "cardKeywordTip",
+          "visible": false,
+          "count": 4
+        }
+      ],
+      "titleMaterialCountAtEarlierSample": 0,
+      "afterExplicitSingleCardEnsure": [
+        [
+          "stsReferenceChrome",
+          1,
+          "AbyssCardQualityBChrome"
+        ],
+        [
+          "stsReferenceBack",
+          1,
+          "AbyssCardQualityBBack"
+        ],
+        [
+          "nativePlayableRim",
+          1,
+          "AbyssCardQualityBRim"
+        ]
+      ]
+    }
+  ]
+}

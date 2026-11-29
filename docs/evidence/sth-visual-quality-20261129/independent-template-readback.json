@@ -1,0 +1,121 @@
+{
+  "totalNativeTemplates": 23,
+  "verifiedQualityTemplates": 23,
+  "inventory": {
+    "AbyssCardQualityhistoryBack": {
+      "nativeIndex": 1073741863,
+      "nodes": 42,
+      "maxDirectChildren": 8
+    },
+    "AbyssCardQualityhistoryChrome": {
+      "nativeIndex": 1073741905,
+      "nodes": 219,
+      "maxDirectChildren": 50
+    },
+    "AbyssCardQualityhistoryRim": {
+      "nativeIndex": 1073742124,
+      "nodes": 46,
+      "maxDirectChildren": 8
+    },
+    "AbyssCardQualityABack": {
+      "nativeIndex": 1073742170,
+      "nodes": 37,
+      "maxDirectChildren": 16
+    },
+    "AbyssCardQualityAChrome": {
+      "nativeIndex": 1073742207,
+      "nodes": 128,
+      "maxDirectChildren": 50
+    },
+    "AbyssCardQualityARim": {
+      "nativeIndex": 1073742335,
+      "nodes": 22,
+      "maxDirectChildren": 8
+    },
+    "AbyssCardQualityBBack": {
+      "nativeIndex": 1073742357,
+      "nodes": 33,
+      "maxDirectChildren": 12
+    },
+    "AbyssCardQualityBChrome": {
+      "nativeIndex": 1073742390,
+      "nodes": 42,
+      "maxDirectChildren": 12
+    },
+    "AbyssCardQualityBRim": {
+      "nativeIndex": 1073742432,
+      "nodes": 19,
+      "maxDirectChildren": 8
+    },
+    "AbyssCardQualityCBack": {
+      "nativeIndex": 1073742451,
+      "nodes": 18,
+      "maxDirectChildren": 9
+    },
+    "AbyssCardQualityCChrome": {
+      "nativeIndex": 1073742469,
+      "nodes": 22,
+      "maxDirectChildren": 8
+    },
+    "AbyssCardQualityCRim": {
+      "nativeIndex": 1073742491,
+      "nodes": 6,
+      "maxDirectChildren": 4
+    },
+    "AbyssQualityADeckBrowserBack": {
+      "nativeIndex": 1073742497,
+      "nodes": 37,
+      "maxDirectChildren": 16
+    },
+    "AbyssQualityADeckBrowserBanner": {
+      "nativeIndex": 1073742534,
+      "nodes": 44,
+      "maxDirectChildren": 18
+    },
+    "AbyssQualityADeckBrowserFrame0": {
+      "nativeIndex": 1073742578,
+      "nodes": 51,
+      "maxDirectChildren": 50
+    },
+    "AbyssQualityADeckBrowserFrame1": {
+      "nativeIndex": 1073742629,
+      "nodes": 29,
+      "maxDirectChildren": 28
+    },
+    "AbyssQualityBrowserEmptyFrame": {
+      "nativeIndex": 1073742658,
+      "nodes": 1,
+      "maxDirectChildren": 0
+    },
+    "AbyssQualityBDeckBrowserBack": {
+      "nativeIndex": 1073742659,
+      "nodes": 33,
+      "maxDirectChildren": 12
+    },
+    "AbyssQualityBDeckBrowserBanner": {
+      "nativeIndex": 1073742692,
+      "nodes": 24,
+      "maxDirectChildren": 10
+    },
+    "AbyssQualityBDeckBrowserFrame0": {
+      "nativeIndex": 1073742716,
+      "nodes": 13,
+      "maxDirectChildren": 12
+    },
+    "AbyssQualityCDeckBrowserBack": {
+      "nativeIndex": 1073742729,
+      "nodes": 18,
+      "maxDirectChildren": 9
+    },
+    "AbyssQualityCDeckBrowserBanner": {
+      "nativeIndex": 1073742747,
+      "nodes": 9,
+      "maxDirectChildren": 8
+    },
+    "AbyssQualityCDeckBrowserFrame0": {
+      "nativeIndex": 1073742756,
+      "nodes": 8,
+      "maxDirectChildren": 7
+    }
+  }
+}
