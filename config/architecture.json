@@ -233,6 +233,7 @@
     "abyss_map_rooms": "core",
     "abyss_map_topology": "core",
     "abyss_map_ui": "ui",
+    "abyss_map_boss_visuals": "ui",
     "abyss_merchant": "ui",
     "abyss_merchant_pages": "ui",
     "abyss_new_run_seed": "core",
