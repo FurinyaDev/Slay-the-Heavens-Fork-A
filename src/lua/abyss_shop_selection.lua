@@ -71,7 +71,7 @@ local function bindOutside(state, owner, hit, clickEvent, cursor, platform, curr
 end
 
 function M.new(owner, root, options)
-    local state = { entries = {}, scales = {} }
+    local state = { entries = {}, scales = {}, revision = 0 }
     local function mobile() return options.touchScreen and options.touchScreen() == true end
     local function current(q)
         if not q or not owner.visible or owner.run ~= q.run or owner.map ~= q.map
@@ -86,6 +86,11 @@ function M.new(owner, root, options)
         if not current(q) then q.retired=true;return false end
         return true
     end
+    local function currentQuote(key,revision)
+        if state.revision~=revision then return end
+        local quote=state.entries[key]
+        if observe(quote) then return quote end
+    end
     function state:bindOutside(hit,clickEvent,cursor,platform)
         bindOutside(self,owner,hit,clickEvent,cursor,platform,current)
     end
@@ -95,7 +100,13 @@ function M.new(owner, root, options)
         self.selected, self.focus = nil, nil
         if repaint then self.dirty=true;self:paint(1) end
     end
+    function state:retire()
+        self:clear()
+        self.revision=self.revision+1
+        self.entries={}
+    end
     function state:begin()
+        self.revision=self.revision+1
         if self.resetOutside then self.resetOutside() end
         self.dirty=true
         self.entries = {}
@@ -112,36 +123,45 @@ function M.new(owner, root, options)
             upgraded=offer.upgraded,run=owner.run,map=owner.map,flow=flow,
             handler=handler,name=name,description=description,purchasable=enabled,reason=reason}
         self.entries[key] = q
+        local revision=self.revision
         return function()
-            if self.entries[key]~=q or not observe(q) then return false, 'stale_action' end
-            if enabled and owner.run.gold<q.price then return false,'insufficient_gold' end
-            if category=='potions' and not mobile() then
+            local quote=currentQuote(key,revision)
+            if not quote then return false,'stale_action' end
+            if quote.purchasable and owner.run.gold<quote.price then return false,'insufficient_gold' end
+            if quote.category=='potions' and not mobile() then
                 self.selected = nil
-                return q.handler()
+                return quote.handler()
             end
-            if category~='potions' and self.selected and self.selected.key==key then
+            if quote.category~='potions' and self.selected and self.selected.key==key then
                 self.selected = nil
             else
-                self.selected = q
+                self.selected = quote
             end
-            owner.notice=not enabled and reason or ''
+            owner.notice=not quote.purchasable and quote.reason or ''
             owner:render()
             return true
-        end, function() return self.entries[key]==q and observe(q) end
+        end, function() return currentQuote(key,revision)~=nil end
     end
     function state:footer()
         local selected = self.selected
         if not selected or not observe(selected) then self.selected = nil; return end
         local q = self.entries[selected.key]
         if not q or q.offer ~= selected.offer or q.price ~= selected.price then self.selected = nil; return end
+        local key,revision=selected.key,self.revision
+        local function selectedQuote()
+            local active=self.selected
+            if not active or active.key~=key or not observe(active) then return end
+            return currentQuote(key,revision)
+        end
         local function buy()
-            if self.selected ~= selected or not observe(selected) then return false,'stale_action' end
-            if not q.purchasable then return false,'unavailable_action' end
+            local quote=selectedQuote()
+            if not quote then return false,'stale_action' end
+            if not quote.purchasable then return false,'unavailable_action' end
             self.selected = nil
-            return q.handler()
+            return quote.handler()
         end
         return '取消选择', q.purchasable and ('购买 · ' .. integer(selected.price)) or '暂不可购买', q.purchasable, buy, nil,
-            function() return self.selected == selected and observe(selected) end
+            function() return selectedQuote()~=nil end
     end
     function state:cancel()
         if not self.selected then return false end
