@@ -546,7 +546,8 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         if pool then pool:release() end
     end
     function self.retireBrowserForBattle()
-        if not pool then return true end
+        -- Only the managed native hand acquires new material on battle return.
+        if not pool or not pool.quality then return true end
         if self.visible and self.paged then return false end
         local released=pool:retireHidden()
         self.battleBrowserRetirement=not released or nil
