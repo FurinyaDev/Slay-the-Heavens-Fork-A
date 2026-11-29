@@ -73,6 +73,14 @@ for _,kind in ipairs({'power','attack','skill'})do
     assert(batch:GetChild('part1').visible==(#geometry.frameProfiles[kind]>0))
     assert(not pile:GetChild('nativePlayableRim').visible)
 end
+local Display=require('abyss_card_display')
+local function fitLong(_,_,_,height)return 14,height>geometry.body.size[2] end
+assert(Display.writeBody(box:GetChild('label'),'长规则',box,fitLong))
+local plaque=chrome:GetChild('plaqueFace'..tier)
+assert(plaque.position[2]>geometry.type.position[2])
+Display.resetReference(box)
+assert(Display.writeBody(box:GetChild('label'),'短规则',box,function()return 14,true end))
+assert(plaque.position[2]==geometry.type.position[2] and box:GetChild('type').position[2]==geometry.type.position[2])
 local rim=box:GetChild('nativePlayableRim')
 for _,selected in ipairs({false,true,false,true})do
     Glow.bind(box,rim,true,api,selected,1)

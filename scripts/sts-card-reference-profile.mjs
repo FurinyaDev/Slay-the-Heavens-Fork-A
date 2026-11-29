@@ -185,6 +185,12 @@ export function buildReferencePortrait(kind,tokens,artWells){
  return {name:kind,kind:'container',position:[0,0],size:[150,210],children:[
   sourceRect('well',[303,233],[494,420],well,100002),referenceGeometry('frame',ring,r.frame,c.offset),...common]};
 }
+// Push an unrotated material group's translation into its painted leaves.
+function flattenMaterial(group){
+ const [x,y]=group.position??[0,0];
+ return group.children.map(leaf=>({...leaf,name:group.name+'_'+leaf.name,
+  position:[x+leaf.position[0],y+leaf.position[1]]}));
+}
 export function buildStsSharedCardChrome(theme){
  const tokens=geoCardReferenceTokens(theme),m=tokens.character,r=tokens.rarity.common,g=stsAngerReference.materialGeometry,c=stsAngerReference.contours;
  const body={name:'body',kind:'container',position:[0,0],size:[150,210],children:[
@@ -206,12 +212,14 @@ export function buildStsSharedCardChrome(theme){
    body.children=body.children.filter(n=>n!==inner);
    body.children[0]=sourceRect('bodyFit',[300,420],[592,828],m.outer);
   }
+  if(tier!=='B')body.children=body.children.flatMap(part=>part.children?flattenMaterial(part):[part]);
  }
  const centre=g.costEllipse.centre.map((n,i)=>n+c.cost.offset[i]);
  const cost={name:'costMaterial',kind:'container',position:[0,0],size:[150,210],children:[
   sourceRect('rim',centre,g.costEllipse.radii.map(n=>n*2),tokens.cost.rim,100002),
   sourceRect('field',centre,[116,116],tokens.cost.face,100002),sourceRect('light',centre,[88,88],tokens.cost.light,100002)]};
  const banner=tier==='C'?compactBanner(r):buildReferenceBannerStrips(r,tier==='A'?{front:6,left:7,right:7}:tier==='B'?{front:12,left:16,right:16}:undefined);banner.name='banner';
+ if(tier==='C')banner.children=banner.children.flatMap(part=>part.children?flattenMaterial(part):[part]);
  const profiles=geometry.frameProfiles;
  const capacity=Math.max(...Object.values(profiles).map(items=>items.length));
  const pool=geometry.wellProfiles?Array.from({length:capacity},(_,i)=>poolImage('part'+(i+1),profiles.attack[i],r[profiles.attack[i]?.material]??r.frame)):Array.from({length:capacity},(_,i)=>({name:'part'+(i+1),kind:'image',image:100003,colour:r.frame,
@@ -235,6 +243,9 @@ function separateMaterialLayers(theme){
  const back={name:'stsReferenceBack',kind:'container',position:[0,0],size:[150,210],children:root.children.filter(n=>n.name==='body'||n.name==='portraits')};
  const cost=root.children.find(n=>n.name==='costMaterial');
  root.children=root.children.filter(n=>!back.children.includes(n)&&n!==cost);
+ if(theme.officialAssets.stsCardReference.geometry?.cardFaceTier==='C'){
+  back.children=back.children.flatMap(n=>n.name==='body'?n.children:[n]);
+ }
  return {root,back,cost};
 }
 export function buildCardQualityLayers(theme,{playable=true}={}){

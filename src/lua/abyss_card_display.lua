@@ -3,8 +3,14 @@ local integer = require('abyss_numbers').integer
 local Theme = require('abyss_theme')
 local NativeArtRuntime = require('abyss_card_art_runtime')
 local CardSkin = require('abyss_card_skin')
+local CardRoots = require('abyss_card_quality_roots')
 local M = {}
 local bodyFrames=setmetatable({},{__mode='k'})
+local resetFrames=setmetatable({},{__mode='k'})
+function M.resetReference(box)
+    bodyFrames[box]=nil
+    resetFrames[box]=true
+end
 -- Install presentation-only art metadata atomically after real native binding.
 function M.bindNativeAssets(presentation, assets)
     assert(type(presentation)=='table' and type(assets)=='table','native artwork registry required')
@@ -411,17 +417,17 @@ local function bodyLayout(text,reference,fitText)
     return box,font,false,reference and box[2]-reference.body.size[2] or reading.legacyExtraHeight
 end
 local function referenceBodyFrame(box,reference,rise,parts)
-    if (bodyFrames[box] or 0)==rise then return end
+    if not resetFrames[box] and (bodyFrames[box] or 0)==rise then return end
     local scale,y=referencePortraitTransform(reference,rise)
-    local chrome=box:GetChild('stsReferenceChrome')
-    local back=parts and parts.AbyssDeckBrowserBack or box:GetChild('stsReferenceBack')
+    local chrome=CardRoots.get(box,'stsReferenceChrome')
+    local back=parts and parts.AbyssDeckBrowserBack or CardRoots.get(box,'stsReferenceBack')
     local portraits=back:GetChild('portraits')
     for _,part in ipairs({portraits,(chrome:GetChild('frame'))})do
         part:SetAnchoredPosition(0,y)
         part:SetLocalScale(1,scale,1)
     end
     local x,base=table.unpack(reference.type.position)
-    chrome:GetChild('plaqueFace'):SetAnchoredPosition(x,base+rise)
+    chrome:GetChild('plaqueFace'..(reference.cardFaceTier or '')):SetAnchoredPosition(x,base+rise)
     box:GetChild('type'):SetAnchoredPosition(x,base+rise)
     for _,name in ipairs({'art','art_attack','art_skill','art_power','art_status','art_curse'})do
         local ok,part=pcall(box.GetChild,box,name)
@@ -441,6 +447,7 @@ local function referenceBodyFrame(box,reference,rise,parts)
         samples:SetLocalScale(fit,fit,1)
     end
     bodyFrames[box]=rise
+    resetFrames[box]=nil
 end
 local function bodyPosition(box,reference,compact)
     if reference then

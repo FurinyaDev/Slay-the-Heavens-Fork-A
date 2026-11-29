@@ -145,11 +145,15 @@ local function referenceState(box,root,templateKind,parts)
     discoverReferenceFrame(state,root:GetChild('frame'),parts)
     local plaque=root:GetChild('plaqueFace'..(state.geometry.cardFaceTier or ''));state.materials.plaque={plaque}
     local bodyKinds={bodyFit='outer',paperWell='body',topBevel='shade',leftBevel='shade',rightBevel='outer',bottomBevel='outer',innerLight='bevel',cornerBevel='bevel'}
-    for _,part in ipairs(back:GetChild('body'):GetChildren())do
-        local key=bodyKinds[part.name];state.bodyMaterials[key]=state.bodyMaterials[key]or{};collectReferenceLeaves(part,state.bodyMaterials[key])
+    local body=state.geometry.cardFaceTier=='C' and back or back:GetChild('body')
+    for _,part in ipairs(body:GetChildren())do
+        if part.name~='portraits' then
+            local key=assert(bodyKinds[part.name:match('^([^_]+)')])
+            state.bodyMaterials[key]=state.bodyMaterials[key]or{};collectReferenceLeaves(part,state.bodyMaterials[key])
+        end
     end
     local banner=parts and parts.AbyssDeckBrowserBanner or root:GetChild('banner')
-    for _,part in ipairs(banner:GetChildren())do collectReferenceLeaves(part,state.banner[part.name=='front'and'front'or'fold'])end
+    for _,part in ipairs(banner:GetChildren())do collectReferenceLeaves(part,state.banner[part.name:match('^front')and'front'or'fold'])end
     state.cost=box:GetChild('stsReferenceCost'):GetChild('costMaterial')
     referenceStates[box]=state;return state
 end

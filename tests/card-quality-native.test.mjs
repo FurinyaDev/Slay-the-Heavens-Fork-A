@@ -15,7 +15,7 @@ import {deckCardTemplate,battlePileCardTemplate,splitDeckBrowserCard} from '../s
 import {assertNativeUiCapacity} from '../scripts/build-ui.mjs';
 const all=n=>[n,...(n.children??n.controls??[]).flatMap(all)];
 const child=(n,name)=>n.children.find(c=>c.name===name);
-const data={A:[237,82,44,40,22],B:[141,16,24,33,19],C:[96,11,10,20,6]};
+const data={A:[234,82,44,37,22],B:[141,16,24,33,19],C:[93,11,9,18,6]};
 const require=createRequire(import.meta.url);
 for(const [tier,expected] of Object.entries(data))test('native '+tier+' material, browser chunks and pooled state',t=>{
   const dir=mkdtempSync(join(tmpdir(),'card-quality-'));
@@ -31,7 +31,7 @@ for(const [tier,expected] of Object.entries(data))test('native '+tier+' material
   const chrome=child(face,'stsReferenceChrome'),back=child(face,'stsReferenceBack'),rim=child(face,'nativePlayableRim');
   assert.deepEqual([count(face),count(child(chrome,'frame')),count(child(chrome,'banner')),count(back),count(rim)],expected);
   assert.equal(count(face)-expected.slice(1).reduce((a,b)=>a+b,0),49);
-  assert.equal(count(child(child(back,'body'),'cornerBevel')),5);
+  assert.equal(all(back).filter(n=>n.kind==='image'&&n.name.startsWith('cornerBevel')).length,4);
   assert.deepEqual(child(face,'hit').size,[150,210]);assert.equal(child(face,'hit').kind,'cursorArea');
   assert.deepEqual(face.size,[150,210]);assert.equal(all(face).filter(n=>n.kind==='text').length,6);
   assert.equal(child(child(face,'stsReferenceCost'),'costMaterial').children.length,3);
