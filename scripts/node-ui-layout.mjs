@@ -276,3 +276,38 @@ export function prepareNodeCardMaterials(layout, templates) {
   if (!mounts.length) throw Error('Missing fixed room card material mounts');
   for (const mount of mounts) mount.children = [];
 }
+
+const nodeScenery = [
+  ['AbyssNodeShopRoom', ['shopRoom']],
+  ['AbyssNodeShopCloth', ['shopView', 'v25ShopCloth']],
+  ['AbyssNodeNeowFigure', ['eventView', 'neowFigure']],
+  ['AbyssNodeTreasureField', ['treasureView', 'v25TreasureField']],
+  ['AbyssNodeTreasureClosed', ['treasureView', 'closed']],
+  ['AbyssNodeTreasureOpen', ['treasureView', 'open']],
+  ['AbyssNodeTreasurePaper', ['treasureView', 'v25RewardPaper']],
+];
+export const nodeRoomSceneryNames = nodeScenery.map(([name]) => name);
+
+export function prepareNodeRoomScenery(layout, templates) {
+  const child = (node, name) => (node.controls ?? node.children).find(item => item.name === name);
+  const panel = child(child(layout, 'stage'), 'nodePanel');
+  function passive(node) {
+    if (!['image', 'text', 'container'].includes(node.kind)) throw Error('Interactive room scenery ' + node.name);
+    node.children?.forEach(passive);
+  }
+  const rows = nodeScenery.map(([name, path]) => {
+    const mount = path.reduce(child, panel);
+    if (templates.some(t => t.name === name) || mount?.kind !== 'container' || !mount.children?.length ||
+        mount.anchor || mount.pivot) throw Error('Invalid native scenery mount ' + name);
+    passive(mount);
+    // The fixed host carries the original rotation, scale, position and sibling
+    // order. This centred child supplies exactly its original local canvas.
+    return {mount, template:{name, kind:'container', position:[0,0], size:[...mount.size], children:mount.children}};
+  });
+  for (const {mount,template} of rows) {
+    templates.push(template);
+    // The common page-material owner hides its own host while allocating.
+    // Keep visibility on the semantic parent under the room controller.
+    mount.children=[{name:'roomMaterial',kind:'container',size:[...mount.size],position:[0,0],children:[]}];
+  }
+}
