@@ -544,9 +544,42 @@ const eventPreviewFixtures=Object.freeze({
   ]
  }
 });
-function beforeStsDetailFixture(path,source){
- const row=Object.hasOwn(eventPreviewFixtures,path)?eventPreviewFixtures[path]:
-  Object.hasOwn(stsDetailOutsideArchive,path)&&stsDetailOutsideArchive[path];
+// Continue the same test source after the official HUD dropped hidden decoration.
+const compactHudFixtures=Object.freeze({
+ "tests/official-assets.test.mjs": {
+  "current": {
+   "sha256": "586ae1ab13fc25f2e24a9c0f738228058deb45cb98e69ad8167cec115c10fdeb",
+   "gitBlob": "dc88907ca1635b69ef2d9c81b4193fc3fb8ee3f1"
+  },
+  "previous": {
+   "sha256": "e8332538064a52fbbb4ec7a5e4fb0229102033bbcb53ea1535bd7c46dfe80a58",
+   "gitBlob": "28f7f7aba9d5aa5f553889658517187275ca865d"
+  },
+  "hunks": [
+   {
+    "at": 443,
+    "before": "   for(const name of ['border','borderLeft','borderRight','inner','innerLeft','innerRight','plate','plateLeft','plateRight'])assert.equal(child(state,name).visible,false,'legacy '+name+' must not widen the restored turn button');",
+    "after": "   for(const name of ['border','borderLeft','borderRight','inner','innerLeft','innerRight'])assert.equal(child(state,name),undefined,'unused legacy '+name);\n   for(const name of ['plate','plateLeft','plateRight'])assert.equal(child(state,name).visible,false,'live legacy '+name+' must not widen the restored turn button');"
+   },
+   {
+    "at": 546,
+    "before": "  .map(bar=>child(bar,'officialStairs'));",
+    "after": "  .map(bar=>['officialStep1','officialStep2','officialStep3'].map(step=>child(bar,step)));"
+   },
+   {
+    "at": 548,
+    "before": " assert(stairs,'shared floor indicator');",
+    "after": " assert(stairs.every(Boolean),'shared floor indicator');"
+   },
+   {
+    "at": 550,
+    "before": " assert.equal(children(stairs).length,3);\n assert.deepEqual(children(stairs).map(step=>step.size),[[7,18],[7,12],[7,6]]);\n assert(children(stairs).every(step=>step.image===theme.image.rect));\n assert(stairs.position[0]>child(battle,'potion3').position[0]);",
+    "after": " assert.deepEqual(stairs.map(step=>step.size),[[7,18],[7,12],[7,6]]);\n assert(stairs.every(step=>step.image===theme.image.rect));\n assert.deepEqual(stairs.map(step=>step.position),[[159,0],[166,-3],[173,-6]]);\n assert(stairs[0].position[0]>child(battle,'potion3').position[0]);"
+   }
+  ]
+ }
+});
+function beforeBoundFixture(path,source,row){
  if(!row||!exactSourceMatches(source,row.current))return source;
  const {current,previous,at=277,count=11,before='    "docs/evidence/v2.2.0-battle-clearance/guardian-layout-ab.webp": {'}=row;
  const lf=source.replaceAll('\r\n','\n');
@@ -560,7 +593,10 @@ function beforeStsDetailFixture(path,source){
 export function beforeStsDetailInput(path,raw){
  const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
  if(typeof source!=='string'||buffered&&!Buffer.from(source).equals(raw))return raw;
- const prior=beforeStsDetailSource(path,beforeStsDetailFixture(path,source));
+ const current=beforeBoundFixture(path,source,Object.hasOwn(compactHudFixtures,path)&&compactHudFixtures[path]);
+ const row=Object.hasOwn(eventPreviewFixtures,path)?eventPreviewFixtures[path]:
+  Object.hasOwn(stsDetailOutsideArchive,path)&&stsDetailOutsideArchive[path];
+ const prior=beforeStsDetailSource(path,beforeBoundFixture(path,current,row));
  return prior===source?raw:buffered?Buffer.from(prior):prior;
 }
 
