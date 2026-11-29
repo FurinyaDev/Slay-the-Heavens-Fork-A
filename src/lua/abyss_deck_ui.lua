@@ -268,7 +268,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         if not self.cardDetail then return end
         self.cardDetail=nil
         cardFocus:SetVisible(false);upgradePreview:SetVisible(false)
-        CardDisplay.clearNativeArt(detailFace)
+        CardDisplay.clearFocusedFace(detailFace)
     end
     function self.showText(_,title,raw)
         if not self.visible or self.choiceToken then return false end

@@ -149,8 +149,6 @@ for _,key in ipairs({'A','B','C'})do
     assert(detail:GetChild('art')==detailArt and detail:GetChild('cost')==detailCost)
     assert(panel:GetChild('detailHit')==noteHit and panel:GetChild('close'):GetChild('hit')==input)
     assert(host:closeDeck() and not focus.visible)
-    local _,released=Display.clearFocusedFace(detail)
-    assert(released)
     for _,part in ipairs(parts)do assert(#detail:GetChild(part.role):GetChildren()==0)end
 end
 assert(factory.stop() and factory.release() and live==0 and made==removed)
