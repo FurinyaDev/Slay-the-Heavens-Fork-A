@@ -1,0 +1,109 @@
+local H=dofile('tests/helpers/act2_event_ui.lua')
+local templates=require('abyss_ui_templates')
+local parts=require('room_parts')
+local tier,live,serial='history',{},0
+local function count(box)
+    local n=1
+    for _,child in ipairs(box:GetChildren())do n=n+count(child) end
+    return n
+end
+local function addImageMethods(box)
+    function box:SetFillHorizontal(direction,amount)
+        assert(direction=='right' and amount==.5);self.fill=amount
+    end
+    function box:SetFillUnused()self.fill=nil end
+    function box:SetPivot(x,y)self.pivot={x,y} end
+    for _,child in ipairs(box:GetChildren())do addImageMethods(child) end
+end
+local port={
+    readOnlyParts=function()return tier,parts[tier] end,
+    createReadOnlyPart=function(mount,part)
+        assert(#mount:GetChildren()==0)
+        local box=H.control(assert(templates[part.name]),mount)
+        addImageMethods(box)
+        serial=serial+1
+        box.id=serial
+        assert(count(box)==part.nodes)
+        mount.children[part.name]=box
+        live[box]=true
+        return box
+    end,
+    destroy=function(box)
+        assert(live[box] and box.parent.children[box.name]==box)
+        box.parent.children[box.name]=nil
+        box.alive,live[box]=false,nil
+    end,
+}
+local function size()
+    local n=0
+    for _ in pairs(live)do n=n+1 end
+    return n
+end
+local run,map=H.fixture('match_game')
+local ui,get,shown,click=H.setup(run,map,{nodeCardMaterials=port,imageFillRight='right'})
+assert(size()==0)
+assert(click('eventView/option1'));assert(click('eventView/option1'))
+assert(shown('pickerView/forgeGrid'))
+local card='pickerView/forgeGrid/card1'
+local hit=get(card..'/hit')
+assert(click(card));assert(size()==2)
+local mount=get(card..'/stsReferenceChrome')
+local first=mount:GetChildren()[1]
+assert(first and get(card..'/name').text~='')
+ui:render()
+assert(mount:GetChildren()[1]==first and get(card..'/hit')==hit and size()==2)
+ui:setVisible(false,true)
+assert(size()==2 and first.alive~=false)
+ui:setVisible(true)
+assert(mount:GetChildren()[1]==first)
+local saved=H.snapshot(run)
+ui:setVisible(false)
+assert(size()==0 and not first.alive and #mount:GetChildren()==0)
+tier='B'
+ui:setVisible(true)
+assert(size()==2 and mount:GetChildren()[1].name==parts.B[2].name and get(card..'/hit')==hit)
+H.same(saved,run)
+assert(click('pickerView/forgeGrid/card2'));assert(size()==4)
+ui:update(2)
+assert(size()==0)
+ui:retireRun()
+assert(size()==0)
+local function room(kind)
+    local r=H.Run.new(H.Data,42)
+    local m=H.Map.generate(r.data,42)
+    while true do
+        local available=H.Map.available(m)
+        for _,node in ipairs(available)do
+            if node.type==kind then assert(H.Nodes.enter(r,m,node.id));return r,m end
+        end
+        assert(H.Map.choose(m,available[1].id))
+    end
+end
+tier='history'
+local shopRun,shopMap=room('shop')
+local shop,shopGet,_,shopClick=H.setup(shopRun,shopMap,{nodeCardMaterials=port,imageFillRight='right',deferHiddenShopProducts=true})
+for _=1,10 do shop:update(1/60) end
+assert(shop:press('merchant/talk'))
+for _=1,120 do shop:update(1/60) end
+assert(size()==#shop.view.node.cards*2)
+local shelfHit=shopGet('shopView/card1/hit')
+local firstShelf=shopGet('shopView/card1/stsReferenceChrome'):GetChildren()[1]
+assert(shopClick('shopView/card1'))
+shop:setVisible(false,true)
+assert(size()==#shop.view.node.cards*2 and firstShelf.alive~=false)
+shop:setVisible(true)
+shop:setVisible(false)
+assert(size()==0 and firstShelf.alive==false)
+shop:setVisible(true)
+for _=1,12 do shop:update(1/60) end
+assert(size()==#shop.view.node.cards*2 and shopGet('shopView/card1/hit')==shelfHit)
+local campRun,campMap=room('camp')
+shop.run,shop.map=campRun,campMap
+shop:render()
+assert(size()==0)
+local treasureRun,treasureMap=room('treasure')
+shop.run,shop.map=treasureRun,treasureMap
+shop:render()
+assert(size()==0 and shopGet('treasureView').visible)
+shop:retireRun()
+print('NODE_MATERIALS_PASS')

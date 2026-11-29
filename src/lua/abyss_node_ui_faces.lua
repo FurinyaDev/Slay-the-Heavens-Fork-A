@@ -67,6 +67,7 @@ function M.install(ctx)
     function ctx.clearPreviewCard(box)
         ctx.skinFaces[box],ctx.artFaces[box],ctx.inspectCards[ctx.controlKey(box)]=nil,nil,nil
         CardDisplay.clearNativeArt(box)
+        if ctx.materials then ctx.materials:drop(box) end
     end
 
     function ctx.relicText(id,heldRun)
@@ -79,9 +80,15 @@ function M.install(ctx)
     ctx.skinFaces={}
 
     ctx.artFaces={}
+    if ctx.options.nodeCardMaterials then
+        ctx.materials=require('abyss_node_ui_materials').new(ctx.options.nodeCardMaterials,function(box)
+            ctx.skinFaces[box]=nil
+        end)
+    end
     local shopInspection = setmetatable({}, {__mode='k'})
     local shopArt = setmetatable({}, {__mode='k'})
     function ctx.reuseShopFace(box)
+        if ctx.materials then ctx.materials:touch(box) end
         ctx.inspectCards[ctx.controlKey(box)] = shopInspection[ctx.controlKey(box)]
         ctx.artFaces[box] = true
         -- Quote reuse skips copy/frame/price work, but an explicit render must
@@ -103,6 +110,8 @@ function M.install(ctx)
 
     function ctx.fillCard(box, id, upgraded, look)
         look = look or {}
+        -- Recycled native forge-list cells already carry their own complete frame.
+        if ctx.materials and not look.templateMaterials then ctx.materials:ensure(box) end
         local definition, display = ctx.card(id) or {}, ctx.self.presentation[id] or {}
         local printedCost, title = definition.cost, displayName(id, display, definition)
         ctx.skinFaces[box]=true

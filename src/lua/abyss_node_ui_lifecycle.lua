@@ -94,6 +94,7 @@ function M.install(ctx)
             if not retainPage then
                 ctx.invalidateShopVisuals()
                 ctx.campUI:hide()
+                if ctx.materials then ctx.materials:clear() end
                 for box in pairs(ctx.artFaces)do CardDisplay.clearNativeArt(box)end;ctx.artFaces={}
             end
         end

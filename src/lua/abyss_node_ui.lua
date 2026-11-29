@@ -210,6 +210,7 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
         local screen,hint=ctx.nodeScreen(view,node,result,active)
         local recallSource,treasureSource
         local matchBoard = active and MatchUI.isBoard(node.event)
+        if ctx.materials then ctx.materials:switch(matchBoard and 'matchBoard' or screen) end
         prepareNodePage(screen,node,active,matchBoard)
         if matchBoard then hint=ctx.renderMatch(view,node)
         elseif screen == "shopView" then hint = ctx.renderShop(view, node)
@@ -338,9 +339,14 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
     function ctx.self:render()
         if not self.run then ctx.root:SetVisible(false);return false, "node_unbound" end
         if reuseShopRender(self) then return end
+        if ctx.materials then ctx.materials:beginRender() end
         ctx.resetButtons();local previousArt=ctx.artFaces;ctx.artFaces={}
         ctx.inspectCards={}
-        if ctx.renderRelicPending()then ctx.campUI:hide();ctx.clearUnusedNativeArt(previousArt);return true end
+        if ctx.renderRelicPending()then
+            ctx.campUI:hide();ctx.clearUnusedNativeArt(previousArt)
+            if ctx.materials then ctx.materials:finishRender() end
+            return true
+        end
         local view = projectNode(self)
         local node = view.node
         ctx.syncNodeIdentity(node)
@@ -366,6 +372,7 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
         self.failed = false
         ctx.roomMotion:paint()
         ctx.paintShop()
+        if ctx.materials then ctx.materials:finishRender() end
     end
 
     require('abyss_relic_pending_ui').install(ctx,Run)

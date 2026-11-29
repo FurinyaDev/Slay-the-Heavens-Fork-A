@@ -246,3 +246,30 @@ export function nodeLayout(theme = nativeTheme) {
   return { name: 'AbyssNodes', script: 'abyss_ui', showCursor: true, blockKeys: true, blockCursor: true,
     controls: [{ name: 'nodePanel', kind: 'container', size: [...theme.canvas.base], children: controls }] };
 }
+
+// Fixed room faces keep the authored sibling order and all input controls. The
+// native forge list uses its own full item template and is deliberately separate.
+export function prepareNodeCardMaterials(layout, templates) {
+  const children = node => node.controls ?? node.children ?? [];
+  const child = (node, name) => children(node).find(control => control.name === name);
+  const panel = child(child(layout, 'stage'), 'nodePanel');
+  const parts = ['Back', 'Chrome'].map(suffix => {
+    const template = templates.find(control => control.name === 'AbyssCardQualityhistory' + suffix);
+    if (!template?.children?.length) throw Error('Missing historical room card template ' + suffix);
+    return {role: 'stsReference' + suffix, content: JSON.stringify(template.children)};
+  });
+  const mounts = [];
+  function visit(node) {
+    if (child(node, 'stsReferenceBack') || child(node, 'stsReferenceChrome')) {
+      for (const part of parts) {
+        const mount = child(node, part.role);
+        if (!mount || JSON.stringify(mount.children) !== part.content)
+          throw Error('Room card template differs at ' + node.name + '/' + part.role);
+        mounts.push(mount);
+      }
+    } else children(node).forEach(visit);
+  }
+  visit(panel);
+  if (!mounts.length) throw Error('Missing fixed room card material mounts');
+  for (const mount of mounts) mount.children = [];
+}
