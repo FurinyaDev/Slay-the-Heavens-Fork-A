@@ -5,11 +5,12 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-29 03:47'
+updated_date: '2026-11-29 03:55'
 labels: []
 dependencies: []
 references:
   - docs/art/UI_RESOURCE_BUDGET.md
-priority: high
+priority: medium
 type: feature
 ordinal: 226000
 ---
