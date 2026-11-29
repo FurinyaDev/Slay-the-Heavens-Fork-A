@@ -2130,6 +2130,67 @@ const intentVisibilityReplay=Object.freeze([
  }
 ]);
 
+const entranceOwnerContinuations=Object.freeze([
+ {
+  "path": "tests/helpers/develop-release-backflow-source.mjs",
+  "beforeSha256": "069ad92228337934facf2beeece0d1e15534b44974a2178b23475bd0360ddbb4",
+  "beforeBlob": "fc5b5f74f89c182b4e169ef14667af11d6902fe0",
+  "afterSha256": "e944252a638a51f100115ffe9c3624f1c501da4be5500816546180cd1aa31bdf",
+  "afterBlob": "2feb324dcbbd0899929e1b0791860b2315f1129f",
+  "hunks": [
+   {
+    "at": 18,
+    "before": "import {beforeStsDetailSource,readStsDetailOwners} from './release-sts-detail-source.mjs';\nimport {beforeReleaseEntranceOwner,readReleaseEntrancePredecessor} from './release-entrance-owner-source.mjs';\nimport {hasReviewedStsStyleModules,reviewedStsStyleInventory,reviewedStsStyleRead} from './reviewed-selection-current-source.mjs';\n\nconst hash=(bytes,algorithm='sha256')=>createHash(algorithm).update(bytes).digest('hex');\nconst blob=source=>hash(`blob ${Buffer.byteLength(source)}\\0${source}`,'sha1');",
+    "after": "import {beforeStsDetailSource,readStsDetailOwners} from './release-sts-detail-source.mjs';\nimport {beforeReleaseEntranceOwner,readReleaseEntrancePredecessor} from './release-entrance-owner-source.mjs';\nimport {hasReviewedStsStyleModules,reviewedStsStyleInventory,reviewedStsStyleRead} from './reviewed-selection-current-source.mjs';\nimport {beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';\n\nconst hash=(bytes,algorithm='sha256')=>createHash(algorithm).update(bytes).digest('hex');\nconst blob=source=>hash(`blob ${Buffer.byteLength(source)}\\0${source}`,'sha1');"
+   },
+   {
+    "at": 440,
+    "before": " catch(error){if(error?.code!=='ERR_ASSERTION')throw error;}\n return beforeKnownMasterBackflowSource(path,source);\n}\nfunction recentBackflowOwnerReader(read,historicalOwners){\n let epoch;\n const readEntrancePrior=entranceReader(path=>{\n  const raw=readReleaseEntrancePredecessor(path,read(path),underlyingEntranceReader(read));\n  const source=beforeArchitectureOwner(path,path===deckLayoutPath?beforeRunHudDeckLabel(raw):\n   path===deckPath?beforeReleaseDeckPointer(path,raw):raw);\n  const vocabulary=releaseVocabularyOwns(path);",
+    "after": " catch(error){if(error?.code!=='ERR_ASSERTION')throw error;}\n return beforeKnownMasterBackflowSource(path,source);\n}\nconst releaseBackflowEntranceOwners=new Set([\n 'src/lua/abyss_battle_detail_bindings.lua',\n 'src/lua/abyss_battle_details.lua',\n 'src/lua/abyss_battle_render_actors.lua',\n battleUiPath,\n 'src/lua/abyss_card_skin.lua',\n 'src/lua/abyss_game_ui_navigation.lua',\n 'src/lua/abyss_node_ui_lifecycle.lua',\n]);\nfunction recentBackflowOwnerReader(read,historicalOwners,observeRaw){\n let epoch;\n const readEntrancePrior=entranceReader(path=>{\n  const live=read(path);\n  observeRaw?.(path,live);\n  const current=releaseBackflowEntranceOwners.has(path)&&uniformSource(live)?beforeReleaseClosureFixture(path,live):live;\n  const raw=readReleaseEntrancePredecessor(path,current,underlyingEntranceReader(read));\n  const source=beforeArchitectureOwner(path,path===deckLayoutPath?beforeRunHudDeckLabel(raw):\n   path===deckPath?beforeReleaseDeckPointer(path,raw):raw);\n  const vocabulary=releaseVocabularyOwns(path);"
+   },
+   {
+    "at": 515,
+    "before": "  return source;\n };\n}\nexport function bindDevelopBackflow(read,historicalOwners){\n const readOwner=recentBackflowOwnerReader(read,historicalOwners);\n return {\n  readOwner,\n  authenticate(path,source,options){\n   source=beforeArchitectureOwner(path,source);\n   const chapter=beforeChapterEntranceOwner(path,source);\n   if(chapter!==source)source=beforeUiEntrance(path,chapter);",
+    "after": "  return source;\n };\n}\nconst chapterSampleOwners=new Set(['src/lua/abyss_battle_card_glow.lua','src/lua/abyss_battle_render_state.lua']);\nexport function bindDevelopBackflow(read,historicalOwners){\n let sample;\n const readOwner=recentBackflowOwnerReader(read,historicalOwners,(owner,raw)=>{\n  if(sample?.path===owner&&!Object.hasOwn(sample,'raw'))sample.raw=raw;\n });\n return {\n  readOwner(path){\n   const observed=chapterSampleOwners.has(path)?{path}:undefined;\n   sample=observed;\n   const source=readOwner(path);\n   if(observed)observed.source=source;\n   return source;\n  },\n  authenticate(path,source,options){\n   const observed=sample;\n   sample=undefined;\n   // The responsive hand chapter starts with the same owner just read above.\n   // Only its first check can reuse that sample; later linked reads stay live.\n   const chapterSample=observed?.path===path&&observed.source===source&&observed.raw===source&&uniformSource(source)\n    ?source:undefined;\n   source=beforeArchitectureOwner(path,source);\n   const chapter=beforeChapterEntranceOwner(path,source);\n   if(chapter!==source)source=beforeUiEntrance(path,chapter);"
+   },
+   {
+    "at": 544,
+    "before": "   // before the linked Develop reader enters its older source epoch.\n   const releaseDeck=path===deckPath&&beforeReleaseDeckPointer(path,current)!==current;\n   const readLive=releaseDeck||beforeResponsiveHand(path,current)!==current?read:readOwner;\n   return authenticateDevelopBackflowWithReaders(path,current,readLive,readOwner,options);\n  },\n };\n}",
+    "after": "   // before the linked Develop reader enters its older source epoch.\n   const releaseDeck=path===deckPath&&beforeReleaseDeckPointer(path,current)!==current;\n   const readLive=releaseDeck||beforeResponsiveHand(path,current)!==current?read:readOwner;\n   return authenticateDevelopBackflowWithReaders(path,current,readLive,readOwner,options,chapterSample);\n  },\n };\n}"
+   },
+   {
+    "at": 649,
+    "before": " try{return read(path);}\n catch(error){assert.fail('combined linked owner missing: '+path+': '+String(error?.message??error));}\n}\nfunction authenticateDevelopBackflowWithReaders(path,source,readLive,readLinked,options){\n if(path===deckPath){\n  const prior=beforeReleaseDeckPointer(path,source);\n  if(prior!==source){",
+    "after": " try{return read(path);}\n catch(error){assert.fail('combined linked owner missing: '+path+': '+String(error?.message??error));}\n}\nfunction authenticateDevelopBackflowWithReaders(path,source,readLive,readLinked,options,chapterSample){\n if(path===deckPath){\n  const prior=beforeReleaseDeckPointer(path,source);\n  if(prior!==source){"
+   },
+   {
+    "at": 680,
+    "before": "  assert(uniformSource(live)&&matches(live,libraryPromptCurrent),'combined linked owner identity: '+path+' changed during Library read prompt validation');\n  return libraryPrior;\n }\n ({source,read:readLive}=chapterBattleSceneReader(path,source,readLive));\n ({source,read:readLive}=battlePeripheryPredecessor(path,source,readLive));\n const readLinkedPeriphery=readLinked;\n readLinked=owner=>beforeBattlePeriphery(owner,beforeChapterBattleScene(owner,readLinkedPeriphery(owner)));",
+    "after": "  assert(uniformSource(live)&&matches(live,libraryPromptCurrent),'combined linked owner identity: '+path+' changed during Library read prompt validation');\n  return libraryPrior;\n }\n const readChapterLive=readLive;\n const readChapter=chapterSample===undefined?readChapterLive:(owner,...args)=>{\n  if(owner!==path||chapterSample===undefined)return readChapterLive(owner,...args);\n  const sample=chapterSample;\n  chapterSample=undefined;\n  return sample;\n };\n ({source,read:readLive}=chapterBattleSceneReader(path,source,readChapter));\n ({source,read:readLive}=battlePeripheryPredecessor(path,source,readLive));\n const readLinkedPeriphery=readLinked;\n readLinked=owner=>beforeBattlePeriphery(owner,beforeChapterBattleScene(owner,readLinkedPeriphery(owner)));"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/ui-entrance-source.mjs",
+  "beforeSha256": "1eb2ae165df8b0f475738a887f23163e2fdc14137ba07dc62e3b7e34ff765de7",
+  "beforeBlob": "7b5cd314c788eb9aa31c9c1ed8cf1e5bbe1fdcd9",
+  "afterSha256": "2fd14cfea6e88d3931e52dd9fba941b81fa4496c455f9652074cce13a1d4fd3d",
+  "afterBlob": "b9e16e7e9e3e598b3bf5929cbe7bf25dc6b74bb1",
+  "hunks": [
+   {
+    "at": 11,
+    "before": "import {beforeKnownMasterBackflowSource} from './master-backflow-source.mjs';\nimport {beforeReleaseEntranceOwner,readReleaseEntrancePredecessor} from './release-entrance-owner-source.mjs';\nimport {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';\n\nconst archive=readFileSync(new URL('../fixtures/ui-entrance-source.json.gz',import.meta.url));\nassert.equal(createHash('sha256').update(archive).digest('hex'),",
+    "after": "import {beforeKnownMasterBackflowSource} from './master-backflow-source.mjs';\nimport {beforeReleaseEntranceOwner,readReleaseEntrancePredecessor} from './release-entrance-owner-source.mjs';\nimport {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';\nimport {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';\n\nconst archive=readFileSync(new URL('../fixtures/ui-entrance-source.json.gz',import.meta.url));\nassert.equal(createHash('sha256').update(archive).digest('hex'),"
+   },
+   {
+    "at": 47,
+    "before": " return matches(normalized,expected);\n}\nfunction currentEntranceSource(path,source,expected){\n source=beforeHotfixRetirementSource(path,source);\n source=beforeReleaseEntranceOwner(path,source);\n if(matchesEntrance(path,source,expected))return source;",
+    "after": " return matches(normalized,expected);\n}\nfunction currentEntranceSource(path,source,expected){\n if(path==='src/lua/abyss_node_ui_lifecycle.lua')source=beforeHotfixNodeDestroy(path,source);\n source=beforeHotfixRetirementSource(path,source);\n source=beforeReleaseEntranceOwner(path,source);\n if(matchesEntrance(path,source,expected))return source;"
+   }
+  ]
+ }
+]);
+
 const candleSelectionContinuation=Object.freeze({
  path:'tests/helpers/ui-selection-current-source.mjs',
  beforeSha256:choiceEntranceContinuation.afterSha256,
@@ -2293,6 +2354,7 @@ export const currentDetachedInputs=Object.freeze({
  [candleSelectionContinuation.path]:candleSelectionContinuation.afterSha256,
  [intentVisibilityIntegrationReplay.path]:intentVisibilityIntegrationReplay.afterSha256,
  [coveredHandHelperReplay.path]:coveredHandHelperReplay.afterSha256,
+ ...Object.fromEntries(entranceOwnerContinuations.map(row=>[row.path,row.afterSha256])),
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -2553,6 +2615,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 
 export function beforeDetachedReleaseBackflow(path,raw){
  raw=beforePreviewClosureContinuation(path,raw,candleSelectionContinuation);
+ for(const row of entranceOwnerContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,coveredHandHelperReplay);
  raw=beforePreviewClosureContinuation(path,raw,intentVisibilityIntegrationReplay);
  raw=beforePreviewClosureContinuation(path,raw,deckActorFailureReplay);
