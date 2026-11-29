@@ -2181,6 +2181,32 @@ const intentVisibilityReplay=Object.freeze([
  }
 ]);
 
+const candleSelectionContinuation=Object.freeze({
+ path:'tests/helpers/ui-selection-current-source.mjs',
+ beforeSha256:choiceEntranceContinuation.afterSha256,
+ beforeBlob:choiceEntranceContinuation.afterBlob,
+ afterSha256:'b580dd4aa4fa7fd7ef558b2b2ac268775279c08d7f7c40dc22eca4a526d63c81',
+ afterBlob:'1187511be19e386e8deda5caae31010c7bfb749d',
+ hunks:[
+  {at:740,
+   before:" ]\n});\nconst starterBrowserThemePath='tests/sts-character-browser.test.mjs';\n// Match only the reviewed generated-theme fixture before continuing the older",
+   after:" ]\n});\nconst candleCopierReceipt=Object.freeze({\n current:{sha256:'bdf626ff3d3014338161c8b2fe4a5ccc10281c595adbffc8f7f9e38775994ae9',gitBlob:'e7b13408a49b15cfe111dc84bb7d8cde83ac8833'},\n previous:sharedRuntimeReuseCopier.current,\n hunks:[\n  {at:977,\n   before:\" ]\\n});\\nfunction beforeReleaseReplayReader(path,raw){\\n if(path===runtime)return beforeSharedReleaseRuntimeReplay(path,raw);\",\n   after:\" ]\\n});\\nconst candleReplayReaders=Object.freeze({\\n 'tests/helpers/master-backflow-source.mjs':{\\n  current:{sha256:'300fb3041f0fdcba312af79edc0e43964ee8367a4296399cdba23577687e3ad7',gitBlob:'6fb1cb4821f8d64fc4fbaf87852ea19cf539f5de'},\\n  previous:{sha256:'6014caac1014eae826148c7da3c2d7d3d3bb585ea7c168e247d974c5503d7b67',gitBlob:'a8d83792b7dbe0ae780c97469b2882d0114c732a'},\\n  hunks:[{\\n   at:41,\\n   before:\\\"  ['src/lua/abyss_game_ui_view.lua', ['817eb3428c3fc0bb081a11015212520f445f018368c2028a8c5e4216747eb178', '94addcbe13c7dd643469e0c1bf33062ed27a8a7a']],\\\",\\n   after:\\\"  ['src/lua/abyss_game_ui_view.lua', ['817eb3428c3fc0bb081a11015212520f445f018368c2028a8c5e4216747eb178', '94addcbe13c7dd643469e0c1bf33062ed27a8a7a']],\\\\n  ['src/lua/abyss_lowcost_art.lua', ['db6f8a788780df28d37e4256579660796f72881ccd6c7a6994f2aeaf1ec7fa4f', '5857b7b5842e9013ba42c0c0f5f4776bb1fae197']],\\\",\\n  }],\\n },\\n 'tests/helpers/input-retirement-source.mjs':{\\n  current:{sha256:'a117d223920ac42e574208779e4bd4ad4f86a40befe2298a0bcc19e0476c88db',gitBlob:'3f4a9e4c3a128ab2f5e71147eac7eb9d9d7a63c4'},\\n  previous:{sha256:'e52b313959cd8834b1769546603f0d1212563d4b1c9d8592f970abf6f3afc4ba',gitBlob:'7aeedadf169523e27bc697d9db7aa44821847733'},\\n  hunks:[{\\n   at:290,\\n   before:'}\\\\n\\\\nexport function beforeInputRetirementStsSuite(paths,read,trustSuccessors){',\\n   after:\\\"}\\\\n\\\\nconst relicViewInputPath='tests/relic-view-input.test.mjs';\\\\nconst relicViewInputWithCandle=Object.freeze({\\\\n sha256:'885ca727f1333013e0975b1cb7a4eb6a099436265d6fd588d980f348abf7c607',\\\\n gitBlob:'469a2f02ab8b3611346c06a9bd73fff47eac97ba',\\\\n});\\\\nexport function beforeInputRetirementStsSuite(paths,read,trustSuccessors){\\\",\\n  },{\\n   at:303,\\n   before:\\\"  assert(names.delete(path)&&matches(read(path,'utf8'),identity),'fresh new StS inventory source: '+path);\\\",\\n   after:\\\"  const message='fresh new StS inventory source: '+path;\\\\n  assert(names.delete(path),message);\\\\n  const source=read(path,'utf8');\\\\n  const exact=matches(source,identity)||path===relicViewInputPath&&matches(source,relicViewInputWithCandle);\\\\n  assert(exact,message);\\\",\\n  }],\\n },\\n});\\nfunction beforeExactReplayReader(path,raw,readers){\\n if(!Object.hasOwn(readers,path))return raw;\\n const {current,previous,hunks}=readers[path];\\n const text=integrationClosureBytes(path,raw).toString('utf8');\\n if(!exactSourceMatches(text,current))return raw;\\n const crlf=text.replaceAll('\\\\n','\\\\r\\\\n');\\n assert(raw.equals(Buffer.from(text))||raw.equals(Buffer.from(crlf)),'uniform release replay owner: '+path);\\n const prior=restoreExactFixtureHunks({path,beforeSha256:previous.sha256,afterSha256:current.sha256,hunks},path,text);\\n assert(exactSourceMatches(prior,previous),'exact release replay owner predecessor: '+path);\\n return Buffer.from(prior);\\n}\\nfunction beforeReleaseReplayReader(path,raw){\\n if(path===runtime)return beforeSharedReleaseRuntimeReplay(path,raw);\",\n  },\n  {at:1026,\n   before:\"  }\\n }\\n if(!Object.hasOwn(releaseReplayReaders,path))return raw;\\n const {current,previous,hunks}=releaseReplayReaders[path];\\n const text=integrationClosureBytes(path,raw).toString('utf8');\\n if(!exactSourceMatches(text,current))return raw;\\n const crlf=text.replaceAll('\\\\n','\\\\r\\\\n');\\n assert(raw.equals(Buffer.from(text))||raw.equals(Buffer.from(crlf)),'uniform release replay owner: '+path);\\n const prior=restoreExactFixtureHunks({path,beforeSha256:previous.sha256,afterSha256:current.sha256,hunks},path,text);\\n assert(exactSourceMatches(prior,previous),'exact release replay owner predecessor: '+path);\\n return Buffer.from(prior);\\n}\\nfunction beforeReviewedCopySource(path,raw){\",\n   after:\"  }\\n }\\n return beforeExactReplayReader(path,raw,releaseReplayReaders);\\n}\\nfunction beforeReviewedCopySource(path,raw){\",\n  },\n  {at:1054,\n   before:\"  assert((path.startsWith('tests/helpers/')||path.startsWith('tests/fixtures/'))&&!path.split('/').includes('..'),'fixed helper path');\\n  const source=join(sourceDirectory,path),bytes=readFileSync(source);\\n  const raw=liveSource&&!exactRelease?beforeReleaseReplayReader(path,bytes):bytes;\\n  let prior=raw;\\n  if(exactRelease){\",\n   after:\"  assert((path.startsWith('tests/helpers/')||path.startsWith('tests/fixtures/'))&&!path.split('/').includes('..'),'fixed helper path');\\n  const source=join(sourceDirectory,path),bytes=readFileSync(source);\\n  const bound=liveSource?beforeExactReplayReader(path,bytes,candleReplayReaders):bytes;\\n  const raw=liveSource&&!exactRelease?beforeReleaseReplayReader(path,bound):bound;\\n  let prior=raw;\\n  if(exactRelease){\",\n  },\n ],\n});\nconst starterBrowserThemePath='tests/sts-character-browser.test.mjs';\n// Match only the reviewed generated-theme fixture before continuing the older",
+  },
+  {at:797,
+   before:" if(path===mapRouteIconFixturePath)return rewardTitleSources[path];\n if(path===selectionLayoutPath)return releaseSelectionOverlay;\n if(path===copierPath)return sharedRuntimeReuseCopier;\n if(path===returnedReadingReplayPath)return selectionRawEntranceReplay;\n return combinedReceipt(path)??receipt(path);",
+   after:" if(path===mapRouteIconFixturePath)return rewardTitleSources[path];\n if(path===selectionLayoutPath)return releaseSelectionOverlay;\n if(path===copierPath)return candleCopierReceipt;\n if(path===returnedReadingReplayPath)return selectionRawEntranceReplay;\n return combinedReceipt(path)??receipt(path);",
+  },
+  {at:813,
+   before:"}\n\nexport function beforeSelectionReceiptSource(path,source){\n if(path===starterBrowserThemePath)source=beforeReceipt(path,source,starterBrowserThemeReceipt);",
+   after:"}\n\nexport function beforeCandleCopier(path,source){\n return path===copierPath?beforeReceipt(path,source,candleCopierReceipt):source;\n}\n\nexport function beforeSelectionReceiptSource(path,source){\n if(path===starterBrowserThemePath)source=beforeReceipt(path,source,starterBrowserThemeReceipt);",
+  },
+  {at:826,
+   before:"  source=beforeReceipt(path,beforeReceipt(path,beforeReleaseEnemyClearance(path,beforeHotfixNeowRender(path,source)),selectionRawEntranceReplay),returnedReadingReplay);\n }\n if(path===copierPath)source=beforeReceipt(path,beforeReceipt(path,source,sharedRuntimeReuseCopier),sharedRuntimeCopier);\n if(path===copierPath)source=beforeReceipt(path,beforeReceipt(path,source,currentDetachedCopier),tinyHouseTraceCopier);\n if(path===copierPath)source=beforeReceipt(path,source,releaseDetachedBackflowCopier);",
+   after:"  source=beforeReceipt(path,beforeReceipt(path,beforeReleaseEnemyClearance(path,beforeHotfixNeowRender(path,source)),selectionRawEntranceReplay),returnedReadingReplay);\n }\n if(path===copierPath){\n  source=beforeCandleCopier(path,source);\n  source=beforeReceipt(path,beforeReceipt(path,source,sharedRuntimeReuseCopier),sharedRuntimeCopier);\n }\n if(path===copierPath)source=beforeReceipt(path,beforeReceipt(path,source,currentDetachedCopier),tinyHouseTraceCopier);\n if(path===copierPath)source=beforeReceipt(path,source,releaseDetachedBackflowCopier);",
+  },
+ ],
+});
+
 const deckActorFailureReplay=Object.freeze({
  "path": "tests/helpers/hotfix-deck-visibility-source.mjs",
  "beforeSha256": "84107f35285a6f8e9db382bef3d097dd5725ab552e52948185330c68ed59f199",
@@ -2548,6 +2574,7 @@ export const currentDetachedInputs=Object.freeze({
  [deckModelContinuation.path]:deckModelContinuation.afterSha256,
  [deckActorFailureReplay.path]:deckActorFailureReplay.afterSha256,
  ...Object.fromEntries(intentVisibilityReplay.map(row=>[row.path,row.afterSha256])),
+ [candleSelectionContinuation.path]:candleSelectionContinuation.afterSha256,
  [intentVisibilityIntegrationReplay.path]:intentVisibilityIntegrationReplay.afterSha256,
  [rewardHostPublicationReplay.path]:rewardHostPublicationReplay.afterSha256,
  ...Object.fromEntries(choiceOwnershipReplayContinuations.map(row=>[row.path,row.afterSha256])),
@@ -2825,6 +2852,7 @@ export function beforeDetachedReleaseBackflow(path,raw){
  for(const row of choiceOwnershipReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,rewardPublicationReplay);
  raw=beforePreviewClosureContinuation(path,raw,rewardHostPublicationReplay);
+ raw=beforePreviewClosureContinuation(path,raw,candleSelectionContinuation);
  raw=beforePreviewClosureContinuation(path,raw,coveredHandHelperReplay);
  raw=beforePreviewClosureContinuation(path,raw,intentVisibilityIntegrationReplay);
  raw=beforePreviewClosureContinuation(path,raw,deckActorFailureReplay);
