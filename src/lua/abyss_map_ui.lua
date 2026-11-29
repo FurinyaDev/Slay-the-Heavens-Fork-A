@@ -7,7 +7,8 @@ local MapLayout = require("abyss_map_layout")
 local Acts = require("abyss_acts")
 local Pointer = require('abyss_pointer_input')
 local Viewport = require('abyss_viewport')
-local M = {}
+local BossMap = require('abyss_map_boss_view')
+local M = {bossRouteDashes=BossMap.bossRouteDashes, clipBossDash=BossMap.clipBossDash}
 -- MapRoomNode.render sizes: glyph 128*scale, MAP_CIRCLE_5 192*(scale*.95+.2).
 function M.drawScale(fx)
     if fx.boss then
@@ -43,14 +44,18 @@ local function roomSize(fx,control,size)
     if result~=false and current then roomSizes[control]={owner=fx.sizeOwner,size=size} end
 end
 function M.paintRoom(fx)
-    local icon, ring = fx.box:GetChild("icon"), fx.box:GetChild("ring")
-    local iconSize = fx.size * MapLayout.sts.iconPerScale * M.drawScale(fx)
-    roomSize(fx,icon,iconSize)
-    -- oscillateColor drives color.a for reachable rooms.
-    local ink = fx.ink
-    if ink then
-        local alpha = fx.boss or fx.hovered or fx.pressed
-        icon.imageColor = fx.colour(ink.r, ink.g, ink.b, math.floor(ink.a * (alpha and 1 or .82 + .18 * fx.alpha) + .5))
+    local ring = fx.fittedRing or fx.box:GetChild("ring")
+    if fx.fittedRing and fx.state~='current' and fx.state~='visited' then return end
+    if not fx.fittedRing then
+        local icon = fx.box:GetChild("icon")
+        local iconSize = fx.size * MapLayout.sts.iconPerScale * M.drawScale(fx)
+        roomSize(fx,icon,iconSize)
+        -- oscillateColor drives color.a for reachable rooms.
+        local ink = fx.ink
+        if ink then
+            local alpha = fx.boss or fx.hovered or fx.pressed
+            icon.imageColor = fx.colour(ink.r, ink.g, ink.b, math.floor(ink.a * (alpha and 1 or .82 + .18 * fx.alpha) + .5))
+        end
     end
     local ringSize = fx.size * MapLayout.sts.circlePerScale * (fx.scale * .95 + .2)
     roomSize(fx,ring,ringSize)
@@ -171,9 +176,9 @@ local function maxScroll(chapter)
     if chapter.terminal == 'boss_treasure' then return MapLayout.bossTreasureMaxScroll end
     return MapLayout.maxScroll + (chapter.act == 3 and 2 * Theme.layout.map.bossFloorLift or 0)
 end
-local function floorY(chapter, floor)
+local function floorY(chapter, floor, bossLift)
     local y = MapLayout.firstY + math.max(0, floor - chapter.first) * Theme.layout.map.floorGap
-    if floor == chapter.boss then return y + Theme.layout.map.bossFloorLift end
+    if floor == chapter.boss then return y + Theme.layout.map.bossFloorLift + (bossLift or 0) end
     if chapter.act == 3 and floor == chapter.last then return y + 2 * Theme.layout.map.bossFloorLift end
     return y
 end
@@ -294,9 +299,6 @@ function M.new(root, map, onChoose, clickEvent, options)
     options = options or {}
     -- Per-host viewport: mobile HUD geometry must not mutate the PC layout.
     local Layout=deviceLayout(options.hudTop)
-    local function scrollLimit(chapter)
-        return maxScroll(chapter)+MapLayout.viewport.top-Layout.viewport.top
-    end
     local function available(owner)return options.available and options.available(owner)or Map.available(owner)end
     local function mapView(owner)
         local v=Map.view(owner);local enabled={}
@@ -312,6 +314,7 @@ function M.new(root, map, onChoose, clickEvent, options)
     assert(colour ~= nil and imageSource ~= nil, "map UI needs client Color and imageSource")
     local embedded = options.embedded == true
     local stage,backdrop,panel=mapControls(root,embedded)
+    local boss=BossMap.new(panel,Layout.viewport,colour,imageSource,roomSeed)
     -- The title host binds real owners only after Start succeeds.
     local initialChapter = map ~= nil and assert(chapterFor(map), "invalid map chapter context") or nil
     local view = map and mapView(map)
@@ -319,6 +322,15 @@ function M.new(root, map, onChoose, clickEvent, options)
         scroll = 0, slots = {}, time = 0, breathing = {}, roomFx = {}, stage = stage, panel = panel,
         embedded = embedded, scale = 1, chapter = initialChapter, observedMap = map, observedContext = view,
         observedNodeId = view and view.currentNodeId, observedFloor = view and view.floor }
+    local function currentBossName()
+        return options.bossName and options.bossName(self.map)
+    end
+    local function bossLift()
+        return boss.variant(currentBossName()) and Layout.bossRoute.lift or 0
+    end
+    local function scrollLimit(chapter)
+        return maxScroll(chapter)+bossLift()+MapLayout.viewport.top-Layout.viewport.top
+    end
     local updateReturnReveal
     self.startReturnReveal,updateReturnReveal,self.cancelReturnReveal=returnReveal(panel,colour)
     local drag, released, pointerObserved, scrollAnimation
@@ -363,12 +375,15 @@ function M.new(root, map, onChoose, clickEvent, options)
     end
     local visual = Theme.layout.map.presentation
     -- STS MapEdge/MapRoomNode contract: taken ink, reachable bright, unreachable recessive.
-    local pathColours = {
+    local pathColours = BossMap.routeColours(boss.mounted,{
         taken = pathColour(Theme.color.node.pathTaken, visual.takenOpacity),
         next = pathColour(Theme.color.node.reachable, visual.nextOpacity),
         future = pathColour(Theme.color.node.path, visual.futureOpacity),
         far = pathColour(Theme.color.node.path, visual.farFutureOpacity),
-    }
+    },pathColour)
+    local function routeInk(taken,reachable,far)
+        return taken and pathColours.taken or reachable and pathColours.next or far and pathColours.far or pathColours.future
+    end
     local function bind(name, fn)
         local hit=child(at(name),"hit")
         hit:AddCursorEventListener(clickEvent,function(event)
@@ -376,9 +391,13 @@ function M.new(root, map, onChoose, clickEvent, options)
             return fn(event)
         end)
     end
-    local function position(node)
+    local function worldPosition(node, lift)
         return (node.lane - (Layout.lanes + 1) / 2) * Theme.layout.map.columnGap,
-            floorY(self.chapter, node.floor) - self.scroll
+            floorY(self.chapter, node.floor, lift)
+    end
+    local function position(node)
+        local x,y=worldPosition(node)
+        return x,y-self.scroll
     end
     local function observeMap(current)
         if self.map == self.observedMap and sameContext(current,self.observedContext) then return false end
@@ -387,10 +406,11 @@ function M.new(root, map, onChoose, clickEvent, options)
         -- resets its presentation and default gate before the host grants access.
         self.observedMap, self.observedContext, self.chapter = self.map, current, chapterFor(self.map)
         self.entryError=nil
+        boss.resetRoutes()
         self:cancelReturnReveal()
         self.observedNodeId, self.observedFloor = current.currentNodeId, current.floor
         self.navigationEnabled, self.time = atStart(current), 0
-        self.scroll = clamp(floorY(self.chapter, current.floor) - Layout.focusY, 0, scrollLimit(self.chapter))
+        self.scroll = clamp(floorY(self.chapter, current.floor, bossLift()) - Layout.focusY, 0, scrollLimit(self.chapter))
         return true
     end
     local function paintRouteDashes(control, firstDash, sourceId, targetId, route, width, ink)
@@ -443,7 +463,7 @@ function M.new(root, map, onChoose, clickEvent, options)
         -- TASK-4.13: walked routes are heavier than reachable ones (STS taken edges read first).
         control:SetSizeDelta(math.sqrt(dx * dx + dy * dy), width)
         control.localRotationZ = math.atan(dy, dx) * 180 / math.pi
-        local ink=taken and pathColours.taken or reachable and pathColours.next or far and pathColours.far or pathColours.future
+        local ink=routeInk(taken,reachable,far)
         if firstDash then
             paintRouteDashes(control,firstDash,source.id,target.id,
                 {x1=x1,y1=y1,x2=x2,y2=y2,length=fullLength,a=a,b=b,x=x,y=y},width,ink)
@@ -451,6 +471,7 @@ function M.new(root, map, onChoose, clickEvent, options)
     end
     local function hideInvalidChapter()
         cancelDrag()
+        boss.hide()
         self.navigationEnabled, self.slots, self.breathing = false, {}, {}
         at("title").text, at("notice").text = "", "地图章节信息无效 · 请重新启程"
         at("notice"):SetVisible(true)
@@ -483,36 +504,49 @@ function M.new(root, map, onChoose, clickEvent, options)
         end
         at('notice'):SetVisible(at('notice').text~='')
     end
-    local function paintMapEdges(current, nodes, taken)
-        local edge = 0
+    local function paintMapEdges(current, nodes, taken, fit)
+        local edge, used = 0, 0
         for _, node in ipairs(current.nodes) do for _, id in ipairs(node.nextIds) do
             local target = assert(nodes[id], "map UI dangling route")
             if target.roomKind ~= 'boss_treasure' then
                 edge = edge + 1
                 assert(edge <= Layout.maxEdges, "map UI edge capacity exceeded")
-                line(at("edge" .. edge), node, target, taken[node.id .. ":" .. id], node.id == current.currentNodeId and target.available, M.isFar(target.floor, current.floor), current.currentNodeId)
+                local control=at("edge" .. edge)
+                local walked,reachable=taken[node.id .. ":" .. id],node.id == current.currentNodeId and target.available
+                local far=M.isFar(target.floor,current.floor)
+                if fit and target.type=='boss' then
+                    used=boss.paintRoute(control,node,target,M.pathWidth(walked,reachable),
+                        routeInk(walked,reachable,far),used,self.scroll,worldPosition)
+                else
+                    line(control,node,target,walked,reachable,far,current.currentNodeId)
+                end
             end
         end end
+        boss.finishRoutes(used)
         for i = edge + 1, Layout.maxEdges do at("edge" .. i):SetVisible(false) end
     end
-    local function paintVisibleRoom(i, node, fx, floor, bossName)
+    local function paintRoomRing(box,state,fx,fit)
+        local circled = state == 'current' or state == 'visited'
+        local ring = boss.ring(child(box,"ring"),fx,fit,circled)
+        if circled then
+            local ink = state == 'current' and Theme.color.mapCanvas.currentRing or Theme.color.mapCanvas.visitedRing
+            tint(child(ring, 'outline'), ink)
+            tint(child(ring, 'brush'), ink)
+        end
+    end
+    local function paintVisibleRoom(i, node, fx, floor, bossName, fit)
         local box, state, size = fx.box, fx.state, fx.size
         box:SetAnchoredPosition(fx.x, fx.y)
         box:SetSizeDelta(size, size)
         box.localScaleX, box.localScaleY = 1, 1
         local icon = child(box, "icon")
         if state ~= "available" then fx.alpha = 1 end
-        local ring = child(box, "ring")
-        local circled = state == 'current' or state == 'visited'
-        ring:SetVisible(circled)
-        ring.localRotationZ = fx.angle
-        if circled then
-            local ink = state == 'current' and Theme.color.mapCanvas.currentRing or Theme.color.mapCanvas.visitedRing
-            tint(child(ring, 'outline'), ink)
-            tint(child(ring, 'brush'), ink)
-        end
+        paintRoomRing(box,state,fx,fit)
         local iconId = fx.boss and Theme.icon.mapBoss[bossName] or Theme.icon.node[node.type]
-        icon:SetImage(imageSource, iconId)
+        icon:SetVisible(not fit)
+        if fit then
+            boss.paint(fit, fx)
+        else icon:SetImage(imageSource, iconId) end
         -- color: NOT_TAKEN for locked rooms, AVAILABLE ink for taken/current/available.
         fx.colour = colour
         -- TASK-4.13: on the dark canvas, taken rooms share the gold path ink and
@@ -522,35 +556,51 @@ function M.new(root, map, onChoose, clickEvent, options)
         icon:SetAnchoredPosition(0,node.hasEmeraldKey and Theme.layout.map.emeraldIconY or 0)
         child(box,'emeraldLabel'):SetVisible(node.hasEmeraldKey==true)
         local hit = child(box, "hit")
-        hit:SetSizeDelta(size, size)
-        local clickable = state == "available" and self.navigationEnabled
+        local hitVisible=boss.placeHit(hit,fx,fit,size)
+        local clickable = hitVisible and state == "available" and self.navigationEnabled
             and not self.choosing and not scrollAnimation
         hit:SetVisible(clickable)
-        self.slots[i] = node.id
+        if hitVisible then self.slots[i] = node.id end
         if clickable then self.breathing[#self.breathing + 1] = box end
     end
-    local function paintMapRoom(i, current, bossName)
+    local function roomProjection(box,node,currentNodeId,fit)
+        local size = node.type == "boss" and Theme.layout.map.bossNode or Theme.layout.map.node
+        local x,y=worldPosition(node,fit and Layout.bossRoute.lift or 0)
+        local state = roomState(node, currentNodeId)
+        local fx = self.roomFx[node.id] or newRoomFx(node.id)
+        self.roomFx[node.id] = fx
+        -- A newly selected room adds a rotated ring. Retire its reachable
+        -- pulse first so focus never culls that ring at the first row.
+        if state == "current" and fx.state ~= state then fx.scale = Sts.baseScale end
+        fx.state,fx.size,fx.box,fx.x,fx.y,fx.emerald=state,size,box,x,y-self.scroll,node.hasEmeraldKey
+        fx.boss = node.type == 'boss'
+        fx.hovered,fx.pressed=false,false
+        fx.fittedRing=fit and boss.fittedRing() or nil
+        return fx
+    end
+    local function projectRoom(i,box,node,current,bossName,fit)
+        local fx=roomProjection(box,node,current.currentNodeId,fit)
+        local visible
+        if fit then
+            local circled=fx.state=='current' or fx.state=='visited'
+            visible=BossMap.overlaps(Layout.viewport,fx,circled and M.roomRadius(fx))
+        else visible=roomVisible(fx,Layout.viewport) end
+        fx.visible=visible
+        -- Hidden transitions still lerp to rest; otherwise a temporarily
+        -- oversized current ring could remain culled forever.
+        self.activeFx[#self.activeFx+1]=fx
+        -- Hidden rows have no slots or focus targets. Avoid rewriting
+        -- every child of all 17 floors during each pan animation frame.
+        if visible then paintVisibleRoom(i,node,fx,current.floor,bossName,fit)
+        elseif fit then child(box,"icon"):SetVisible(false) end
+        return visible
+    end
+    local function paintMapRoom(i, current, bossName, bossArt)
         local box, node = at("node" .. i), current.nodes[i]
-        local visible = false
+        local visible=false
         if node and node.roomKind ~= 'boss_treasure' then
-            local size = node.type == "boss" and Theme.layout.map.bossNode or Theme.layout.map.node
-            local x, y = position(node)
-            local state = roomState(node, current.currentNodeId)
-            local fx = self.roomFx[node.id] or newRoomFx(node.id)
-            self.roomFx[node.id] = fx
-            -- A newly selected room adds a rotated ring. Retire its reachable
-            -- pulse first so focus never culls that ring at the first row.
-            if state == "current" and fx.state ~= state then fx.scale = Sts.baseScale end
-            fx.state,fx.size,fx.box,fx.x,fx.y,fx.emerald=state,size,box,x,y,node.hasEmeraldKey
-            fx.boss = node.type == 'boss'
-            fx.hovered,fx.pressed=false,false
-            visible=roomVisible(fx,Layout.viewport);fx.visible=visible
-            -- Hidden transitions still lerp to rest; otherwise a temporarily
-            -- oversized current ring could remain culled forever.
-            self.activeFx[#self.activeFx+1]=fx
-            -- Hidden rows have no slots or focus targets. Avoid rewriting
-            -- every child of all 17 floors during each pan animation frame.
-            if visible then paintVisibleRoom(i, node, fx, current.floor, bossName) end
+            local fit=node.type=='boss' and bossArt
+            visible=projectRoom(i,box,node,current,bossName,fit)
         end
         if not visible then
             local hit = child(box, 'hit')
@@ -576,11 +626,14 @@ function M.new(root, map, onChoose, clickEvent, options)
         for i = 1, #current.path - 1 do taken[current.path[i] .. ":" .. current.path[i + 1]] = true end
         self.slots, self.breathing = {}, {}
         paintMapHeader(current, chapter)
-        paintMapEdges(current, nodes, taken)
+        local name=currentBossName()
+        local fit=boss.variant(name)
+        paintMapEdges(current,nodes,taken,fit)
         assert(#current.nodes <= Layout.maxNodes, "map UI node capacity exceeded")
         self.activeFx = {}
-        local bossName = options.bossName and options.bossName(self.map)
-        for i = 1, Layout.maxNodes do paintMapRoom(i, current, bossName) end
+        boss.beginRooms()
+        for i = 1, Layout.maxNodes do paintMapRoom(i,current,name,fit) end
+        boss.finishRooms()
         self:update(0)
     end
     function self.resize(_, width, height)
@@ -593,6 +646,9 @@ function M.new(root, map, onChoose, clickEvent, options)
         backdrop:SetSizeDelta(width, height)
         self.scale = scale
         return true
+    end
+    local function roomVisibilityChanged(fx,dt)
+        return dt>0 and not fx.fittedRing and roomVisible(fx,Layout.viewport)~=fx.visible
     end
     function self.update(_, dt)
         if not finite(dt) or dt < 0 then return false, "invalid_delta" end
@@ -631,7 +687,7 @@ function M.new(root, map, onChoose, clickEvent, options)
                 -- render still owns repaint after scroll/show/rebind. Avoid
                 -- resubmitting their unchanged colour on every stable frame.
                 if fx.visible and (fx.state=="available" or fx.scale~=previousScale) then M.paintRoom(fx)end
-                if dt>0 and roomVisible(fx,Layout.viewport)~=fx.visible then visibilityChanged=true end
+                if roomVisibilityChanged(fx,dt) then visibilityChanged=true end
             end
         end
         if visibilityChanged then self:render()end
@@ -682,7 +738,7 @@ function M.new(root, map, onChoose, clickEvent, options)
         observeMap(current)
         local floor = current.floor
         if self.chapter.terminal == 'boss_treasure' then floor = math.min(floor, self.chapter.boss) end
-        local target = floorY(self.chapter, floor) - Layout.focusY
+        local target = floorY(self.chapter,floor,bossLift()) - Layout.focusY
         if animated then return animateScrollTo(target) end
         return self:setScroll(target, deferRender)
     end
