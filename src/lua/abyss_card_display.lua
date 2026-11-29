@@ -8,6 +8,7 @@ local M = {}
 local bodyFrames=setmetatable({},{__mode='k'})
 local resetFrames=setmetatable({},{__mode='k'})
 function M.resetReference(box)
+    box=CardRoots.cacheKey(box)
     bodyFrames[box]=nil
     resetFrames[box]=true
 end
@@ -57,6 +58,7 @@ local function referencePortraitTransform(reference,rise)
     return scale,top*(1-scale)
 end
 local function placePortrait(control,definition,face,reference)
+    if face then face=CardRoots.cacheKey(face) end
     local content=Theme.layout.card.v25Content
     if reference or content and face and not bodyFrames[face] then
         local position=reference and reference.portrait.position or content.icons[definition.type] or content.icons.attack
@@ -417,6 +419,7 @@ local function bodyLayout(text,reference,fitText)
     return box,font,false,reference and box[2]-reference.body.size[2] or reading.legacyExtraHeight
 end
 local function referenceBodyFrame(box,reference,rise,parts)
+    box=CardRoots.cacheKey(box)
     if not resetFrames[box] and (bodyFrames[box] or 0)==rise then return end
     local scale,y=referencePortraitTransform(reference,rise)
     local chrome=CardRoots.get(box,'stsReferenceChrome')

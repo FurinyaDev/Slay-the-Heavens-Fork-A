@@ -50,18 +50,27 @@ export function poolImage(name,shape,colour){
 }
 export function compactBanner(rarity){
   const image=(name,s,colour)=>poolImage(name,s,colour);
+  // An outward/downward triangle joins the ribbon at its sloped base. Both
+  // tails mirror around the card centre, including the inward fold.
+  function tail(side,baseY,width,height,angle,x){
+    return rect(75+side*x,baseY,width,height,'fold',100003,-side*angle);
+  }
+  function lowerSlope(side){
+    const shape=rect(75+side*50,28.5,43,5.5,'front',100003);
+    return {...shape,pivot:[.5,0],scale:[side,-1],half:true};
+  }
   // The folds point down and away from the face. The lower sloping facets
   // of the front meet the folded material on both sides.
   return {name:'banner',kind:'container',position:[0,0],size:[150,210],children:[
     ...[-1,1].flatMap(side=>[
-      image(side<0?'leftFold':'rightFold',rect(75+side*73,33.5,19,13,'fold',100003,side*124),rarity.bannerFold),
-      image(side<0?'leftTip':'rightTip',rect(75+side*76.5,37,12,14,'fold',100003,side*145),rarity.bannerFold),
+      image(side<0?'leftFold':'rightFold',tail(side,32,19,11,166,69),rarity.bannerFold),
+      image(side<0?'leftTip':'rightTip',tail(side,36.3,14.5,19,146,74.3),rarity.bannerFold),
     ]),
     {name:'front',kind:'container',size:[150,210],children:[
       image('upper',rect(75,20.5,141,17,'front'),rarity.banner),
       image('lower',rect(75,30.5,100,7,'front'),rarity.banner),
-      image('slopeLeft',rect(16.5,29,28,7,'front',100003,180),rarity.banner),
-      image('slopeRight',rect(133.5,29,28,7,'front',100003,180),rarity.banner),
+      image('slopeLeft',lowerSlope(-1),rarity.banner),
+      image('slopeRight',lowerSlope(1),rarity.banner),
     ]},
   ]};
 }

@@ -24,6 +24,7 @@ local function killNative(state)
     state.sequences,state.tweens={},{}
 end
 function M.clear(box)
+    box=Roots.cacheKey(box)
     local state=states[box]
     if not state then return end
     if state.quality then
@@ -147,7 +148,7 @@ local function reusableState(box,rim,identity)
     if not state then return end
     if state.closed or state.motion~=(Theme.officialAssets.battleCardChrome.glow.motion or 'raw-source-wave')
         or identity~=nil and state.identity~=identity
-        or state.refs[0] and state.refs[0]~=rim then M.clear(box);return end
+        or state.refs[0] and not Roots.same(state.refs[0],rim) then M.clear(box);return end
     return state
 end
 local function createState(box,rim,platform,color,identity)
@@ -165,6 +166,7 @@ local function createState(box,rim,platform,color,identity)
     return state
 end
 function M.bind(box,rim,enabled,platform,focused,identity)
+    box=Roots.cacheKey(box)
     rim=Roots.get(box,'nativePlayableRim') or rim
     local color=type(platform)=='table' and platform.color or platform
     if not enabled or not color or box.alive==false or rim.alive==false then M.clear(box);return end
@@ -175,7 +177,7 @@ function M.bind(box,rim,enabled,platform,focused,identity)
         if tier then
             local module=require('abyss_card_quality_glow')
             local current=states[box]
-            if current and (not current.quality or current.identity~=identity or current.rim~=rim) then
+            if current and (not current.quality or current.identity~=identity or current.rim.alive==false or not Roots.same(current.rim,rim)) then
                 assert(M.clear(box)~=false,'quality highlight cleanup rejected')
                 current=nil
             end
@@ -235,6 +237,7 @@ local function tickFlash(box,state,dt)
     paintStatic(flash,{r=c.r,g=c.g,b=c.b,a=math.floor(c.a*(1-p)*(1-p))},state.color)
 end
 function M.tick(box,dt)
+    box=Roots.cacheKey(box)
     local state=states[box]
     if not state then return end
     if state.closed or box.alive==false or box.visible==false or box.activeInHierarchy==false then M.clear(box);return end

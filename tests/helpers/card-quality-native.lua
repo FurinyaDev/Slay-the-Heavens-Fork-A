@@ -98,4 +98,28 @@ soft.SetVisible=show
 Glow.bind(box,rim,true,api,false,2);Glow.clear(box)
 Skin.resetReference(box)
 assert(Skin.referenceGeometry(box)==geometry)
+-- The SDK can wrap the same native ID more than once. Read, recycle and
+-- release using different wrappers, then substitute a new material instance.
+local Roots=require('abyss_card_quality_roots')
+box.id=7401
+local alias=setmetatable({id=box.id},{__index=box})
+local slot={box=box,roots={stsReferenceChrome=chrome,stsReferenceBack=back,nativePlayableRim=rim}}
+Roots.bind(box,slot)
+assert(Roots.cacheKey(alias)==box and Roots.same(alias,box))
+Glow.bind(box,rim,true,api,true,43)
+assert(Glow.clear(alias) and not soft.visible)
+assert(Display.writeBody(box:GetChild('label'),'长',box,fitLong))
+Display.resetReference(alias)
+assert(Display.writeBody(box:GetChild('label'),'短',box,function()return 14,true end))
+assert(plaque.position[2]==geometry.type.position[2])
+local replacement=control(require('face'))
+local newChrome=replacement:GetChild('stsReferenceChrome')
+slot.roots.stsReferenceChrome=newChrome
+slot.roots.stsReferenceBack=replacement:GetChild('stsReferenceBack')
+chrome.alive=false
+Skin.apply(alias,{id='after',type='power',rarity='rare',cost=1},api,{cost=1,baseCost=1})
+assert(newChrome:GetChild('plaqueFace'..tier).imageColor)
+Skin.resetReference(alias)
+assert(Skin.referenceGeometry(box)==geometry)
+Roots.unbind(box,slot)
 print('NATIVE_CARD_QUALITY_OK',tier)

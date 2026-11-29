@@ -66,8 +66,9 @@ local referenceStates=setmetatable({},{__mode='k'})
 local function referenceRoot(box)
     local tokens=Theme.officialAssets and Theme.officialAssets.stsCardReference
     if Theme.presentationProfile~='official-assets-first' or not tokens or not tokens.geometry then return end
+    box=Roots.cacheKey(box)
     local root=referenceRoots[box]
-    if root==nil then
+    if Roots.managed(box) or root==nil or root and root.alive==false then
         local ok,value=pcall(Roots.get,box,'stsReferenceChrome')
         root=ok and value or false;referenceRoots[box]=root
     end
@@ -89,6 +90,7 @@ function M.referenceGeometry(box)
     return root and geometryOf(root)
 end
 function M.resetReference(box)
+    box=Roots.cacheKey(box)
     referenceRoots[box],referenceStates[box]=nil,nil
     phases[box],activeHalos[box],decorations[box],pillWidths[box]=nil,nil,nil,nil
 end
@@ -127,8 +129,9 @@ local function discoverReferenceFrame(state,frame,parts)
     end
 end
 local function referenceState(box,root,templateKind,parts)
+    box=Roots.cacheKey(box)
     local state=referenceStates[box]
-    if state then return state end
+    if state and state.root.alive~=false and Roots.same(state.root,root) then return state end
     state={root=root,geometry=geometryOf(root),groups={},materials={},wells={},banner={front={},fold={}},bodyMaterials={},frameParts={}}
     if templateKind then
         -- Read-only browser faces start with the generated common Geo materials.
@@ -193,6 +196,7 @@ local function referenceBanner(box,definition,tint,root,templateKind,browserPart
     state.rarity=key;return state
 end
 function M.paintBanner(box,definition,tint)
+    box=Roots.cacheKey(box)
     local reference=referenceRoot(box)
     if reference then referenceBanner(box,definition,tint,reference);return end
     local official=Theme.presentationProfile=='official-assets-first'
@@ -215,6 +219,7 @@ local premium=nil
 function M.configure(value)premium=value=='premium' and config.premium or nil end
 function M.premium()return premium~=nil end
 function M.tick(box,dt)
+    box=Roots.cacheKey(box)
     if not activeHalos[box] then return end
     local phase=(phases[box] or 0)+math.max(0,dt);phases[box]=phase
     local scale=.985+.065*math.sin(phase*math.pi*2/1.8)
@@ -256,6 +261,7 @@ local function frameEdge(box,rarity,selected,tint)
     tint(box:GetChild('border'),edge);paint(box:GetChild('roundFrame'),roundNames,edge,tint)
 end
 function M.paintFocus(box,definition,selected,tint)
+    box=Roots.cacheKey(box)
     if referenceRoot(box) then return false end
     frameEdge(box,config.rarities[definition.rarity] or config.rarities.basic,selected,tint)
     decorations[box]=nil
@@ -482,6 +488,7 @@ local function applyReference(box,definition,platform,look,accent,tint,reference
     blockedState(box,look)
 end
 function M.apply(box,definition,platform,look)
+    box=Roots.cacheKey(box)
     look=look or {}
     local role=identity(definition)
     local accent=(config.roles[role] or config.roles.traveler).accent
