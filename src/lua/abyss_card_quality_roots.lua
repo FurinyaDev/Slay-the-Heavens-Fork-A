@@ -14,11 +14,12 @@ end
 function M.same(a,b) return a==b or a and b and a.id~=nil and a.id==b.id end
 function M.bind(box,slot)
     slots[box]=slot
-    if box.id~=nil then nativeSlots[box.id]=slot end
+    slot.nativeId=box.id
+    if slot.nativeId~=nil then nativeSlots[slot.nativeId]=slot end
 end
 function M.unbind(box,slot)
     slots[box]=nil
-    if box.id~=nil and nativeSlots[box.id]==slot then nativeSlots[box.id]=nil end
+    if slot.nativeId~=nil and nativeSlots[slot.nativeId]==slot then nativeSlots[slot.nativeId]=nil end
 end
 function M.get(box,name)
     local slot=owner(box)
