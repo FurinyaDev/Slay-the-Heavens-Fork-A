@@ -18,7 +18,7 @@ function M.new(device,factory)
 end
 
 function Owner:select(value)
-    if not labels[value] then return false end
+    if self.switching or not labels[value] then return false end
     self.preference=value
     local target=quality[self.device] and quality[self.device][value]
     self.pending=target==nil or target~=self.current
@@ -96,6 +96,10 @@ end
 function M.install(self,platform)
     local owner=M.new(platform.visualQualityDevice,platform.visualQualityFactory)
     self.visualQuality=owner
+    local pageBlocked=platform.pointerBlocked
+    platform.pointerBlocked=function()
+        return owner.switching or pageBlocked and pageBlocked() or false
+    end
     self.selectVisualQuality=function(_,value)
         if not self.menuOpen or not self.exitOpen or self.disabled or owner.switching then return false end
         if not owner:select(value) then return false end

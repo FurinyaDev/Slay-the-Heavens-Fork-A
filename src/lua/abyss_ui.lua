@@ -1,4 +1,5 @@
 local view, Viewport, background, cardArt, portraits, v25Textures, nativeStage, componentBridge
+local qualityFactory
 local artFailures={}
 local canvasWidth, canvasHeight
 local function qualityDevice()
@@ -23,6 +24,11 @@ local function failed(phase, reason)
     if view then
         local cleaned,why=pcall(function()view:disable()end)
         if cleaned then view=nil else print('ABYSS_UI cleanup_failed '..tostring(why))end
+    end
+    if qualityFactory then
+        pcall(function()
+            if qualityFactory.stop() and qualityFactory.release() then qualityFactory.abandon();qualityFactory=nil end
+        end)
     end
     script:EnableUpdate(false)
     pcall(function()
@@ -147,6 +153,15 @@ local function presentationPage(page)
     require('abyss_card_art_runtime').setPresentationPage(page)
     if v25Textures then v25Textures:setPresentationPage(page)end
 end
+local function cardQualityFactory(stage,destroy)
+    local binding=require('abyss_card_quality_binding')
+    if not binding.tiers then return nil end
+    local function instantiate(index,parent,name)
+        if componentBridge then return componentBridge.instantiateBusiness(index,parent,name) end
+        return game.InstantiateClientUIControl(index,parent)
+    end
+    return require('abyss_card_quality_factory').new(stage,instantiate,destroy,binding)
+end
 local function readNativePageLifecycle()
     local uiProfile=require('abyss_ui_profile')
     assert(type(uiProfile)=='table' and uiProfile.schemaVersion==1 and type(uiProfile.nativePageLifecycle)=='boolean','invalid UI profile')
@@ -267,6 +282,7 @@ function OnStart()
             end
             actorDestroy=function(control)return game.DestroyClientUIControl(componentBridge.unwrap(control))end
         end
+        qualityFactory=cardQualityFactory(stage,actorDestroy)
         view = GameUI.new(stage, Data, Presentation, Enum.CursorEventType.CursorClick,
             { background = background, portraits = portraits, cardArt = cardArt, music = music, prologue = true, campaign = true, campaignProfile = "competition-two-act",
               nativePageLifecycle = nativePageLifecycle,presentationReady=presentationReady,presentationPage=presentationPage,
@@ -295,7 +311,7 @@ function OnStart()
               textAlignments = {horizontal=Enum.TextHorizontalAlignment,vertical=Enum.TextVerticalAlignment},
               cursorPosition = function() return game.GetCursorUIPos() end,
               touchScreen = mobileCanvas,
-              visualQualityDevice=qualityDevice(),
+              visualQualityDevice=qualityDevice(),visualQualityFactory=qualityFactory,
               sound = function(cue)
                 local id = Theme.sound[cue]
                 if id and game.PlayAudio2D then
@@ -349,7 +365,7 @@ local function prewarmSelection(gate,dt,frameStarted)
     portraits:warmSelection(eligible==true,dt,frameStarted)
 end
 function OnUpdate(dt)
-    if not view or view.disabled then return end
+    if not view or view.disabled or view.visualQuality and view.visualQuality.switching then return end
     local ok, reason = pcall(function()
         local frameStarted=portraits and view.mode=='menu' and os.clock()
         local width, height = game.GetUICanvasSize()
@@ -399,6 +415,7 @@ function OnDestroy()
     if cardArt then cardArt.onEngineDestroy() end
     if portraits then portraits:onEngineDestroy() end
     if background then background:onEngineDestroy() end
+    if qualityFactory then pcall(qualityFactory.abandon);qualityFactory=nil end
     if componentBridge then componentBridge:onEngineDestroy()end
     background, portraits, cardArt, view = nil, nil, nil, nil
     v25Textures,nativeStage=nil,nil

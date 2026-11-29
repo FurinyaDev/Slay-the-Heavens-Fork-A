@@ -64,3 +64,17 @@ local unverified=factory();local first=Q.new('pc',unverified)
 unverified.readback=function()return false end
 assert(not first:apply(true));assert(table.concat(unverified.events,',')=='stop,resume')
 assert(first.status=='unavailable' and first.current==nil)
+
+local f=factory()
+local priorBlocked=false
+local platform={visualQualityDevice='pc',visualQualityFactory=f,pointerBlocked=function()return priorBlocked end}
+local host={mode='menu'}
+Q.install(host,platform)
+local rawStop=f.stop
+f.stop=function()
+ assert(platform.pointerBlocked() and not host.visualQuality:select('performance'),'native callback changed ownership while stopping')
+ return rawStop()
+end
+Q.atMenu(host)
+assert(host.visualQuality.current=='A' and not platform.pointerBlocked())
+priorBlocked=true;assert(platform.pointerBlocked(),'quality gate swallowed existing page lock')
