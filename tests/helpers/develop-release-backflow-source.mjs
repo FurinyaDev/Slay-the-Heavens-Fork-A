@@ -19,8 +19,7 @@ import {beforeReleaseDeckPointer} from './release-deck-pointer-source.mjs';
 import {beforeStsDetailSource,readStsDetailOwners} from './release-sts-detail-source.mjs';
 import {beforeReleaseEntranceOwner,readReleaseEntrancePredecessor} from './release-entrance-owner-source.mjs';
 import {hasReviewedStsStyleModules,reviewedStsStyleInventory,reviewedStsStyleRead} from './reviewed-selection-current-source.mjs';
-import {beforeHotfixCardReadingSource} from './hotfix-card-reading-source.mjs';
-import {beforeHotfixDetailReentrySource} from './hotfix-detail-reentry-source.mjs';
+import {beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';
 
 const hash=(bytes,algorithm='sha256')=>createHash(algorithm).update(bytes).digest('hex');
 const blob=source=>hash(`blob ${Buffer.byteLength(source)}\0${source}`,'sha1');
@@ -442,13 +441,21 @@ export function beforeCurrentDeckEntranceOwner(path,source){
  catch(error){if(error?.code!=='ERR_ASSERTION')throw error;}
  return beforeKnownMasterBackflowSource(path,source);
 }
+const releaseBackflowEntranceOwners=new Set([
+ 'src/lua/abyss_battle_detail_bindings.lua',
+ 'src/lua/abyss_battle_details.lua',
+ 'src/lua/abyss_battle_render_actors.lua',
+ battleUiPath,
+ 'src/lua/abyss_card_skin.lua',
+ 'src/lua/abyss_game_ui_navigation.lua',
+ 'src/lua/abyss_node_ui_lifecycle.lua',
+]);
 function recentBackflowOwnerReader(read,historicalOwners){
  let epoch;
  const readEntrancePrior=entranceReader(path=>{
   const live=read(path);
-  const detail=path==='src/lua/abyss_battle_detail_bindings.lua'&&uniformSource(live)
-   ?beforeHotfixCardReadingSource(path,beforeHotfixDetailReentrySource(path,live)):live;
-  const raw=readReleaseEntrancePredecessor(path,detail,underlyingEntranceReader(read));
+  const current=releaseBackflowEntranceOwners.has(path)&&uniformSource(live)?beforeReleaseClosureFixture(path,live):live;
+  const raw=readReleaseEntrancePredecessor(path,current,underlyingEntranceReader(read));
   const source=beforeArchitectureOwner(path,path===deckLayoutPath?beforeRunHudDeckLabel(raw):
    path===deckPath?beforeReleaseDeckPointer(path,raw):raw);
   const vocabulary=releaseVocabularyOwns(path);
