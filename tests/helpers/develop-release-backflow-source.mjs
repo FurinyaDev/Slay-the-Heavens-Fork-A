@@ -19,6 +19,7 @@ import {beforeReleaseDeckPointer} from './release-deck-pointer-source.mjs';
 import {beforeStsDetailSource,readStsDetailOwners} from './release-sts-detail-source.mjs';
 import {beforeReleaseEntranceOwner,readReleaseEntrancePredecessor} from './release-entrance-owner-source.mjs';
 import {hasReviewedStsStyleModules,reviewedStsStyleInventory,reviewedStsStyleRead} from './reviewed-selection-current-source.mjs';
+import {beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';
 
 const hash=(bytes,algorithm='sha256')=>createHash(algorithm).update(bytes).digest('hex');
 const blob=source=>hash(`blob ${Buffer.byteLength(source)}\0${source}`,'sha1');
@@ -440,10 +441,22 @@ export function beforeCurrentDeckEntranceOwner(path,source){
  catch(error){if(error?.code!=='ERR_ASSERTION')throw error;}
  return beforeKnownMasterBackflowSource(path,source);
 }
-function recentBackflowOwnerReader(read,historicalOwners){
+const releaseBackflowEntranceOwners=new Set([
+ 'src/lua/abyss_battle_detail_bindings.lua',
+ 'src/lua/abyss_battle_details.lua',
+ 'src/lua/abyss_battle_render_actors.lua',
+ battleUiPath,
+ 'src/lua/abyss_card_skin.lua',
+ 'src/lua/abyss_game_ui_navigation.lua',
+ 'src/lua/abyss_node_ui_lifecycle.lua',
+]);
+function recentBackflowOwnerReader(read,historicalOwners,observeRaw){
  let epoch;
  const readEntrancePrior=entranceReader(path=>{
-  const raw=readReleaseEntrancePredecessor(path,read(path),underlyingEntranceReader(read));
+  const live=read(path);
+  observeRaw?.(path,live);
+  const current=releaseBackflowEntranceOwners.has(path)&&uniformSource(live)?beforeReleaseClosureFixture(path,live):live;
+  const raw=readReleaseEntrancePredecessor(path,current,underlyingEntranceReader(read));
   const source=beforeArchitectureOwner(path,path===deckLayoutPath?beforeRunHudDeckLabel(raw):
    path===deckPath?beforeReleaseDeckPointer(path,raw):raw);
   const vocabulary=releaseVocabularyOwns(path);
@@ -503,11 +516,27 @@ function recentBackflowOwnerReader(read,historicalOwners){
   return source;
  };
 }
+const chapterSampleOwners=new Set(['src/lua/abyss_battle_card_glow.lua','src/lua/abyss_battle_render_state.lua']);
 export function bindDevelopBackflow(read,historicalOwners){
- const readOwner=recentBackflowOwnerReader(read,historicalOwners);
+ let sample;
+ const readOwner=recentBackflowOwnerReader(read,historicalOwners,(owner,raw)=>{
+  if(sample?.path===owner&&!Object.hasOwn(sample,'raw'))sample.raw=raw;
+ });
  return {
-  readOwner,
+  readOwner(path){
+   const observed=chapterSampleOwners.has(path)?{path}:undefined;
+   sample=observed;
+   const source=readOwner(path);
+   if(observed)observed.source=source;
+   return source;
+  },
   authenticate(path,source,options){
+   const observed=sample;
+   sample=undefined;
+   // The responsive hand chapter starts with the same owner just read above.
+   // Only its first check can reuse that sample; later linked reads stay live.
+   const chapterSample=observed?.path===path&&observed.source===source&&observed.raw===source&&uniformSource(source)
+    ?source:undefined;
    source=beforeArchitectureOwner(path,source);
    const chapter=beforeChapterEntranceOwner(path,source);
    if(chapter!==source)source=beforeUiEntrance(path,chapter);
@@ -516,7 +545,7 @@ export function bindDevelopBackflow(read,historicalOwners){
    // before the linked Develop reader enters its older source epoch.
    const releaseDeck=path===deckPath&&beforeReleaseDeckPointer(path,current)!==current;
    const readLive=releaseDeck||beforeResponsiveHand(path,current)!==current?read:readOwner;
-   return authenticateDevelopBackflowWithReaders(path,current,readLive,readOwner,options);
+   return authenticateDevelopBackflowWithReaders(path,current,readLive,readOwner,options,chapterSample);
   },
  };
 }
@@ -621,7 +650,7 @@ function readBackflowOwner(read,path){
  try{return read(path);}
  catch(error){assert.fail('combined linked owner missing: '+path+': '+String(error?.message??error));}
 }
-function authenticateDevelopBackflowWithReaders(path,source,readLive,readLinked,options){
+function authenticateDevelopBackflowWithReaders(path,source,readLive,readLinked,options,chapterSample){
  if(path===deckPath){
   const prior=beforeReleaseDeckPointer(path,source);
   if(prior!==source){
@@ -652,7 +681,14 @@ function authenticateDevelopBackflowWithReaders(path,source,readLive,readLinked,
   assert(uniformSource(live)&&matches(live,libraryPromptCurrent),'combined linked owner identity: '+path+' changed during Library read prompt validation');
   return libraryPrior;
  }
- ({source,read:readLive}=chapterBattleSceneReader(path,source,readLive));
+ const readChapterLive=readLive;
+ const readChapter=chapterSample===undefined?readChapterLive:(owner,...args)=>{
+  if(owner!==path||chapterSample===undefined)return readChapterLive(owner,...args);
+  const sample=chapterSample;
+  chapterSample=undefined;
+  return sample;
+ };
+ ({source,read:readLive}=chapterBattleSceneReader(path,source,readChapter));
  ({source,read:readLive}=battlePeripheryPredecessor(path,source,readLive));
  const readLinkedPeriphery=readLinked;
  readLinked=owner=>beforeBattlePeriphery(owner,beforeChapterBattleScene(owner,readLinkedPeriphery(owner)));
