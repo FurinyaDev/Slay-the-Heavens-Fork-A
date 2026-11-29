@@ -135,15 +135,19 @@ function M.update(self,platform,openingCovered,bgm)
         end
 end
 
+local function releasePageMaterials(platform)
+    if platform.titleMaterial then assert(platform.titleMaterial:release(),'title retirement failed')end
+    if platform.relicShapes then assert(platform.relicShapes:release(),'relic shape retirement failed')end
+    if platform.powerTipMaterial then assert(platform.powerTipMaterial:setPage(false),'power tip retirement failed')end
+    if platform.rewardMaterial then assert(platform.rewardMaterial:release(),'reward material retirement failed')end
+end
+
 function M.disable(self,platform,characterPanel,owner)
     return function(_)
             local wasDisabled=self.disabled
             self.disabled=true
             abandonReveal(self)
-            if platform.titleMaterial then assert(platform.titleMaterial:release(),'title retirement failed')end
-            if platform.relicShapes then assert(platform.relicShapes:release(),'relic shape retirement failed')end
-            if platform.powerTipMaterial then assert(platform.powerTipMaterial:setPage(false),'power tip retirement failed')end
-            if platform.rewardMaterial then assert(platform.rewardMaterial:release(),'reward material retirement failed')end
+            releasePageMaterials(platform)
             local eggReleased,eggReason=true,nil
             if self.easterEgg then eggReleased,eggReason=pcall(self.easterEgg.release,self.easterEgg)end
             if wasDisabled then

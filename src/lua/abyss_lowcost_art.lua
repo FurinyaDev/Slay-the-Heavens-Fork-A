@@ -99,6 +99,16 @@ local function finish(pool,icon,token,ok)
  if ok and current(pool,icon,token)then token.ready=true;return true end
  return false
 end
+local function reusePaint(pool,icon,asset,size,platform)
+ local old=painted[pool]
+ if not old then return end
+ if old.manager and (not old.controls or old.controls[1].alive==false)then return end
+ if matches(old,asset,size,platform)then
+  if old.failed then return old,false end
+  if old.ready then return old,reveal(pool,icon,old)end
+ end
+ return old
+end
 function M.paint(icon,kind,id,size,platform,region)
  local pool=poolFor(icon);if not pool then return false end
  local registry=Theme.lowCostArt and Theme.lowCostArt[kind]
@@ -109,10 +119,8 @@ function M.paint(icon,kind,id,size,platform,region)
  end
  local manager=region and platform.relicShapes
  if manager and not manager:allowed(region)then M.hide(icon);return false end
- local old=painted[pool]
- if old and old.manager and (not old.controls or old.controls[1].alive==false)then old=nil end
- if old and old.failed and matches(old,asset,size,platform)then return false end
- if old and old.ready and matches(old,asset,size,platform)then return reveal(pool,icon,old)end
+ local old,state=reusePaint(pool,icon,asset,size,platform)
+ if state~=nil then return state end
  local token={asset=asset,size=size,source=platform.imageSource,color=platform.color,fillRight=platform.imageFillRight,
   manager=manager,region=region,parent=icon.parent,pose=old and old.pose,dim=old and old.dim}
  painted[pool]=token
