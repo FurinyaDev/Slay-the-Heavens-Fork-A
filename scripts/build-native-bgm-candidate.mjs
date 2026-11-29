@@ -107,9 +107,20 @@ try {
   const finalMap = join(workspace, 'candidate.gil');
   if (resolve(mapPath) !== finalMap) copyFileSync(mapPath, finalMap, constants.COPYFILE_EXCL);
   mapPath = finalMap;
+  if(full.cardQuality){
+    const {getClientUi}=await import(pathToFileURL(join(toolRoot,'src/scene-save.mjs')));
+    const unique=new Set();
+    for(const [name,id] of Object.entries(full.cardQuality.templateIndices)){
+      const row=getClientUi({mapPath,template:name});
+      if(!Number.isSafeInteger(id)||id<=0||unique.has(id)||row.template?.name!==name||row.templateIndex!==id)
+        throw Error('Audio candidate card quality template differs: '+name);
+      unique.add(id);
+    }
+  }
   writeFileSync(join(workspace, 'candidate.json'), JSON.stringify({ mapPath, sha256: hash(mapPath),
     candidate: fileRecord(mapPath), ...(full ? { buildId: full.buildId, artFeatures:full.artFeatures, moduleDigests: full.moduleDigests,
       ...(full.nativeScriptStorage ? {nativeScriptStorage:full.nativeScriptStorage} : {}),
+      ...(full.cardQuality ? {cardQuality:full.cardQuality} : {}),
       ...(full.officialAssetsProfile ? {officialAssetsProfile:full.officialAssetsProfile} : {}),
       ...(full.refinedReleaseMonsterArt === true ? {refinedReleaseMonsterArt:true,nativeMonsterArt:full.nativeMonsterArt} : {}),
       ...(full.uiProfile ? {uiProfile:full.uiProfile} : {}),

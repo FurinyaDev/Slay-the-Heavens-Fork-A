@@ -1,3 +1,4 @@
+import {qualityNames} from '../scripts/card-quality-templates.mjs';
 import {portraitInventory,portraitRuntimeInputs as portraitSourceInputs} from '../scripts/official-portraits.mjs';
 import {artFeatureReceipt,artBuildOptionsFromReceipt} from '../scripts/art-features.mjs';
 import {officialAssetsProfile,refinedReleaseOfficialAssetsProfile,refinedReleaseOfficialAssetFlags} from '../scripts/official-assets-profile.mjs';
@@ -41,8 +42,11 @@ function fixture(t, mutate = () => {}, {refined=false}={}) {
       capacity:monster.poolCapacity,allocation:monster.surfaceAllocation,inputs:[{...fileRecord(registryPath,root),path:refinedReleaseMonsterRegistry}]}:null;
     const actors=monster?monsterActorTiers(monster):null;
     const tiers=actors?Object.fromEntries(actors.templates.slice(1).map((t,i)=>[t.name,{...monsterActorInventory(t),templateIndex:1470123462+i}])):null;
+    const browserNames=['AbyssQualityBrowserEmptyFrame',...['A','B','C'].flatMap(tier=>
+      ['Back','Banner','Frame0',...(tier==='A'?['Frame1']:[])].map(part=>'AbyssQuality'+tier+'DeckBrowser'+part))];
+    const cardQuality={templateIndices:Object.fromEntries([...qualityNames,...browserNames].map((name,i)=>[name,1073750000+i]))};
     const templateIndexByDefinition=actors?Object.fromEntries(Object.entries(actors.templateByDefinition).map(([id,name])=>[id,tiers[name].templateIndex])):null;
-    full = { mapPath, receiptPath, artFeatures:artFeatureReceipt(options.artFeatures), buildId: '7cf6f22e-2f12-44bb-9f01-aad514071a5f', candidate: fileRecord(mapPath), ...gitSourceIdentity(root),
+    full = { ...(actors?{cardQuality}:{}),mapPath, receiptPath, artFeatures:artFeatureReceipt(options.artFeatures), buildId: '7cf6f22e-2f12-44bb-9f01-aad514071a5f', candidate: fileRecord(mapPath), ...gitSourceIdentity(root),
       payloadDigest: payloadDigest(sourceInputs(root,{artFeatures:options.artFeatures,nativeCardArt:options.nativeCardArt,readyCardArt:options.readyCardArt,refinedReleaseMonsterArt:options.refinedReleaseMonsterArt})),
       ...(options.officialAssets?{officialAssetsProfile:monster?refinedReleaseOfficialAssetsProfile:officialAssetsProfile,uiProfile:uiProfileReceipt(options.nativePageLifecycle)}:{}),
       ...(monster?{refinedReleaseMonsterArt:true,nativeMonsterArt:monsterReceipt}:{}),
@@ -63,7 +67,7 @@ function fixture(t, mutate = () => {}, {refined=false}={}) {
     assert.equal(existsSync(join(observed.output, 'candidate.json')), false);
     mkdirSync(directory, { recursive: true }); const mapPath = join(directory, 'audio.gil');
     writeFileSync(mapPath, 'complete game plus music');
-    const audio = { mapPath, artFeatures:full.artFeatures, sha256: fileRecord(mapPath).sha256, baseMap,
+    const audio = { ...(full.cardQuality?{cardQuality:structuredClone(full.cardQuality)}:{}),mapPath, artFeatures:full.artFeatures, sha256: fileRecord(mapPath).sha256, baseMap,
       candidate: fileRecord(mapPath), buildId: full.buildId,
       ...(full.officialAssetsProfile?{officialAssetsProfile:full.officialAssetsProfile,uiProfile:full.uiProfile}:{}),
       ...(full.refinedReleaseMonsterArt?{refinedReleaseMonsterArt:true,nativeMonsterArt:full.nativeMonsterArt}:{}),
@@ -178,6 +182,8 @@ test('default release CLI keeps the approved layout in the final audio receipt',
   assert.equal(result.officialAssetsProfile,refinedReleaseOfficialAssetsProfile);
   assert.equal(result.refinedReleaseMonsterArt,true);
   assert.deepEqual(result.nativeMonsterArt,f.full.nativeMonsterArt);
+  assert.deepEqual(result.cardQuality,f.full.cardQuality);
+  assert.equal(Object.keys(result.cardQuality.templateIndices).length,23);
   assert.equal(result.nativeMonsterArt.assetCount,42);
   assert.equal(result.nativeMonsterArt.bindingCount,42);
   assert.equal(result.nativeMonsterArt.capacity,115);
@@ -241,4 +247,12 @@ test('ordinary audio retains actor bindings even when monster artwork is disable
   assert.deepEqual(result.monsterActors,f.full.monsterActors,'full candidate, not an audio-stage claim, owns template indices');
   assert.deepEqual(result.sourceReceipt,fileRecord(f.full.receiptPath));
   assert.notEqual(result.candidate.sha256,f.full.candidate.sha256,'receipt remains bound to final audio bytes');
+});
+
+test('audio packaging rejects a missing or reassigned card quality template',async t=>{
+  const {options}=nativeAudioBuildArgs(['base.gil']);
+  for(const change of [audio=>delete audio.cardQuality, audio=>audio.cardQuality.templateIndices.AbyssCardQualityBChrome++ ]){
+    const f=fixture(t,({audio})=>change(audio),{refined:true});
+    await assert.rejects(f.run(options),/Audio card quality template bindings differ/);
+  }
 });
