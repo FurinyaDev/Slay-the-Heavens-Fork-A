@@ -9,8 +9,8 @@ local function owns(run,sourceId)
  for _,id in ipairs(run.relics)do local d=definition(run,id);if id==sourceId or d and d.sourceId==sourceId then return true end end
  return false
 end
-local function row(choice,title,description,relic)
- return {choice=choice,title=title,description=description,enabled=true,relicId=relic,previewRelicId=relic and 'nloths_gift'}
+local function row(choice,title,description,relic,preview)
+ return {choice=choice,title=title,description=description,enabled=true,relicId=relic,previewRelicId=preview}
 end
 function M.prepare(run,event,rng)
  local relics={};for i,id in ipairs(run.relics)do relics[i]=id end
@@ -24,10 +24,13 @@ function M.options(run,event)
  if event.stage~='intro'then return {}end
  local rows={}
  local repeated=owns(run,"Nloth's Gift")
+ local circlet=repeated and definition(run,'Circlet')
+ local preview=repeated and 'circlet' or 'nloths_gift'
+ local description=repeated and ('已经持有礼物：获得'..(circlet and circlet.name or '头环')..'，不失去所示遗物。')
+  or '交出所示遗物，获得恩洛斯的礼物。'
  for i,id in ipairs(event.relicChoices)do
   local d=definition(run,id)
-  local description=repeated and '已经持有礼物：获得圆环，不失去所示遗物。'or'交出所示遗物，获得恩洛斯的礼物。'
-  rows[i]=row('trade_'..i,'选择'..(d and d.name or id),description,id)
+  rows[i]=row('trade_'..i,'选择'..(d and d.name or id),description,id,preview)
  end
  rows[3]=row('leave','离开','拒绝交易。');return rows
 end
