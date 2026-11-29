@@ -28,21 +28,29 @@ local function ownership(ctx,view,panel,box,grid)
  local epoch,mode,picker=ctx.matchEpoch,self.mode,self.picker
  local hit=box and box:GetChild('hit')
  local retired=false
- return function()
-  if retired then return false end
-  local attached=root:GetChild('pickerView')==panel
-  if grid then attached=panel:GetChild('forgeGrid')==grid and attached end
-  local owner=grid or panel
+ local function alive() return ctx.nativeAlive(hit or panel) end
+ local function sameChild(owner,name,child)
+  return ctx.nativeAlive(owner) and owner:GetChild(name)==child
+ end
+ local function expectedTree()
+  if not alive() or not sameChild(root,'pickerView',panel) then return false end
+  if grid and not sameChild(panel,'forgeGrid',grid) then return false end
   if box then
-   local actualBox,actualHit=owner:GetChild(box.name),box:GetChild('hit')
-   attached=actualBox==box and actualHit==hit and attached
+   if not alive() or not ctx.nativeAlive(box) then return false end
+   if not sameChild(grid or panel,box.name,box) or not sameChild(box,'hit',hit) then return false end
   end
-  -- Native reads may reenter. Check the immutable host last, then all captured
-  -- parent links and mutable owners after that final native call.
-  local hostAttached=not parent or parent:GetChild('nodePanel')==root
+  return not parent or sameChild(parent,'nodePanel',root)
+ end
+ local function nativeAttached()
+  if not expectedTree() or not alive() then return false end
+  -- Native lookups can reenter, so recheck parent links and owner after the final read.
   local linked=root.parent==parent and panel.parent==root
-   and (not grid or grid.parent==panel)and(not box or box.parent==owner and hit.parent==box)
-  local valid=attached and hostAttached and linked and self.root==root and shown(box or panel)
+   and (not grid or grid.parent==panel)and(not box or box.parent==(grid or panel) and hit.parent==box)
+  return linked and self.root==root and shown(box or panel)
+ end
+ return function()
+  if retired or not self.visible or self.run~=run then return false end
+  local valid=nativeAttached()
    and self.visible and not self.busy and self.run==run and self.map==map
    and self.view==view and ctx.matchEpoch==epoch and self.mode==mode and self.picker==picker
    and run.nodeFlow==flow and flow.event==event and event.revision==revision and not flow.complete
@@ -71,6 +79,11 @@ function M.install(ctx)
    end
   end
   CardDisplay.clearNativeArt(box);ctx.artFaces[box]=nil
+ end
+ function ctx.retireMatch()
+  ctx.matchEpoch=ctx.matchEpoch+1
+  ctx.matchClock,ctx.matchRetry=nil,nil
+  masks,headers,active={},{},false
  end
  function ctx.resetMatch()
   ctx.matchEpoch=ctx.matchEpoch+1

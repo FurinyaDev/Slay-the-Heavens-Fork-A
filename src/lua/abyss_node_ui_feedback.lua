@@ -86,18 +86,28 @@ function M.install(ctx)
 
     function ctx.paintButton(box)
         local look = ctx.buttonLooks[box]
-        if not look then return end -- a never-shown view can still receive a late native exit
+        if not look or not ctx.nativeAlive(box) then return end -- a never-shown view can still receive a late native exit
         local enabled = look.enabled and not look.selected
         local pressed = enabled and ctx.buttonPress and ctx.buttonPress.box == box
         local hover = enabled and ctx.buttonHover == box and not pressed
-        local function showButtonState()
-            box:GetChild("normal"):SetVisible(look.enabled and not look.selected and not pressed and not hover)
-            box:GetChild("hover"):SetVisible(hover == true)
-            box:GetChild("pressed"):SetVisible(pressed == true)
-            box:GetChild("disabled"):SetVisible(not look.enabled)
-            box:GetChild("selected"):SetVisible(look.selected == true)
+        local function owned()
+            return ctx.buttonLooks[box]==look and ctx.nativeAlive(box)
         end
-        showButtonState()
+        local function show(name,visible)
+            if not owned() then return false end
+            local control=box:GetChild(name)
+            if not owned() or not ctx.nativeAlive(control) then return false end
+            control:SetVisible(visible)
+            return true
+        end
+        local function showButtonState()
+            return show("normal",look.enabled and not look.selected and not pressed and not hover)
+                and show("hover",hover==true)
+                and show("pressed",pressed==true)
+                and show("disabled",not look.enabled)
+                and show("selected",look.selected==true)
+        end
+        if not showButtonState() or not owned() then return end
         local function paintButtonFrame()
             ctx.tint(box:GetChild("hover"), look.primary and C.goldBright or C.buttonHover)
             ctx.tint(box:GetChild("pressed"), C.buttonPressedFill)
@@ -117,15 +127,31 @@ function M.install(ctx)
             paintButtonLabel()
 
         end
-        paintButtonFrame()
-        referenceChrome(ctx, box, look, hover)
-        neowChoiceChrome(ctx, box, look, hover, pressed)
-        paintRoundedButton(ctx,box,look,hover,pressed)
+        local function paintChrome()
+            paintButtonFrame()
+            if not owned() then return end
+            referenceChrome(ctx, box, look, hover)
+            if not owned() then return end
+            neowChoiceChrome(ctx, box, look, hover, pressed)
+            if not owned() then return end
+            paintRoundedButton(ctx,box,look,hover,pressed)
+        end
+        paintChrome()
+        if not owned() then return end
         local scale = pressed and layout.buttonStates.pressedScale or layout.buttonStates.normalScale
         box:SetLocalScale(scale, scale, 1)
     end
 
-    ctx.buttonInputs, ctx.actionInputs = {}, {}
+    ctx.buttonInputs, ctx.actionInputs, ctx.inputBoxes = {}, {}, {}
+
+    function ctx.retireInput(hit)
+        local box=ctx.inputBoxes[hit]
+        local input=box and ctx.buttonInputs[box]
+        if input then input.active,input.released={},nil end
+        if ctx.buttonHover==box then ctx.buttonHover=nil end
+        if ctx.buttonPress and ctx.buttonPress.box==box then ctx.buttonPress=nil end
+        if ctx.self.inspectPress and ctx.self.inspectPress.box==box then ctx.self.inspectPress=nil end
+    end
 
     function ctx.retireAction(entry)
         if not entry or not entry.observe then return end
@@ -136,10 +162,23 @@ function M.install(ctx)
         end
     end
 
+    function ctx.retireActions()
+        for _,entry in pairs(ctx.self.actions) do
+            if entry.retire then entry.retire() end
+        end
+    end
+
     function ctx.observeAction(entry)
         if not entry.observe or entry.observe() then return true end
         ctx.retireAction(entry)
         return false
+    end
+
+    function ctx.observeGesture(input,gesture)
+        local entry=gesture and gesture.action
+        if entry and (entry~=ctx.self.actions[input.key] or not ctx.observeAction(entry)) then
+            gesture.action=nil
+        end
     end
 
     ctx.inspectCards={}
@@ -151,12 +190,16 @@ function M.install(ctx)
 
     ctx.swipe, ctx.swallow = nil, nil
 
-    function ctx.resetButtons(onlyActive)
-        local hover, press = ctx.buttonHover, ctx.buttonPress
-        ctx.rewardDetail:reset()
-        ctx.buttonHover, ctx.buttonPress, ctx.swipe = nil, nil, nil
+    function ctx.clearGestures()
+        ctx.buttonHover, ctx.buttonPress, ctx.swipe, ctx.swallow = nil, nil, nil, nil
         ctx.self.inspectPress=nil
         for _, input in pairs(ctx.buttonInputs) do input.active, input.released = {}, nil end
+    end
+
+    function ctx.resetButtons(onlyActive)
+        local hover, press = ctx.buttonHover, ctx.buttonPress
+        ctx.clearGestures()
+        ctx.rewardDetail:reset()
         if onlyActive then
             if hover then ctx.paintButton(hover) end
             if press and press.box~=hover then ctx.paintButton(press.box) end
