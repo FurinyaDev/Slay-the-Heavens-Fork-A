@@ -65,6 +65,7 @@ function M.install(ctx)
     end
 
     function ctx.clearPreviewCard(box)
+        if ctx.materials then box=ctx.materials:touch(box) end
         ctx.skinFaces[box],ctx.artFaces[box],ctx.inspectCards[ctx.controlKey(box)]=nil,nil,nil
         CardDisplay.clearNativeArt(box)
         if ctx.materials then ctx.materials:drop(box) end
@@ -88,7 +89,7 @@ function M.install(ctx)
     local shopInspection = setmetatable({}, {__mode='k'})
     local shopArt = setmetatable({}, {__mode='k'})
     function ctx.reuseShopFace(box)
-        if ctx.materials then ctx.materials:touch(box) end
+        if ctx.materials then box=ctx.materials:touch(box) end
         ctx.inspectCards[ctx.controlKey(box)] = shopInspection[ctx.controlKey(box)]
         ctx.artFaces[box] = true
         -- Quote reuse skips copy/frame/price work, but an explicit render must
@@ -110,7 +111,7 @@ function M.install(ctx)
 
     function ctx.fillCard(box, id, upgraded, look)
         look = look or {}
-        if ctx.materials then ctx.materials:ensure(box,look.forgeCell) end
+        if ctx.materials then box=ctx.materials:ensure(box,look.forgeCell) end
         local definition, display = ctx.card(id) or {}, ctx.self.presentation[id] or {}
         local printedCost, title = definition.cost, displayName(id, display, definition)
         ctx.skinFaces[box]=true

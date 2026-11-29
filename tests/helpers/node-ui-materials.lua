@@ -163,3 +163,38 @@ forge:setVisible(false);assert(size()==0)
 forge:setVisible(true);assert(size()==#forgeRun.deck*2)
 forge:retireRun();assert(size()==0)
 print('NODE_MATERIALS_PASS')
+
+-- Inject faults reachable through the actual read-only material port. A native
+-- may attach then throw or detach a still-live object before returning false.
+local box=H.control({name='face',children={{name='stsReferenceBack'},{name='stsReferenceChrome'}}})
+box.id=99999
+local fault=setmetatable({},{__index=port})
+local owner=require('abyss_node_ui_materials').new(fault,function()end)
+local fails=true
+function fault.createReadOnlyPart(parent,part)
+    local b=port.createReadOnlyPart(parent,part)
+    if fails and part.role=='stsReferenceChrome' then error('after attach') end
+    return b
+end
+assert(not pcall(owner.ensure,owner,box) and size()==0)
+fails=false
+assert(owner:ensure(box)==box and size()==2)
+local other=setmetatable({id=box.id},{__index=box})
+assert(owner:ensure(other)==box and size()==2)
+function fault.destroy(b)
+    b.parent.children[b.name]=nil
+    return false
+end
+assert(not pcall(owner.clear,owner) and size()==2)
+function fault.destroy(b)
+    b.alive,live[b]=false,nil
+end
+owner:clear();assert(size()==0)
+function fault.createReadOnlyPart(parent,part)
+    local b=port.createReadOnlyPart(parent,part)
+    owner:clear()
+    return b
+end
+fault.destroy=port.destroy
+assert(not pcall(owner.ensure,owner,box) and size()==0)
+print('NODE_MATERIAL_RETIREMENT_FAULTS_PASS')
