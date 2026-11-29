@@ -149,7 +149,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const {positionals: paths, values} = parseArgs({allowPositionals: true, options: {'source-root': {type: 'string'}}});
   const candidateFile = paths.at(-1);
   if (!candidateFile || paths.length > 2) {
-    throw new Error('Usage: npm run verify:ui -- [--source-root <frozen-checkout>] [review.json] <candidate.gil>');
+    throw new Error('Usage: node scripts/verify-ui-acceptance.mjs [--source-root <frozen-checkout>] [review.json] <candidate.gil>');
   }
   const manifestFile = paths.length === 2 ? paths[0] : 'docs/design/ui-acceptance.json';
   const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
