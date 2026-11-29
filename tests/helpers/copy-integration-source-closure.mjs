@@ -979,12 +979,12 @@ const tinyHouseReplayHelper=Object.freeze({
 });
 const candleReplayReaders=Object.freeze({
  'tests/helpers/master-backflow-source.mjs':{
-  current:{sha256:'eaff8108003a743c59e31b4cbc5249479fd404a485a8a928cceebf4091120b94',gitBlob:'6a25c777e8a0122255a673d2a3a3576bcabf2b6a'},
+  current:{sha256:'300fb3041f0fdcba312af79edc0e43964ee8367a4296399cdba23577687e3ad7',gitBlob:'6fb1cb4821f8d64fc4fbaf87852ea19cf539f5de'},
   previous:{sha256:'6014caac1014eae826148c7da3c2d7d3d3bb585ea7c168e247d974c5503d7b67',gitBlob:'a8d83792b7dbe0ae780c97469b2882d0114c732a'},
   hunks:[{
    at:41,
    before:"  ['src/lua/abyss_game_ui_view.lua', ['817eb3428c3fc0bb081a11015212520f445f018368c2028a8c5e4216747eb178', '94addcbe13c7dd643469e0c1bf33062ed27a8a7a']],",
-   after:"  ['src/lua/abyss_game_ui_view.lua', ['817eb3428c3fc0bb081a11015212520f445f018368c2028a8c5e4216747eb178', '94addcbe13c7dd643469e0c1bf33062ed27a8a7a']],\n  ['src/lua/abyss_lowcost_art.lua', ['618ea92493730663e07c5b6033afd2e88e519b2d8533d684d15ad0bf2ee28b9b', 'e75d75733c1c3ea7b3e1544baf51c2769b550a67']],",
+   after:"  ['src/lua/abyss_game_ui_view.lua', ['817eb3428c3fc0bb081a11015212520f445f018368c2028a8c5e4216747eb178', '94addcbe13c7dd643469e0c1bf33062ed27a8a7a']],\n  ['src/lua/abyss_lowcost_art.lua', ['db6f8a788780df28d37e4256579660796f72881ccd6c7a6994f2aeaf1ec7fa4f', '5857b7b5842e9013ba42c0c0f5f4776bb1fae197']],",
   }],
  },
  'tests/helpers/input-retirement-source.mjs':{
