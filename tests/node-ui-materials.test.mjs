@@ -8,6 +8,7 @@ import {createRequire} from 'node:module';
 import {buildUI} from '../scripts/build-ui.mjs';
 import {buildLuaData,toLua} from '../scripts/build-lua-data.mjs';
 import {prepareNodeCardMaterials} from '../scripts/node-ui-layout.mjs';
+import {luaTimeoutMs} from '../scripts/ci-timeout-policy.mjs';
 import {bindCardQuality} from '../scripts/card-quality-templates.mjs';
 
 test('official node faces retire on cover, return and Match resolution',t=>{
@@ -31,14 +32,20 @@ test('official node faces retire on cover, return and Match resolution',t=>{
   }
   visit(panel,'nodePanel');
   assert.equal(new Set(hosts).size,52);
+  const forge=templates.find(c=>c.name==='AbyssForgeCard');
+  assert.deepEqual(child(forge,'stsReferenceBack').children,[]);
+  assert.deepEqual(child(forge,'stsReferenceChrome').children,[]);
+  const roomTemplates=templates.filter(t=>t===forge||/^AbyssCardQuality(history|[ABC])(Back|Chrome)$/.test(t.name));
+  writeFileSync(join(out,'abyss_ui_templates.lua'),'return '+toLua(Object.fromEntries(roomTemplates.map(t=>[t.name,t]))));
   const ids=Object.fromEntries(templates.map((entry,i)=>[entry.name,i+1]));
   const tiers=bindCardQuality(ids,Object.values(ids),templates);
   const active=Object.fromEntries(Object.entries(tiers).map(([tier,rows])=>[tier,rows.slice(0,2)]));
+  writeFileSync(join(out,'abyss_deck_browser_binding.lua'),'return {parts={}}');
   writeFileSync(join(out,'room_parts.lua'),'return '+toLua(active));
   writeFileSync(join(out,'abyss_ui_layout.lua'),'return '+toLua([panel]));
   const cli=createRequire(import.meta.url).resolve('fengari-node-cli/src/lua-cli.js');
   const run=spawnSync(process.execPath,[cli,'-e',"dofile('tests/helpers/node-ui-materials.lua')"],{
-    encoding:'utf8',timeout:60000,env:{...process.env,LUA_PATH:out.replaceAll('\\','/')+'/?.lua;src/lua/?.lua;;'}});
+    encoding:'utf8',timeout:luaTimeoutMs.veryHeavy,env:{...process.env,LUA_PATH:out.replaceAll('\\','/')+'/?.lua;src/lua/?.lua;;'}});
   assert.ifError(run.error);
   assert.equal(run.status,0,run.stdout+run.stderr);
   assert.match(run.stdout,/NODE_MATERIALS_PASS/);

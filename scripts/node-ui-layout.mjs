@@ -247,8 +247,8 @@ export function nodeLayout(theme = nativeTheme) {
     controls: [{ name: 'nodePanel', kind: 'container', size: [...theme.canvas.base], children: controls }] };
 }
 
-// Fixed room faces keep the authored sibling order and all input controls. The
-// native forge list uses its own full item template and is deliberately separate.
+// Room faces keep the authored sibling order and all input controls, including
+// items allocated and recycled by the native forge grid.
 export function prepareNodeCardMaterials(layout, templates) {
   const children = node => node.controls ?? node.children ?? [];
   const child = (node, name) => children(node).find(control => control.name === name);
@@ -270,6 +270,9 @@ export function prepareNodeCardMaterials(layout, templates) {
     } else children(node).forEach(visit);
   }
   visit(panel);
+  const forge = templates.find(template => template.name === 'AbyssForgeCard');
+  if (!forge) throw Error('Missing native forge cell template');
+  visit(forge);
   if (!mounts.length) throw Error('Missing fixed room card material mounts');
   for (const mount of mounts) mount.children = [];
 }

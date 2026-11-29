@@ -7,10 +7,18 @@ local M={}
 
 function M.new(port,onRelease)
     local owner,slots={},{}
+    local handles=setmetatable({},{__mode='k'})
     local generation,scope=0,nil
     local function key(box)return box.id or box end
 
     local function release(slot)
+        if slot.box.alive==false then
+            -- The engine already destroyed the entire grid item and its children.
+            Roots.unbind(slot.box,slot)
+            handles[slot.box],slots[slot.id]=nil,nil
+            onRelease(slot.box)
+            return
+        end
         Skin.resetReference(slot.box)
         Display.resetReference(slot.box)
         for _,mount in ipairs(slot.mounts)do
@@ -22,31 +30,31 @@ function M.new(port,onRelease)
             assert(#mount:GetChildren()==0,'room card material still attached')
         end
         Roots.unbind(slot.box,slot)
-        slots[key(slot.box)]=nil
+        handles[slot.box],slots[slot.id]=nil,nil
         onRelease(slot.box)
     end
     function owner:drop(box)
-        local slot=slots[key(box)]
+        local slot=handles[box] or box.alive~=false and slots[key(box)]
         if slot then release(slot) end
     end
     function owner:touch(box)
         local slot=slots[key(box)]
         if slot then slot.generation=generation end
     end
-    function owner:ensure(box)
+    function owner:ensure(box,grid)
         local id=key(box)
         local tier,parts=port.readOnlyParts()
         assert(tier and parts and #parts==2,'unbound room card materials')
         local slot=slots[id]
-        if slot and slot.ready and slot.tier==tier then slot.generation=generation;return end
+        if slot and slot.box.alive~=false and slot.ready and slot.tier==tier then slot.generation=generation;return end
         if slot then release(slot) end
-        slot={box=box,tier=tier,generation=generation,mounts={},roots={}}
+        slot={id=id,box=box,tier=tier,grid=grid,generation=generation,mounts={},roots={}}
         for i,part in ipairs(parts)do
             local mount=assert(box:GetChild(part.role),'missing room card material mount')
             assert(#mount:GetChildren()==0,'occupied room card material mount')
             slot.mounts[i]=mount
         end
-        slots[id]=slot
+        handles[box],slots[id]=slot,slot
         local ok,reason=pcall(function()
             for i,part in ipairs(parts)do
                 local mount=slot.mounts[i]
@@ -62,14 +70,14 @@ function M.new(port,onRelease)
     end
     function owner:switch(nextScope)
         if scope~=nextScope then
-            self:clear()
+            for _,slot in pairs(slots)do if not slot.grid then release(slot) end end
             scope=nextScope
         end
     end
     function owner:beginRender()generation=generation+1 end
     function owner:finishRender()
         for _,slot in pairs(slots)do
-            if slot.generation~=generation then release(slot) end
+            if not slot.grid and slot.generation~=generation then release(slot) end
         end
     end
     function owner:clear()

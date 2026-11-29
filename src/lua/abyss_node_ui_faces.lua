@@ -110,8 +110,7 @@ function M.install(ctx)
 
     function ctx.fillCard(box, id, upgraded, look)
         look = look or {}
-        -- Recycled native forge-list cells already carry their own complete frame.
-        if ctx.materials and not look.templateMaterials then ctx.materials:ensure(box) end
+        if ctx.materials then ctx.materials:ensure(box,look.forgeCell) end
         local definition, display = ctx.card(id) or {}, ctx.self.presentation[id] or {}
         local printedCost, title = definition.cost, displayName(id, display, definition)
         ctx.skinFaces[box]=true

@@ -1,5 +1,11 @@
 local H=dofile('tests/helpers/act2_event_ui.lua')
 local templates=require('abyss_ui_templates')
+local fixture=dofile('tests/lua/support/game_ui_fixture.lua')
+local control=H.control
+function H.control(spec,parent)
+    if spec.kind=='grid' then return fixture.control(spec,parent) end
+    return control(spec,parent)
+end
 local parts=require('room_parts')
 local tier,live,serial='history',{},0
 local function count(box)
@@ -84,7 +90,7 @@ local shopRun,shopMap=room('shop')
 local shop,shopGet,_,shopClick=H.setup(shopRun,shopMap,{nodeCardMaterials=port,imageFillRight='right',deferHiddenShopProducts=true})
 for _=1,10 do shop:update(1/60) end
 assert(shop:press('merchant/talk'))
-for _=1,120 do shop:update(1/60) end
+shop:update(2);shop:update(.1)
 assert(size()==#shop.view.node.cards*2)
 local shelfHit=shopGet('shopView/card1/hit')
 local firstShelf=shopGet('shopView/card1/stsReferenceChrome'):GetChildren()[1]
@@ -106,4 +112,21 @@ shop.run,shop.map=treasureRun,treasureMap
 shop:render()
 assert(size()==0 and shopGet('treasureView').visible)
 shop:retireRun()
+local forgeRun,forgeMap=room('camp')
+-- Three native items exercise viewport reuse while keeping this test independent
+-- of the starting deck's size and of the forge's twelve separate Match anchors.
+while #forgeRun.deck>3 do table.remove(forgeRun.deck) end
+local forge,forgeGet=H.setup(forgeRun,forgeMap,{enhancedRooms=true,nodeCardMaterials=port,imageFillRight='right'})
+for _=1,6 do forge:update(.1) end
+local grid=forgeGet('pickerView/forgeFit')
+assert(grid.items[0] and size()==#forgeRun.deck*2)
+local warm=grid.items[0]:GetChild('stsReferenceChrome'):GetChildren()[1]
+assert(forge:press('campView/forge'))
+assert(grid.items[0]:GetChild('stsReferenceChrome'):GetChildren()[1]==warm)
+assert(forge:press('pickerView/forgeScroll/card1'))
+assert(warm.alive==false and size()==4 and forge.selected==forgeRun.deck[1].uid)
+assert(forge:press('back'));assert(size()==#forgeRun.deck*2 and not forge.selected)
+forge:setVisible(false);assert(size()==0)
+forge:setVisible(true);assert(size()==#forgeRun.deck*2)
+forge:retireRun();assert(size()==0)
 print('NODE_MATERIALS_PASS')
