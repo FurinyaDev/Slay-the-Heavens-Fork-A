@@ -1,5 +1,5 @@
 local view, Viewport, background, cardArt, portraits, v25Textures, nativeStage, componentBridge
-local qualityFactory,qualityCleanupElapsed,titleMaterial,rewardMaterial
+local qualityFactory,qualityCleanupElapsed,titleMaterial,rewardMaterial,powerTipMaterial
 local artFailures={}
 local canvasWidth, canvasHeight
 local function qualityDevice()
@@ -18,6 +18,10 @@ local function retireQuality()
     end
     if rewardMaterial then
         local ok,released=pcall(rewardMaterial.release,rewardMaterial)
+        titleReleased=titleReleased and ok and released
+    end
+    if powerTipMaterial then
+        local ok,released=pcall(powerTipMaterial.setPage,powerTipMaterial,false)
         titleReleased=titleReleased and ok and released
     end
     if not qualityFactory then return titleReleased end
@@ -137,7 +141,7 @@ local function portraitReady(intent)
     if not portraits or intent.page=='characterPanel' then return true end
     return portraits:readyForPage(intent.mode,intent.characterOpen,intent.character,intent.page)
 end
-local function presentationReady(intent)
+local function pageMaterialReady(page)
     if titleMaterial then
         local ready,why,cursor=titleMaterial:ready()
         if not ready then return false,why,'title:'..tostring(cursor) end
@@ -146,8 +150,13 @@ local function presentationReady(intent)
         local ready,why,cursor=rewardMaterial:ready()
         if not ready then return false,why,'reward:'..tostring(cursor)end
     end
-    local prepared,why,progress=preparedArtOwners(intent.page)
+    local prepared,why,progress=preparedArtOwners(page)
     if not prepared then return false,why,'component:'..tostring(progress) end
+    return true
+end
+local function presentationReady(intent)
+    local prepared,why,progress=pageMaterialReady(intent.page)
+    if not prepared then return false,why,progress end
     local portraitsReady,portraitReason,portraitCursor=portraitReady(intent)
     if not portraitsReady then return false,portraitReason,'portrait:'..tostring(portraitCursor) end
     local pendingDeck,painted=deckPending(intent)
@@ -192,6 +201,16 @@ end
 local function traceEntry(phase,requestId,detail)
     print(string.format('ABYSS_ROOM_ENTRY phase=%s request=%s lua_clock_ms=%.3f detail=%s',
         phase,tostring(requestId),os.clock()*1000,tostring(detail or '')))
+end
+local function mountPageMaterials(stage,actorInstantiate,actorDestroy)
+    local visualBinding=require('abyss_page_material_binding')
+    local createVisual=componentBridge and componentBridge.instantiateBusiness or function(index,parent)return actorInstantiate(index,parent)end
+    titleMaterial=require('abyss_title_material').new(stage,visualBinding,createVisual,actorDestroy)
+    powerTipMaterial=require('abyss_power_tip_material').new(stage,visualBinding.powerTip,createVisual,actorDestroy)
+    rewardMaterial=require('abyss_reward_material').new(stage,visualBinding.rewardBag,createVisual,actorDestroy)
+    local cards=qualityFactory and {readOnlyParts=qualityFactory.readOnlyParts,createReadOnlyPart=qualityFactory.createReadOnlyPart,destroy=actorDestroy}
+    local scenery=visualBinding.roomScenery and {templates=visualBinding.roomScenery,instantiate=createVisual,destroy=actorDestroy}
+    return cards,scenery
 end
 function OnStart()
     if attempted then return end
@@ -304,14 +323,11 @@ function OnStart()
             actorDestroy=function(control)return game.DestroyClientUIControl(componentBridge.unwrap(control))end
         end
         qualityFactory=cardQualityFactory(stage,actorDestroy)
-        local visualBinding=require('abyss_page_material_binding')
-        local createVisual=componentBridge and componentBridge.instantiateBusiness or function(index,parent)return actorInstantiate(index,parent)end
-        titleMaterial=require('abyss_title_material').new(stage,visualBinding,createVisual,actorDestroy)
-        rewardMaterial=require('abyss_reward_material').new(stage,visualBinding.rewardBag,createVisual,actorDestroy)
+        local nodeCards,nodeScenery=mountPageMaterials(stage,actorInstantiate,actorDestroy)
         view = GameUI.new(stage, Data, Presentation, Enum.CursorEventType.CursorClick,
             { background = background, portraits = portraits, cardArt = cardArt, music = music, prologue = true, campaign = true, campaignProfile = "competition-two-act",
-              nativePageLifecycle = nativePageLifecycle,titleMaterial=titleMaterial,rewardMaterial=rewardMaterial,
-              nodeCardMaterials=qualityFactory and {readOnlyParts=qualityFactory.readOnlyParts,createReadOnlyPart=qualityFactory.createReadOnlyPart,destroy=actorDestroy},
+              nativePageLifecycle = nativePageLifecycle,titleMaterial=titleMaterial,rewardMaterial=rewardMaterial,powerTipMaterial=powerTipMaterial,
+              nodeCardMaterials=nodeCards,nodeRoomScenery=nodeScenery,
               presentationReady=presentationReady,presentationPage=presentationPage,
               entryTrace=isTest and testPlay==true and traceEntry or nil,
               -- Native OnUpdate timing has not been verified across mobile
@@ -456,7 +472,7 @@ function OnDestroy()
     if qualityFactory then pcall(qualityFactory.abandon);qualityFactory=nil end
     if componentBridge then componentBridge:onEngineDestroy()end
     background, portraits, cardArt, view = nil, nil, nil, nil
-    v25Textures,nativeStage,titleMaterial,rewardMaterial=nil,nil,nil,nil
+    v25Textures,nativeStage,titleMaterial,rewardMaterial,powerTipMaterial=nil,nil,nil,nil,nil
     componentBridge=nil
     script:EnableUpdate(false)
 end

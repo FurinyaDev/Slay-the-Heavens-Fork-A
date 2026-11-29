@@ -66,3 +66,19 @@ assert(not first.alive and #battle.goldReward.pressed.rewardIcon:GetChildren()==
 assert(#battle.stolenGold.normal.rewardIcon:GetChildren()==1)
 bags:setPage(false);assert(bags:ready() and #battle.stolenGold.normal.rewardIcon:GetChildren()==0)
 print('REWARD_BAG_PASS')
+local stageTips=control()
+stageTips.battlePanel=control();stageTips.battlePanel.statusInfo=control()
+local layer=control();stageTips.battlePanel.statusInfo.powerTips=layer
+local function tipCreate(_,parent)
+    local tip=control();tip.parent=parent
+    for _,key in ipairs({'edge','face','copy'})do tip[key]=control();table.insert(tip.children,tip[key])end
+    table.insert(parent.children,tip)
+    return tip
+end
+local tips=require('abyss_power_tip_material').new(stageTips,{templateIndex=8,nodes=4},tipCreate,destroy)
+tips:setPage(true)
+local one=tips:box(1);local two=tips:box(2)
+assert(tips:trim(2) and tips:box(1)==one)
+assert(tips:trim(1) and not two.alive and one.alive)
+assert(tips:setPage(false) and not one.alive and #layer:GetChildren()==0)
+print('POWER_TIP_PASS')

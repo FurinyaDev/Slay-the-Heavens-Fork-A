@@ -57,17 +57,18 @@ local function updatePrepared(self,platform,dt)
     if self.choiceUI and self.choiceUI.visible then
         PageReveal.registerSource(platform,'choicePanel');self.choiceUI:update(dt)
     end
+    if not self.mapUI.visible then return true end
     PageReveal.registerSource(platform,'mapPanel');return self.mapUI:update(dt)
 end
 local function advancePreparation(self,platform,dt)
     local reveal=self.pageReveal
     if not (reveal and reveal:covered()) then return false end
     local page=reveal.intent and reveal.intent.page
-    if page=='deckPanel' then updateDeck(self,platform,dt);return true end
+    if page=='deckPanel' or page=='battlePanel' and self.deckUI.battleBrowserRetirement then updateDeck(self,platform,dt);return true end
     PageReveal.registerSource(platform,page)
     if page=='nodePanel' and self.mode=='node' and self.nodeUI.visible then self.nodeUI:prepare(dt)
     elseif page=='choicePanel' and self.choiceUI then self.choiceUI:update(dt)
-    elseif page=='mapPanel' then self.mapUI:update(dt) end
+    elseif page=='mapPanel' and self.mapUI.visible then self.mapUI:update(dt) end
     return true
 end
 local function updateModal(self,platform,dt)
@@ -140,6 +141,7 @@ function M.disable(self,platform,characterPanel,owner)
             self.disabled=true
             abandonReveal(self)
             if platform.titleMaterial then assert(platform.titleMaterial:release(),'title retirement failed')end
+            if platform.powerTipMaterial then assert(platform.powerTipMaterial:setPage(false),'power tip retirement failed')end
             if platform.rewardMaterial then assert(platform.rewardMaterial:release(),'reward material retirement failed')end
             local eggReleased,eggReason=true,nil
             if self.easterEgg then eggReleased,eggReason=pcall(self.easterEgg.release,self.easterEgg)end

@@ -1,3 +1,4 @@
+import {nodeRoomSceneryNames} from './node-ui-layout.mjs';
 import {toLua} from './build-lua-data.mjs';
 
 export const pageMaterialBindingModule='abyss_page_material_binding';
@@ -39,6 +40,7 @@ export function bindTitleMaterials(indices,occupied,templates){
     return {path,parts};
   });
 }
+export const powerTipTemplate='AbyssBattlePowerTip';
 export const rewardBagTemplate='AbyssRewardGoldBag';
 export const rewardStates=['normal','hover','pressed','disabled'];
 export function prepareRewardMaterials(layout,templates){
@@ -55,14 +57,27 @@ export function prepareRewardMaterials(layout,templates){
     }
   }
   templates.push(material);
+  const layer=child(child(battle,'statusInfo'),'powerTips');
+  const tips=layer.children.map((tip,i)=>{
+    if(tip.name!=='tip'+(i+1))throw Error('Unexpected battle power tip order');
+    return {...tip,name:powerTipTemplate};
+  });
+  if(tips.length!==48||tips.some(tip=>JSON.stringify(tip)!==JSON.stringify(tips[0])))throw Error('Nonuniform authored power tips');
+  templates.push(tips[0]);
+  layer.children=[];
+
 }
 export function pageMaterialNames(templates){
-  return [...titleMaterialNames(templates),...templates.filter(t=>t.name===rewardBagTemplate).map(t=>t.name)];
+  return [...titleMaterialNames(templates),...templates.filter(t=>[rewardBagTemplate,powerTipTemplate,...nodeRoomSceneryNames].includes(t.name)).map(t=>t.name)];
 }
 export function bindPageMaterials(indices,occupied,templates){
-  const template=templates.find(t=>t.name===rewardBagTemplate),templateIndex=indices[rewardBagTemplate];
-  if(!template||!Number.isSafeInteger(templateIndex)||templateIndex<=0||templateIndex>0xffffffff||
-    occupied.filter(id=>id===templateIndex).length!==1)throw Error('Invalid native reward bag binding');
-  return {groups:bindTitleMaterials(indices,occupied,templates),rewardBag:{name:rewardBagTemplate,templateIndex,nodes:count(template)}};
+  function part(name){
+    const template=templates.find(t=>t.name===name),templateIndex=indices[name];
+    if(!template||!Number.isSafeInteger(templateIndex)||templateIndex<=0||templateIndex>0xffffffff||
+      occupied.filter(id=>id===templateIndex).length!==1)throw Error('Invalid native page material binding '+name);
+    return {name,templateIndex,nodes:count(template)};
+  }
+  return {groups:bindTitleMaterials(indices,occupied,templates),rewardBag:part(rewardBagTemplate),powerTip:part(powerTipTemplate),
+    roomScenery:Object.fromEntries(nodeRoomSceneryNames.map(name=>[name,part(name)]))};
 }
 export const pageMaterialBindingSource=materials=>'-- Candidate-local passive page materials.\nreturn '+toLua(materials??{groups:false})+'\n';

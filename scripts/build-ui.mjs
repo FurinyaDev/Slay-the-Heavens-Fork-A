@@ -1,4 +1,4 @@
-import {prepareNodeCardMaterials} from './node-ui-layout.mjs';
+import {prepareNodeCardMaterials,prepareNodeRoomScenery} from './node-ui-layout.mjs';
 import {pageMaterialBindingModule,prepareTitleMaterials,prepareRewardMaterials,pageMaterialBindingSource} from './page-material-templates.mjs';
 import {cardQualityBindingModule,prepareCardQuality,cardQualityBindingSource,browserQualityManifest} from './card-quality-templates.mjs';
 import {prepareRefinedReleaseMonsterArt,refinedReleaseMonsterRegistry} from './refined-release-monsters.mjs';
@@ -229,6 +229,7 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
   if(officialAssets&&nativePageLifecycle&&refined){
     templates.push(...prepareCardQuality(layout,theme));
     prepareNodeCardMaterials(layout,templates);
+    prepareNodeRoomScenery(layout,templates);
     prepareTitleMaterials(layout,templates);
     prepareRewardMaterials(layout,templates);
     browserVariants=qualityBrowserTemplates(browser,theme);

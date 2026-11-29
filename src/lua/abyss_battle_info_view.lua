@@ -151,8 +151,9 @@ local function powerLayout(rows)
     return columns, left, top, floor, width, P.minFont, scale
 end
 
-local function nativePowerBox(layer, index, geometry, entry)
-    local box = place(layer, "tip" .. index, geometry.x, geometry.y, geometry.width, entry.height)
+local function nativePowerBox(material,layer,index,geometry,entry)
+    local box=material and material:box(index) or layer:GetChild("tip"..index)
+    box:SetAnchoredPosition(geometry.x,geometry.y);box:SetSizeDelta(geometry.width,entry.height)
     place(box, "edge", 0, 0, geometry.width, entry.height)
     place(box, "face", 0, 0, geometry.width - 2, entry.height - 2)
     box:SetLocalScale(geometry.scale, geometry.scale, 1)
@@ -200,7 +201,7 @@ local function enemyPowerLayout(rows, actor, info)
     return page, left, direction, math.min(top, math.max(natural, floor + height)), floor - line / 2
 end
 
-local function paintCardTips(panel, rows, anchor, beginCompact, finishCompact)
+local function paintCardTips(material,panel, rows, anchor, beginCompact, finishCompact)
     local layer=panel:GetChild("powerTips")
     beginCompact(panel)
     panel:GetChild("more"):SetVisible(false)
@@ -221,7 +222,7 @@ local function paintCardTips(panel, rows, anchor, beginCompact, finishCompact)
         local y=math.min(top,math.max(anchor.y+anchor.halfH,floor+items.height))
         for _,entry in ipairs(items.rows)do
             index=index+1
-            nativePowerBox(layer,index,{x=x,y=y-entry.y-entry.height/2,width=P.width,font=P.font,scale=1},entry)
+            nativePowerBox(material,layer,index,{x=x,y=y-entry.y-entry.height/2,width=P.width,font=P.font,scale=1},entry)
         end
     end
     finishCompact(panel,layer,index,false)
@@ -267,7 +268,7 @@ local function pageGeometry(enemyPosition, battle, info, height, width, font, ac
         cursor = y + height / 2 - I.pad, sections = 0, rows = 0}
 end
 
-function M.new(self, child, enemyPosition, describeInfo, paginate, tint, ink, picture)
+function M.new(self, child, enemyPosition, describeInfo, paginate, tint, ink, picture, material)
     local textStyles={}
     local function readingSize(control,name,font)
         local original=textStyles[name]
@@ -444,7 +445,8 @@ function M.new(self, child, enemyPosition, describeInfo, paginate, tint, ink, pi
     end
 
     local function finishCompact(panel,layer,index,dismiss)
-        for i = index + 1, shown do layer:GetChild("tip" .. i):SetVisible(false) end
+        if material then assert(material:trim(index),'power tip retirement rejected')
+        else for i=index+1,shown do layer:GetChild("tip"..i):SetVisible(false)end end
         compact, shown = true, index
         layer:SetVisible(true)
         panel.disableCursorEventPassthrough = false
@@ -465,7 +467,7 @@ function M.new(self, child, enemyPosition, describeInfo, paginate, tint, ink, pi
             local x = left + ((column - 1) * (width + P.gap) + width / 2) * scale
             for _, entry in ipairs(items.rows) do
                 index = index + 1
-                nativePowerBox(layer, index, {x=x, y=y-(entry.y+entry.height/2)*scale, width=width, font=font, scale=scale}, entry)
+                nativePowerBox(material,layer, index, {x=x, y=y-(entry.y+entry.height/2)*scale, width=width, font=font, scale=scale}, entry)
             end
         end
         finishCompact(panel,layer,index,tip.touch==true)
@@ -493,7 +495,7 @@ function M.new(self, child, enemyPosition, describeInfo, paginate, tint, ink, pi
             local x = direction * (left + (column - 1) * (P.width + P.gap) + P.width / 2)
             for _, entry in ipairs(items.rows) do
                 index = index + 1
-                nativePowerBox(layer, index, {x=x, y=y-entry.y-entry.height/2, width=P.width, font=P.font,
+                nativePowerBox(material,layer, index, {x=x, y=y-entry.y-entry.height/2, width=P.width, font=P.font,
                     copyHeight=entry.height-P.padding*2, scale=1}, entry)
             end
         end
@@ -502,6 +504,7 @@ function M.new(self, child, enemyPosition, describeInfo, paginate, tint, ink, pi
     end
 
     local function clearPowers(panel)
+        if material then assert(material:trim(0),'power tip retirement rejected');shown=0 end
         if not compact then return end
         panel:GetChild("powerTips"):SetVisible(false)
         child("statusDismiss"):SetVisible(false)
@@ -523,7 +526,7 @@ function M.new(self, child, enemyPosition, describeInfo, paginate, tint, ink, pi
             info.tips=actor and describeInfo(battle,info,actor)
         end
         info.sideAnchor=anchor
-        if info.tips and anchor then paintCardTips(panel,info.tips,anchor,beginCompact,finishCompact)
+        if info.tips and anchor then paintCardTips(material,panel,info.tips,anchor,beginCompact,finishCompact)
         else
             clearPowers(panel)
             child("statusDismiss"):SetVisible(false)
@@ -576,8 +579,9 @@ function M.new(self, child, enemyPosition, describeInfo, paginate, tint, ink, pi
         if info then self.powerTip = nil end
     end
 
-    return function(battle,positionOnly)
+    local function render(battle,positionOnly)
         local panel, info = child("statusInfo"), self.info
+        if material and not material.page then panel:SetVisible(false);child('statusDismiss'):SetVisible(false);return end
         if cardInfo(info) then return renderCardTips(panel,battle,info,positionOnly) end
         if positionOnly or updatePowers(panel,battle,info) then return end
         local card=describedCard(battle,info)
@@ -600,6 +604,18 @@ function M.new(self, child, enemyPosition, describeInfo, paginate, tint, ink, pi
         pageItems(panel, card, page, geometry)
         hideUnused(panel, geometry)
         finish(panel, info, geometry, footer, card.actorDetail)
+    end
+    if not material then return render end
+    return function(battle,positionOnly)
+        local ok,why=pcall(render,battle,positionOnly)
+        if ok then return end
+        if not material.failed then error(why,0)end
+        local panel=child('statusInfo')
+        panel:SetVisible(false);child('statusDismiss'):SetVisible(false)
+        self.info,self.powerTip=nil,nil
+        material:trim(0)
+        compact,shown=false,0
+        print('ABYSS_POWER_TIP unavailable '..tostring(why))
     end
 end
 

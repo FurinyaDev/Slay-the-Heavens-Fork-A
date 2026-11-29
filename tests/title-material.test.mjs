@@ -30,5 +30,5 @@ test('title batch relocation preserves every authored transform, draw order and 
 
 test('title batches publish together and cancel, retire and recover through native readback',()=>{
   const cli=createRequire(import.meta.url).resolve('fengari-node-cli/src/lua-cli.js');
-  assert.match(execFileSync(process.execPath,[cli,'tests/lua/title_material.lua'],{encoding:'utf8'}),/REWARD_BAG_PASS/);
+  assert.match(execFileSync(process.execPath,[cli,'tests/lua/title_material.lua'],{encoding:'utf8'}),/POWER_TIP_PASS/);
 });

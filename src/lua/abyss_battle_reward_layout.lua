@@ -111,6 +111,18 @@ local function positionHost(box,layout)
  panel:SetLocalScale(1,height/token.panelSize[2],1)
  return true
 end
+local function placeRows(child,visible,layout,material)
+ local row=0
+ for _,name in ipairs(names)do
+  local control=child(name)
+  if material then material:setRow(name,not not visible[name])end
+  control:SetVisible(not not visible[name])
+  if visible[name]then
+   control:SetAnchoredPosition(layout.rowOrigin[1],layout.rowOrigin[2]-row*layout.rowStep)
+   row=row+1
+  end
+ end
+end
 function M.render(frame,child,sizeOwner,mobileLayouts,material)
  local visible=visibleRewards(frame)
  local count=0;for _,name in ipairs(names)do if visible[name]then count=count+1 end end
@@ -132,16 +144,7 @@ function M.render(frame,child,sizeOwner,mobileLayouts,material)
   size(control,pos[3],pos[4],sizeOwner)
   if paper and name=='title' then paper:SetAnchoredPosition(x,y) end
  end
- local row=0
- for _,name in ipairs(names)do
-  local control=child(name)
-  if material then material:setRow(name,not not visible[name])end
-  control:SetVisible(not not visible[name])
-  if visible[name]then
-   control:SetAnchoredPosition(layout.rowOrigin[1],layout.rowOrigin[2]-row*layout.rowStep)
-   row=row+1
-  end
- end
+ placeRows(child,visible,layout,material)
  if frame.manual then child('continue'):SetAnchoredPosition(layout.continue[1],layout.continue[2])end
  local caption=child('potionReward');local position=layout.potionLabel
  caption:SetVisible(frame.pendingPotion==true)

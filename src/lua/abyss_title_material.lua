@@ -29,13 +29,18 @@ function M.new(stage,binding,instantiate,destroy)
         for _,slot in ipairs(groups)do
             local ok=pcall(visible,slot.mount,false)
             clean=ok and clean
-            -- Include a batch attached by an engine call that then threw.
-            for _,root in ipairs(slot.mount:GetChildren())do
+            -- Include an allocation that attached then threw, and keep any
+            -- handle still alive after a faulty destroy detached it.
+            local live={}
+            for _,root in ipairs(slot.roots)do if root.alive~=false then live[root.id or root]=root end end
+            for _,root in ipairs(slot.mount:GetChildren())do live[root.id or root]=root end
+            slot.roots={}
+            for _,root in pairs(live)do
                 local removed,result=pcall(destroy,root)
+                if root.alive~=false then slot.roots[#slot.roots+1]=root end
                 clean=removed and result~=false and clean
             end
-            clean=#slot.mount:GetChildren()==0 and clean
-            slot.roots={}
+            clean=#slot.roots==0 and #slot.mount:GetChildren()==0 and clean
         end
         assert(clean,'native title cleanup failed readback')
         owner.cursor=0

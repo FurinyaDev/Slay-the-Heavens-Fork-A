@@ -46,6 +46,7 @@ local function installPageReveal(self,platform,owner,clickEvent,root)
     if not platform.presentationReady then return end
     local cover=assert(root:GetChild('pageReveal'),'missing shared page reveal cover')
     local function ready(intent)
+        if intent.page=='battlePanel' and self.deckUI and self.deckUI.battleBrowserRetirement then return false,nil,'deck:retiring' end
         if intent.page=='choicePanel' and self.choiceUI then
             local painted,reason,count=self.choiceUI:presentationReady()
             if not painted then return false,reason,'choice:'..tostring(count) end
@@ -136,7 +137,7 @@ function M.new(root, data, presentation, clickEvent, platform)
             imageFillRight = platform.imageFillRight,
             textAlignments = platform.textAlignments, mobileRunHud=platform.mobileRunHud,
             cursorEvents = platform.cursorEvents, cursorPosition=platform.cursorPosition, sound = platform.sound, pointerBlocked = platform.pointerBlocked, touchScreen = platform.touchScreen,
-            nodeCardMaterials=platform.nodeCardMaterials,enhancedRooms=true, hostRendersEvents=true, hostRendersMap=true, deferHiddenShopProducts=platform.nativePageLifecycle==true, inputCovered=inputCovered,
+            nodeCardMaterials=platform.nodeCardMaterials,nodeRoomScenery=platform.nodeRoomScenery,enhancedRooms=true, hostRendersEvents=true, hostRendersMap=true, deferHiddenShopProducts=platform.nativePageLifecycle==true, inputCovered=inputCovered,
             onInspectCard=function(definition,upgraded,text)
                 if not self.run or self.disabled or self.mode~='node' or self.exitOpen
                     or self.deckUI.visible or self.potionUI.visible or self.settlementRequested then return false end

@@ -358,8 +358,8 @@ function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResourc
             coveredDeckBattle=nil
             coveredPaint=coveredPaintCheck(run,deckBattle,pass)
         end
-        self.battleUI.qualityHandCovered=fullScreenHandCover(self,run,deckOpen)
-        self.battleUI:setActive(active,suspendBattle(run,deckOpen,potionOpen),deferDeckRender or recover~=nil,
+        self.battleUI.qualityHandCovered=fullScreenHandCover(self,run,deckOpen) or self.deckUI.battleBrowserRetirement==true
+        self.battleUI:setActive(active,suspendBattle(run,deckOpen,potionOpen) or self.deckUI.battleBrowserRetirement==true,deferDeckRender or recover~=nil,
             deckBattle~=nil and self.deckUI.browserShell==true)
         if visibilityPass==pass then coveredDeckBattle=deckBattle end
         return coveredPaint
@@ -376,6 +376,7 @@ function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResourc
             if syncNative then syncNative(run) end
             menu:SetVisible(inMenu and not self.characterOpen and not self.easterEggOpen)
             local active=self.mode=='battle' and not deckOpen and not potionOpen and not blocked
+            if active and run and run.phase=='combat' then active=self.deckUI:retireBrowserForBattle()end
             local recover=stableBattleRecovery(self,run,active)
             local coveredPaint=refreshBattleVisibility(run,deckOpen,potionOpen,active,pass,recover)
             if recover then finishBattleVisibility(recover,pcall(refreshSiblingVisibility,run,deckOpen,potionOpen,blocked))
@@ -466,7 +467,7 @@ function M.syncPortraits(platform,self)
             local retained=self.selectionMotion and gate and gate.published and gate.published.page=='characterPanel'
                 and gate.published.character
             platform.portraits:sync(self.mode,self.characterOpen,self.settlementRequested or self.settlementBusy,character,
-                self.mode=='menu' and not self.characterOpen,retained)
+                self.mode=='menu' and not self.characterOpen,retained,platform.nativePageLifecycle==true and self.run~=nil)
             return retained
         end
 end
@@ -779,6 +780,15 @@ local function beginRefresh(self,platform,refreshForeground)
     paintReveal(self);return false
 end
 
+local function syncPageMaterials(self,platform,run)
+    if platform.titleMaterial then platform.titleMaterial:request(self.mode=='menu' and not self.characterOpen and not self.easterEggOpen) end
+    local battleVisible=self.mode=='battle' and not self.routeOpen and not (self.deckUI.visible and self.deckUI.browserShell)
+    if platform.powerTipMaterial then platform.powerTipMaterial:setPage(battleVisible)end
+    if platform.rewardMaterial then
+        platform.rewardMaterial:setPage(battleVisible and run and run.phase=='reward' or false)
+    end
+end
+
 function M.refresh(self,finishRunFlow,syncOpening,selectMode,syncOfficialBattleScene,syncMenuContext,platform,syncCardChoice,closeStaleDeck,openCardChoice,canManagePotions,overlaysBlocked,syncRewardReturn,refreshUtilities,refreshPageVisibility,renderCurrentPage,bgm,present,refreshForeground,syncPortraits,openingForeground)
     return function(_)
             if self.disabled then return false,"ui_disabled" end
@@ -789,11 +799,7 @@ function M.refresh(self,finishRunFlow,syncOpening,selectMode,syncOfficialBattleS
             selectMode(run)
             if not beginRefresh(self,platform,refreshForeground)then return end
             local surfaceFrame=CardSkin.beginFrame()
-            if platform.titleMaterial then platform.titleMaterial:request(self.mode=='menu' and not self.characterOpen and not self.easterEggOpen) end
-            if platform.rewardMaterial then
-                platform.rewardMaterial:setPage(self.mode=='battle' and run and run.phase=='reward' and not self.routeOpen
-                    and not (self.deckUI.visible and self.deckUI.browserShell) or false)
-            end
+            syncPageMaterials(self,platform,run)
             syncOfficialBattleScene(run)
             local inMenu = self.mode == "menu" or self.mode == "defeat" or self.mode == "victory"
             syncMenuContext(run,inMenu)
