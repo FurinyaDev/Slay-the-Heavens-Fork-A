@@ -265,6 +265,16 @@
     }
   },
   "files": {
+    "docs/evidence/sth-visual-quality-20261129/card-comparison.png": {
+      "sha256": "6736888606892ce6191fc0f6ba9c5390d8542bbbd7c0e95ee647dc8e69a57f27",
+      "category": "platform-evidence",
+      "evidence": "BeyondSimulator 0.5.2 offline raster of the project native card geometry at 2c2654f6, with existing platform resource references. Evidence and source geometry hashes appear in docs/evidence/sth-visual-quality-20261129/card-sdk-pixel-comparison.json. Rights remain with their respective owners."
+    },
+    "docs/evidence/sth-visual-quality-20261129/card-miters.png": {
+      "sha256": "3199cc192a71ba3eeb8057f05a0f21f84b987c093d41caded243a036ecb7161e",
+      "category": "platform-evidence",
+      "evidence": "BeyondSimulator 0.5.2 offline raster of the project native card geometry at 2c2654f6, with existing platform resource references. Evidence and source geometry hashes appear in docs/evidence/sth-visual-quality-20261129/card-sdk-pixel-comparison.json. Rights remain with their respective owners."
+    },
     "docs/design/reference-assets/v2.2.0/battle-scene/act1-geometry.svg": {
       "sha256": "06ffb448c74cc1aef249358f6107fe67172ff232f610efdc3a1c89c888363f0c",
       "category": "project-geometry",
