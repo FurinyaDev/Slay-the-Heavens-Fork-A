@@ -149,7 +149,7 @@ function uniformCurrent(source,binding){
 // separately reviewed quality owners are combined. Runtime fixtures still
 // execute the current files and the archive is never used for a live build.
 const qualityArchive=readFileSync(new URL('../fixtures/quality-map-deck-source.json.gz',import.meta.url));
-assert.equal(hash(qualityArchive),'e72c3422173c47191647c37ba768807c98b801c1f40dfbe7169ba4b33c1a7aca','exact quality map and deck proof');
+assert.equal(hash(qualityArchive),'a0b57258025e57b931647c0b3bd23830ee044cbb050cb3af5c96e1d11731c17f','exact quality map and deck proof');
 const {base:qualityBase,files:qualityFiles}=JSON.parse(gunzipSync(qualityArchive));
 assert.equal(qualityBase,'4fe3c9f35d14f63fc6ac7e0f509c46dc339ff99c');
 assert.deepEqual(Object.keys(qualityFiles).sort(),[...Object.keys(productionMapDeckSources),deckLayout].sort());
