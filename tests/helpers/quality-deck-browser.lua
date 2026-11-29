@@ -47,10 +47,43 @@ local function visible()
     for _,c in ipairs(stage:GetChildren())do if c.visible then cards[#cards+1]=c end end
     return cards
 end
+local function topRow(column)
+    for _,cell in ipairs(visible())do
+        if cell.x==(column-3)*177 and cell.y==Theme.layout.deckView.pileViewport[4]/2-123 then return cell end
+    end
+end
+local clock=0
+factory.clock=function()clock=clock+.01;return clock end
 assert(view:open(run))
+view:update(.016)
+assert(shells==0 and parts==0 and not stage.visible)
+for _=1,25 do
+    if shells>0 then break end
+    view:update(.016)
+end
+local first=stage:GetChildren()[1]
+assert(first and parts==0 and not first.visible and not first:GetChild('hit').raycastTarget)
+for step=1,5 do
+    view:update(.016)
+    assert(parts==step and shells==1 and not stage.visible)
+    assert(not first.visible and not first:GetChild('hit').raycastTarget)
+end
+factory.clock=nil
 settle()
 assert(#visible()==10 and shells==10 and parts==50)
 assert(count(visible()[1])==spec.counts.A)
+local samePosition=topRow(3)
+local moved=topRow(5)
+local sort=root:GetChild('deckSort'):GetChild('original'):GetChild('hit')
+assert(sort.click());settle()
+assert(sort.click());settle()
+assert(samePosition and topRow(3)==samePosition and topRow(1)==moved)
+assert(shells==10 and parts==50 and view.cards[1].uid==111 and run.deck[1].uid==101)
+local warmHit=assert(topRow(1)):GetChild('hit')
+warmHit.listeners.down({touchId=5});warmHit.listeners.up({touchId=5});assert(warmHit.click({touchId=5}))
+assert(view.cardDetail.instance.uid==111)
+assert(view:back());settle()
+assert(sort.click());settle()
 assert(view:stepPage(1));settle()
 local cell=visible()[1]
 local uid=view.cards[11].uid
@@ -98,19 +131,39 @@ for _,pair in ipairs({{'draw','B'},{'discard','C'},{'exhaust','A'}})do
         assert(view.pageCount==0 and #visible()==0)
     else
         assert(view.cards[1].uid==222)
-        local found
-        for _,row in ipairs(visible())do
-            if row.x==-354 then found=row end
-        end
+        local found=topRow(1)
         assert(found and count(found)==spec.counts[key])
         local face=found:GetChild('face')
         assert(face:GetChild('cost').text=='0' and face:GetChild('label').text:find('7',1,true))
+        local returnHit=root:GetChild('pileReturn'):GetChild('hit')
+        returnHit.listeners.down({touchId=6})
         local h=found:GetChild('hit')
         h.listeners.down({touchId=9});h.listeners.up({touchId=9});assert(h.click({touchId=9}))
         assert(view.cardDetail.instance.uid==222 and view.cardDetail.combat)
-        assert(view:back());settle();assert(view.pageIndex==1)
+        returnHit.listeners.up({touchId=6});assert(not returnHit.click({touchId=6}))
+        returnHit.listeners.down({touchId=6});returnHit.listeners.up({touchId=6});assert(returnHit.click({touchId=6}))
+        settle();assert(view.pageIndex==1)
     end
     assert(view:close());assert(callback())
 end
 assert(run.combat.draw[1].uid==221 and run.combat.draw[2]==live and live.costForTurn==0 and run.combat.player.block==7)
+
+-- A native bridge can attach a material before failing to return its handle.
+-- Retire the incomplete card and let the same page recover on reopen.
+tier='C'
+local mount=quality.createBrowserPart
+quality.createBrowserPart=function(parent,part)
+    mount(parent,part)
+    return false
+end
+assert(view:open(run))
+for _=1,500 do view:update(.016);if not view.pendingGrid then break end end
+assert(view.prepareError and view.prepareError:find('deck browser chunk creation failed',1,true))
+assert(not stage.visible and #stage:GetChildren()==0)
+assert(root:GetChild('pageHint').text=='卡牌加载失败，返回后可重试')
+assert(view:close())
+quality.createBrowserPart=mount
+assert(view:open(run));settle()
+assert(view.pageIndex==1 and #visible()==10 and not view.prepareError)
+assert(visible()[1]:GetChild('hit').raycastTarget)
 print('QUALITY_DECK_BROWSER_VERIFIED',shells,parts)

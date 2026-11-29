@@ -27,10 +27,11 @@ test('the six-stage deck pool retires the actual native card roots and preserves
   const counts={};
   for(const [key,parts]of Object.entries(partsByTier)){
     assert.deepEqual(parts.map(p=>p.role),deckBrowserParts.map(p=>p.name));
+    assert.equal(count(byName[parts[4].name]),1,'batch2 retains its empty native handle');
     counts[key]=shellCount+parts.reduce((n,p)=>n+count(byName[p.name]),0);
   }
   assert.deepEqual(counts,{A:220,B:130,C:95});
-  for(const node of templates){assertNativeUiCapacity(node);assert(count(node)<=72);}
+  for(const node of [pile,...templates]){assertNativeUiCapacity(node);assert(count(node)<=72);}
   writeFileSync(join(dir,'quality_specs.lua'),'return '+toLua({byName,partsByTier,counts}));
   const require=createRequire(import.meta.url);
   const code='package.path='+toLua(dir.replaceAll('\\','/')+'/?.lua;src/lua/?.lua;')+'..package.path;dofile('+toLua(resolve('tests/helpers/quality-deck-browser.lua').replaceAll('\\','/'))+')';
