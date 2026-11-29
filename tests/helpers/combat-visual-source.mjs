@@ -1,4 +1,4 @@
-import {beforeCardQuality} from './card-quality-source.mjs';
+import {beforeCardQuality,cardQualityReader} from './card-quality-source.mjs';
 import {beforeRebasedRelease} from './rebased-release-source.mjs';
 import {beforeEnergyReferenceSource,energyReferencePriorRead,assertEnergyReferenceCurrent} from './energy-reference-source.mjs';
 import {beforeMapDeckSource,mapDeckPriorRead} from './release-map-deck-source.mjs';
@@ -20,9 +20,8 @@ for(const [path,row]of Object.entries(rows)){
  continuations.set(path,exactSourceContinuation(row));
 }
 export function beforeCombatVisualSource(path,source,read=p=>readFileSync(p,'utf8')){
- const live=read;
+ read=cardQualityReader(path,source,read);
  source=beforeCardQuality(path,source);
- read=(owner,encoding)=>beforeCardQuality(owner,live(owner,encoding??'utf8'));
  source=beforeMapDeckSource(path,source,read);
  const sampled=read;
  read=mapDeckPriorRead((owner,encoding)=>beforeRebasedRelease(owner,sampled(owner,encoding??'utf8')));
@@ -38,9 +37,8 @@ export function combatVisualPriorRead(read=readFileSync){return(path,encoding)=>
 };}
 
 export function assertCombatVisualCurrent(path,source,read=p=>readFileSync(p,'utf8')){
- const live=read;
+ read=cardQualityReader(path,source,read);
  source=beforeCardQuality(path,source);
- read=(owner,encoding)=>beforeCardQuality(owner,live(owner,encoding??'utf8'));
  source=beforeMapDeckSource(path,source,read);
  const sampled=read;
  read=mapDeckPriorRead((owner,encoding)=>beforeRebasedRelease(owner,sampled(owner,encoding??'utf8')));

@@ -139,6 +139,24 @@ local function discoverReferenceFrame(state,frame,parts)
         end
     end
 end
+local function discoverReferenceWells(state,back)
+    local portraits=back:GetChild('portraits')
+    if state.geometry.wellProfiles then
+        state.wellGroup,state.frameGroup=portraits,state.root:GetChild('frame')
+        state.wellParts={}
+        for i=1,state.geometry.wellCapacity do state.wellParts[i]=assert(portraits:GetChild('well'..i))end
+    else discoverReferencePortraits(state,portraits)end
+end
+local function discoverReferenceBody(state,back)
+    local bodyKinds={bodyFit='outer',paperWell='body',topBevel='shade',leftBevel='shade',rightBevel='outer',bottomBevel='outer',innerLight='bevel',cornerBevel='bevel'}
+    local body=state.geometry.cardFaceTier=='C' and back or back:GetChild('body')
+    for _,part in ipairs(body:GetChildren())do
+        if part.name~='portraits' then
+            local key=assert(bodyKinds[part.name:match('^([^_]+)')])
+            state.bodyMaterials[key]=state.bodyMaterials[key]or{};collectReferenceLeaves(part,state.bodyMaterials[key])
+        end
+    end
+end
 local function referenceState(box,root,templateKind,parts)
     box=Roots.cacheKey(box)
     local state=referenceStates[box]
@@ -150,22 +168,10 @@ local function referenceState(box,root,templateKind,parts)
     end
     -- One discovery per face. Future types reuse the cached controls.
     local back=parts and parts.AbyssDeckBrowserBack or Roots.get(box,'stsReferenceBack')
-    local portraits=back:GetChild('portraits')
-    if state.geometry.wellProfiles then
-        state.wellGroup,state.frameGroup=portraits,root:GetChild('frame')
-        state.wellParts={}
-        for i=1,state.geometry.wellCapacity do state.wellParts[i]=assert(portraits:GetChild('well'..i))end
-    else discoverReferencePortraits(state,portraits)end
+    discoverReferenceWells(state,back)
     discoverReferenceFrame(state,root:GetChild('frame'),parts)
     local plaque=M.referencePlaque(box,root,state.geometry);state.materials.plaque={plaque}
-    local bodyKinds={bodyFit='outer',paperWell='body',topBevel='shade',leftBevel='shade',rightBevel='outer',bottomBevel='outer',innerLight='bevel',cornerBevel='bevel'}
-    local body=state.geometry.cardFaceTier=='C' and back or back:GetChild('body')
-    for _,part in ipairs(body:GetChildren())do
-        if part.name~='portraits' then
-            local key=assert(bodyKinds[part.name:match('^([^_]+)')])
-            state.bodyMaterials[key]=state.bodyMaterials[key]or{};collectReferenceLeaves(part,state.bodyMaterials[key])
-        end
-    end
+    discoverReferenceBody(state,back)
     local banner=parts and parts.AbyssDeckBrowserBanner or root:GetChild('banner')
     for _,part in ipairs(banner:GetChildren())do collectReferenceLeaves(part,state.banner[part.name:match('^front')and'front'or'fold'])end
     state.cost=box:GetChild('stsReferenceCost'):GetChild('costMaterial')

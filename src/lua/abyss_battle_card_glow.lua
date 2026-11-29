@@ -165,30 +165,35 @@ local function createState(box,rim,platform,color,identity)
     end
     return state
 end
+local function qualityTier(box)
+    local ref=Theme.officialAssets and Theme.officialAssets.stsCardReference
+    if not ref or not (ref.geometryByTier or ref.geometry and ref.geometry.cardFaceTier) then return end
+    local geometry=require('abyss_card_skin').referenceGeometry(box)
+    return geometry and geometry.cardFaceTier
+end
+local function bindQuality(box,rim,tier,color,focused,identity)
+    local module=require('abyss_card_quality_glow')
+    local current=states[box]
+    if current and (not current.quality or current.identity~=identity or current.rim.alive==false or not Roots.same(current.rim,rim)) then
+        assert(M.clear(box)~=false,'quality highlight cleanup rejected')
+        current=nil
+    end
+    if not current then
+        current={identity=identity,rim=rim,quality=module.create(rim,tier,color)}
+        states[box]=current
+    end
+    local ok,err=pcall(module.bind,current.quality,focused==true,Theme)
+    if not ok then M.clear(box);error(err,0)end
+end
 function M.bind(box,rim,enabled,platform,focused,identity)
     box=Roots.cacheKey(box)
     rim=Roots.get(box,'nativePlayableRim') or rim
     local color=type(platform)=='table' and platform.color or platform
     if not enabled or not color or box.alive==false or rim.alive==false then M.clear(box);return end
-    local ref=Theme.officialAssets and Theme.officialAssets.stsCardReference
-    if ref and (ref.geometryByTier or ref.geometry and ref.geometry.cardFaceTier) then
-        local geometry=require('abyss_card_skin').referenceGeometry(box)
-        local tier=geometry and geometry.cardFaceTier
-        if tier then
-            local module=require('abyss_card_quality_glow')
-            local current=states[box]
-            if current and (not current.quality or current.identity~=identity or current.rim.alive==false or not Roots.same(current.rim,rim)) then
-                assert(M.clear(box)~=false,'quality highlight cleanup rejected')
-                current=nil
-            end
-            if not current then
-                current={identity=identity,rim=rim,quality=module.create(rim,tier,color)}
-                states[box]=current
-            end
-            local ok,err=pcall(module.bind,current.quality,focused==true,Theme)
-            if not ok then M.clear(box);error(err,0)end
-            return
-        end
+    local tier=qualityTier(box)
+    if tier then return bindQuality(box,rim,tier,color,focused,identity)end
+    if states[box] and states[box].quality then
+        assert(M.clear(box)~=false,'quality highlight cleanup rejected')
     end
     local existing=reusableState(box,rim,identity)
     if existing then

@@ -3,25 +3,29 @@ local M={}
 local function set(part,method,...)
     assert(part[method](part,...)~=false,'card material setter rejected: '..method)
 end
+local emptySlot={}
+local function resetSlot(part,shape,platform)
+    set(part,'SetVisible',false)
+    -- Reset unused slots too: the next type may reuse this image and mask.
+    set(part,'SetImage',platform.imageSource,shape.image or 100001)
+    part.enableMask=shape.half or false
+    if part.enableMask then set(part,'SetFillHorizontal',assert(platform.imageFillRight),.5)
+    else set(part,'SetFillUnused')end
+    local pivot=shape.pivot or {.5,.5}
+    local scale=shape.scale or {1,1}
+    local size=shape.size or {1,1}
+    local pos=shape.position or {0,0}
+    set(part,'SetPivot',pivot[1],pivot[2])
+    set(part,'SetLocalScale',scale[1],scale[2],1)
+    set(part,'SetLocalRotation',0,0,shape.rotation or 0)
+    set(part,'SetSizeDelta',size[1],size[2])
+    set(part,'SetAnchoredPosition',pos[1],pos[2])
+end
 local function paint(pool,rows,platform,tones,kindChanged)
     for index,part in ipairs(pool)do
         local shape=rows[index]
         if kindChanged then
-            set(part,'SetVisible',false)
-            -- Reset unused slots too: the next type may reuse this image and mask.
-            set(part,'SetImage',platform.imageSource,shape and shape.image or 100001)
-            part.enableMask=shape and shape.half or false
-            if part.enableMask then set(part,'SetFillHorizontal',assert(platform.imageFillRight),.5)
-            else set(part,'SetFillUnused')end
-            local pivot=shape and shape.pivot or {.5,.5}
-            local scale=shape and shape.scale or {1,1}
-            local size=shape and shape.size or {1,1}
-            local pos=shape and shape.position or {0,0}
-            set(part,'SetPivot',pivot[1],pivot[2])
-            set(part,'SetLocalScale',scale[1],scale[2],1)
-            set(part,'SetLocalRotation',0,0,shape and shape.rotation or 0)
-            set(part,'SetSizeDelta',size[1],size[2])
-            set(part,'SetAnchoredPosition',pos[1],pos[2])
+            resetSlot(part,shape or emptySlot,platform)
         end
         if shape then
             local c=tones[shape.material]

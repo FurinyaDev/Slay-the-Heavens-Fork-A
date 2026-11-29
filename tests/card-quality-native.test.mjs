@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {createRequire} from 'node:module';
@@ -49,4 +49,17 @@ for(const [tier,expected] of Object.entries(data))test('native '+tier+' material
     'package.path='+toLua(dir.replaceAll('\\','/')+'/?.lua;src/lua/?.lua;')+'..package.path;dofile('+toLua(script.replaceAll('\\','/'))+')'],
     {encoding:'utf8',timeout:30000});
   assert.equal(r.status,0,r.stdout+r.stderr+String(r.error??''));assert.match(r.stdout,/NATIVE_CARD_QUALITY_OK/);
+});
+
+import {beforeCardQuality,cardQualityReader} from './helpers/card-quality-source.mjs';
+test('native card custody accepts exact writers and rejects mixed deck epochs and mixed line endings',()=>{
+  const path='src/lua/abyss_card_skin.lua',deck='src/lua/abyss_deck_ui.lua';
+  const skin=readFileSync(path,'utf8'),current=readFileSync(deck,'utf8');
+  const previous=beforeCardQuality(deck,current);
+  assert.notEqual(previous,current);
+  const crlf=current.replaceAll('\n','\r\n');
+  assert.equal(beforeCardQuality(deck,crlf),previous.replaceAll('\n','\r\n'));
+  const mixed=current.replace('\n','\r\n');
+  assert.equal(beforeCardQuality(deck,mixed),mixed);
+  assert.throws(()=>cardQualityReader(path,skin,owner=>owner===deck?previous:skin),/linked owner identity/);
 });
