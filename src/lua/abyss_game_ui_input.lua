@@ -129,6 +129,16 @@ local function commandOwners(run)
     return setmetatable({run=run,pending=run and run.pendingCombatRewards},weakValues)
 end
 
+local function menuAvailable(self,kind,menuAction)
+    if kind=='titleQuit' or kind=='continueRun'then return titleAvailable(self,kind) end
+    if menuAction then
+        if self.exitOpen or self.deckUI.visible then return false end
+        return self.mode == "victory" or self.mode == "defeat"
+            or kind == "start" and self.mode == "menu"
+    end
+    return kind == "open" and not self.exitOpen or kind ~= "open" and self.exitOpen == true
+end
+
 function M.bindCommand(platform,self,canManagePotions,clickEvent,owner)
     local function bind(box, kind, action, enabled, potionSlot)
             local hit = kind=='run_dismiss' and box or box:GetChild("hit")
@@ -148,21 +158,12 @@ function M.bindCommand(platform,self,canManagePotions,clickEvent,owner)
                 if self.easterEggOpen then return kind=='egg_close' end
                 return kind=='egg_open' and self.easterEgg:refresh()
             end
-            local function menuAvailable()
-                if kind=='titleQuit' or kind=='continueRun'then return titleAvailable(self,kind) end
-                if menuAction then
-                    if self.exitOpen or self.deckUI.visible then return false end
-                    return self.mode == "victory" or self.mode == "defeat"
-                        or kind == "start" and self.mode == "menu"
-                end
-                return kind == "open" and not self.exitOpen or kind ~= "open" and self.exitOpen == true
-            end
             local function resultAvailable()
                 if rewardAction then
                     return self.rewardReturnAvailable == true and self.mode == "map" and self.run and self.run.phase == "map" and self.run.pendingCombatRewards ~= nil
                         and not self.exitOpen and not self.deckUI.visible and not self.potionUI.visible
                 end
-                return menuAvailable()
+                return menuAvailable(self,kind,menuAction)
             end
             local function characterAvailable()
                 if characterAction then

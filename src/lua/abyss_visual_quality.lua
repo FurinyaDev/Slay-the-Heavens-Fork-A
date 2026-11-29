@@ -93,7 +93,7 @@ function Owner:message()
     return '返回主菜单后应用'
 end
 
-function M.install(self,platform)
+function M.install(self,platform,syncNavigation)
     local owner=M.new(platform.visualQualityDevice,platform.visualQualityFactory)
     self.visualQuality=owner
     local pageBlocked=platform.pointerBlocked
@@ -105,6 +105,10 @@ function M.install(self,platform)
         if not owner:select(value) then return false end
         self:refresh()
         return true
+    end
+    return function(run,inMenu)
+        syncNavigation(run,inMenu)
+        M.atMenu(self)
     end
 end
 

@@ -68,13 +68,16 @@ assert(first.status=='unavailable' and first.current==nil)
 local f=factory()
 local priorBlocked=false
 local platform={visualQualityDevice='pc',visualQualityFactory=f,pointerBlocked=function()return priorBlocked end}
-local host={mode='menu'}
-Q.install(host,platform)
+local host={mode='battle'}
+local run={}
+local refreshMenu=Q.install(host,platform,function(current,inMenu)
+ assert(current==run and inMenu);host.mode='menu'
+end)
 local rawStop=f.stop
 f.stop=function()
  assert(platform.pointerBlocked() and not host.visualQuality:select('performance'),'native callback changed ownership while stopping')
  return rawStop()
 end
-Q.atMenu(host)
+refreshMenu(run,true)
 assert(host.visualQuality.current=='A' and not platform.pointerBlocked())
 priorBlocked=true;assert(platform.pointerBlocked(),'quality gate swallowed existing page lock')
