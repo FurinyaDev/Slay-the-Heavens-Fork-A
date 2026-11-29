@@ -19,6 +19,8 @@ import {beforeReleaseDeckPointer} from './release-deck-pointer-source.mjs';
 import {beforeStsDetailSource,readStsDetailOwners} from './release-sts-detail-source.mjs';
 import {beforeReleaseEntranceOwner,readReleaseEntrancePredecessor} from './release-entrance-owner-source.mjs';
 import {hasReviewedStsStyleModules,reviewedStsStyleInventory,reviewedStsStyleRead} from './reviewed-selection-current-source.mjs';
+import {beforeHotfixCardReadingSource} from './hotfix-card-reading-source.mjs';
+import {beforeHotfixDetailReentrySource} from './hotfix-detail-reentry-source.mjs';
 
 const hash=(bytes,algorithm='sha256')=>createHash(algorithm).update(bytes).digest('hex');
 const blob=source=>hash(`blob ${Buffer.byteLength(source)}\0${source}`,'sha1');
@@ -443,7 +445,10 @@ export function beforeCurrentDeckEntranceOwner(path,source){
 function recentBackflowOwnerReader(read,historicalOwners){
  let epoch;
  const readEntrancePrior=entranceReader(path=>{
-  const raw=readReleaseEntrancePredecessor(path,read(path),underlyingEntranceReader(read));
+  const live=read(path);
+  const detail=path==='src/lua/abyss_battle_detail_bindings.lua'&&uniformSource(live)
+   ?beforeHotfixCardReadingSource(path,beforeHotfixDetailReentrySource(path,live)):live;
+  const raw=readReleaseEntrancePredecessor(path,detail,underlyingEntranceReader(read));
   const source=beforeArchitectureOwner(path,path===deckLayoutPath?beforeRunHudDeckLabel(raw):
    path===deckPath?beforeReleaseDeckPointer(path,raw):raw);
   const vocabulary=releaseVocabularyOwns(path);
