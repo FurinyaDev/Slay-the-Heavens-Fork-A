@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
+import {beforeMapPresentation} from './map-presentation-source.mjs';
 
 // Exact predecessor is Release 654d05824486680d994b860ce6e24ea30c43dcff.
 // Current bytes are authenticated in full before taking the postimage lines.
@@ -349,7 +350,8 @@ export function bossMapScrollIdentity(path) {
  return Object.hasOwn(changes,path) ? changes[path].current : undefined;
 }
 
-export function beforeBossMapScroll(path,raw) {
+export function beforeBossMapScroll(path,raw,options) {
+ raw=beforeMapPresentation(path,raw,options);
  if (!Object.hasOwn(changes,path)) return raw;
  const buffer=Buffer.isBuffer(raw),source=buffer ? raw.toString('utf8') : raw;
  const {current,previous,hunks}=changes[path];
