@@ -6,6 +6,12 @@ local nativeSlots=setmetatable({},{__mode='v'})
 local function owner(box)
     return slots[box] or nativeSlots[box.id]
 end
+function M.managed(box) return owner(box)~=nil end
+function M.cacheKey(box)
+    local slot=owner(box)
+    return slot and slot.box or box
+end
+function M.same(a,b) return a==b or a and b and a.id~=nil and a.id==b.id end
 function M.bind(box,slot)
     slots[box]=slot
     if box.id~=nil then nativeSlots[box.id]=slot end
