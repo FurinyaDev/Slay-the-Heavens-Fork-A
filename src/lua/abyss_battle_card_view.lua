@@ -177,8 +177,9 @@ local function rewardFace(context,definition,display,id,slot)
     return definition,display,missing,upgraded
 end
 
-local function handMetadata(battle)
-    if battle then return battle.turn,#battle.hand end
+local function handMetadata(view,fighting)
+    local battle=fighting and view.run and view.run.combat
+    if battle then return battle,battle.turn,#battle.hand end
 end
 local function localBattle(view)
     local run=view.run
@@ -197,29 +198,14 @@ local function matchingHand(view,battle,geometry)
     end
     return true
 end
-local function raiseHand(view,battle,poses)
+local function raiseHand(battle,poses)
     local top
-    for i,instance in ipairs(battle.hand)do
-        local box=poses[instance.uid].box;box:SetAsLastSibling()
-        if instance.uid==view.selected or i==view.hover then top=box end
+    for _,instance in ipairs(battle.hand)do
+        local entry=poses[instance.uid]
+        entry.box:SetAsLastSibling()
+        if entry.hot then top=entry.box end
     end
     if top then top:SetAsLastSibling()end
-end
-local function refreshHandHover(view,geometry,previous,nextSlot)
-    local battle=localBattle(view)
-    if not battle or not matchingHand(view,battle,geometry) or view.info or view.carry
-        or view.gesture and view.gesture.moving then return false end
-    -- Existing pose entries are UI geometry, never cached combat values.
-    -- Core commands/feedback still use the unchanged full renderer.
-    for _,slot in pairs({previous,nextSlot})do
-        local instance=battle.hand[slot]
-        if instance then
-            local hot=slot==view.hover or instance.uid==view.selected
-            view.cardPositions[instance.uid]=geometry.handPose(geometry.poses[instance.uid].box,instance,#battle.hand,slot-1,hot)
-        end
-    end
-    raiseHand(view,battle,geometry.poses)
-    return true
 end
 local function localAimBattle(view,geometry,g)
     local battle=localBattle(view)
@@ -266,181 +252,15 @@ local function releaseCoveredHand(child)
     end
     return cleared
 end
-function M.new(view, controls)
-    local child, show = controls.child, controls.show
-    local ink, tint, picture = controls.ink, controls.tint, controls.picture
-    local placeCard, placeReward = controls.placeCard, controls.placeReward
+
+local function trackGlowBox(boxes,slot,box)
+    local previous=boxes[slot]
+    if previous and previous~=box then CardGlow.clear(previous) end
+    boxes[slot]=box
+end
+local function dragProjection(view, controls, currentHandPose)
+    local child, show, tint = controls.child, controls.show, controls.tint
     local dragTarget, dragPose, enemyPosition = controls.dragTarget, controls.dragPose, controls.enemyPosition
-    local handBattle,handPoses,previousPiles=nil,{},{}
-    local handSuspended=false
-    -- Ten physical hand slots own their native animation handles until explicit
-    -- release. Weak leaf caches alone cannot retire Tweens after userdata GC.
-    local glowBoxes={}
-    local handGeometryOwner={}
-    local handWidth,handHeight,handTurn,handCount,openingHand,eventTail
-    local recentDrawOrigins={}
-    local function syncHandViewport(current)
-        if current~=handBattle or view.canvasWidth~=handWidth or view.canvasHeight~=handHeight then
-            -- Resizing invalidates a captured drag. Its old display coordinates
-            -- cannot survive after the capture layer has been removed.
-            openingHand=current~=handBattle and current~=nil
-            handBattle,handPoses,previousPiles=current,{},{}
-            eventTail=nil
-            handWidth,handHeight=view.canvasWidth,view.canvasHeight
-        end
-    end
-    local function handPose(box,instance,count,index,hot)
-        -- placeCard and drag write the same native geometry outside this cache.
-        handGeometry[box]=nil
-        local point=placeCard(box,count,index,hot)
-        local target=handTarget(count,index,hot,point)
-        local entry=handPoses[instance.uid]
-        if not entry then
-            entry={current={x=target.x,y=target.y,scale=target.scale,angle=target.angle}}
-            if previousPiles[instance.uid]or openingHand then
-                -- AbstractPlayer.draw/CardGroup.moveToHand start at the draw pile,
-                -- at .12 against the source's ordinary .75 hand scale.
-                local pile=previousPiles[instance.uid]
-                if pile=='discard'and recentDrawOrigins[instance.uid]then pile='draw'end
-                local start=pile=='discard'and L.discardPile.position
-                    or pile=='exhaust'and{L.topBar.exhaustIcon[1],L.topBar.y}or L.drawPile.position
-                entry.current={x=start[1],y=start[2],scale=0.12/0.75,angle=0}
-            end
-            handPoses[instance.uid]=entry
-        end
-        entry.box,entry.target,entry.visible=box,target,true
-        applyHandPose(entry,handGeometryOwner)
-        return {entry.current.x,entry.current.y}
-    end
-    local function writeName(box, card)
-        local instance = card.instance
-        CardDisplay.writeTitle(box:GetChild("name"), card.display.name, card.upgraded,
-            repeatCount(card.definition, instance),box:GetChild("type"),
-            typeNames[card.definition.type] or card.definition.type)
-        ink(box:GetChild("name"), titleInk)
-    end
-
-    local function writeDetails(box, card, battle, aimUid, aimTarget)
-        local definition, enabled = card.definition, card.playable
-        local text = bodyText(view,card,battle,aimUid,aimTarget)
-        CardDisplay.writeBody(box:GetChild("label"), text,box)
-        ink(box:GetChild("label"), Theme.cardSkin.text.body or C.text)
-        box:GetChild("cost").text = card.missing and '—' or costText(definition)
-        ink(box:GetChild("cost"), enabled and C.energy or C.danger)
-        tint(box:GetChild("costDisc"), enabled and C.energy or C.energyEmpty)
-    end
-
-    local function writeFrame(box, card, hovered)
-        local definition, enabled = card.definition, card.playable
-        tint(box:GetChild("border"), (card.selected or hovered) and C.goldBright
-            or enabled and (C.rarity[definition.rarity] or C.line) or C.line)
-        -- The title banner and its rule carry rarity, as on the original cards.
-        M.paintBanner(box,definition,tint)
-        tint(box:GetChild("nameRule"), C.rarity[definition.rarity] or C.line)
-        tint(box:GetChild("artPlate"), enabled and (C.cardType[definition.type] or C.panelRaised) or C.panelSunken)
-        CardDisplay.writeArt(box:GetChild("art"), definition, picture,box)
-        if view.active==false then CardDisplay.clearNativeArt(box)
-        else CardDisplay.writeNativeArt(box,definition,card.display.nativeArt,controls.platform,box:GetChild('art'),
-            card.instance and card.instance.uid)end
-    end
-
-    local function place(box, card, context, i)
-        local pose
-        if context.reward and not context.fighting then
-            pose = placeReward(box, #context.rewards, i, view.rewardView.cards[i], view.hover == i)
-        else
-            local count = context.fighting and #context.battle.hand or #context.rewards
-            local hot=card.selected==true or context.active and view.hover==i
-            pose=card.instance and handPose(box,card.instance,count,i-1,hot) or placeCard(box,count,i-1,hot)
-        end
-        if card.instance then view.cardPositions[card.instance.uid] = pose end
-    end
-
-    local function slotCard(context, instance, id, slot)
-        local definition=cardDefinition(context.data, context.battle, instance, id)
-        local display=context.presentation[id]
-        local missing,upgraded
-        if context.reward then definition,display,missing,upgraded=rewardFace(context,definition,display,id,slot)
-        else assert(display,'missing card presentation '..id);upgraded=instance and instance.upgraded end
-        local playable,reason=not missing and context.reward,nil
-        if not missing and not context.reward then
-            playable,reason=Combat.canPlay(context.battle,instance.uid,view.target)
-        end
-        return {
-            instance = instance,
-            definition = definition,display = display,missing=missing,upgraded=upgraded,
-            -- Temporary busy/overlay input locks must not invent rule warnings.
-            playable = playable,enabled = context.active and playable,blockReason=reason,
-            selected = instance and instance.uid == view.selected,
-        }
-    end
-
-    local function writeSkin(box,card,context,hovered)
-        local base=card.instance and context.battle.catalog.cards[card.instance.cardId] or card.definition
-        local printed=card.upgraded and base.upgrade and base.upgrade.cost or base.cost
-        CardSkin.apply(box,card.definition,controls.platform,{dim=not card.playable,selected=card.selected or hovered,
-            cost=card.definition.cost,baseCost=printed,blockReason=card.blockReason,surfaceScope='battle'})
-        if Theme.presentationProfile=='official-assets-first' then
-            local rim=assert(box:GetChild('nativePlayableRim'),'official playable rim is required')
-            local ready=context.active and canAimCard(card,context.battle)
-            rim:SetVisible(ready)
-            CardGlow.bind(box,rim,ready,controls.platform,card.selected,card.instance and card.instance.uid or 'preview')
-        end
-    end
-
-    local function renderSlot(context, i, aimUid, aimTarget)
-        local box = child("card" .. i)
-        if Theme.presentationProfile=='official-assets-first' then
-            if glowBoxes[i] and glowBoxes[i]~=box then CardGlow.clear(glowBoxes[i])end
-            glowBoxes[i]=box
-        end
-        local instance = context.fighting and context.battle.hand[i]
-        local id = instance and instance.cardId or context.rewards[i]
-        box:SetVisible(id ~= nil and id ~= false)
-        if not id then CardGlow.clear(box);CardDisplay.clearNativeArt(box);return end
-        local card = slotCard(context, instance, id, i)
-        writeName(box, card)
-        writeDetails(box, card, context.battle, aimUid, aimTarget)
-        local hovered = view.hover == i and (context.reward or context.active)
-        writeFrame(box, card, hovered)
-        writeSkin(box,card,context,hovered)
-        place(box, card, context, i)
-        return card, (card.selected or hovered) and box or nil
-    end
-
-    local function suspendHand()
-        if not handSuspended then handSuspended=releaseCoveredHand(child) end
-    end
-    local function renderCards(data, presentation, battle, fighting, active, reward, picking)
-        handSuspended=false
-        local context = { data = data, presentation = presentation, battle = battle, fighting = fighting,run=view.run,
-            active = active, reward = reward, rewards = picking and Run.rewardOptions(view.run) or {} }
-        local aimUid, aimTarget = currentAim(view,dragTarget)
-        local current=fighting and view.run and view.run.combat
-        syncHandViewport(current)
-        handTurn,handCount=handMetadata(current)
-        recentDrawOrigins,eventTail=reshuffledOrigins(fighting and battle,eventTail)
-        for _,entry in pairs(handPoses) do entry.visible=false end
-        view.cardPositions = {}
-        local playable, selectedBox = false, nil
-        for i = 1, 10 do
-            local card, hotBox = renderSlot(context, i, aimUid, aimTarget)
-            if card then playable = playable or card.enabled end
-            selectedBox = hotBox or selectedBox
-        end
-        for uid,entry in pairs(handPoses) do if not entry.visible then handPoses[uid]=nil end end
-        previousPiles=pileMembership(fighting and battle)
-        openingHand=false
-        if selectedBox then selectedBox:SetAsLastSibling() end
-        return playable
-    end
-    local function geometryPorts()
-        return {battle=handBattle,turn=handTurn,count=handCount,width=handWidth,height=handHeight,poses=handPoses,child=child,handPose=handPose}
-    end
-    local function refreshHover(previous,nextSlot)
-        return refreshHandHover(view,geometryPorts(),previous,nextSlot)
-    end
-
     -- Only the drawn reading frame is constrained; targeting and release still
     -- use the untouched pointer. Cost/title native lines extend past the body.
     local function readableDragPosition(x, y, scale)
@@ -463,7 +283,7 @@ function M.new(view, controls)
         handGeometry[box]=nil
         local x, y = dragPose(g)
         local h = L.card.size[2] * D.scale
-        local entry=handPoses[g.uid]
+        local entry=currentHandPose(g.uid)
         local prev=entry and entry.current
         local sourceAim=aiming and not g.touchScreen and Theme.presentationProfile=='official-assets-first'
         -- Mouse carry parks under the line. A held finger keeps its continuous
@@ -585,16 +405,274 @@ function M.new(view, controls)
         if aim.blend and aim.blend < 1 then aim.blend = math.min(1, aim.blend + dt/(D.aimRetarget or 0.12)) end
         renderDrag(held.drawnValid, held.drawnTarget, held.drawnAiming, true, dt)
     end
+    return renderDrag, advanceAim
+end
+
+function M.new(view, controls)
+    local child = controls.child
+    local ink, tint, picture = controls.ink, controls.tint, controls.picture
+    local placeCard, placeReward = controls.placeCard, controls.placeReward
+    local dragTarget = controls.dragTarget
+    local handBattle,handPoses,previousPiles=nil,{},{}
+    local handSuspended=false
+    local handPaint=0
+    local handPlayable=false
+    -- Ten physical hand slots own their native animation handles until explicit
+    -- release. Weak leaf caches alone cannot retire Tweens after userdata GC.
+    local glowBoxes={}
+    local handGeometryOwner={}
+    local handWidth,handHeight,handTurn,handCount,openingHand,eventTail
+    local recentDrawOrigins={}
+    local function syncHandViewport(current)
+        if current~=handBattle or view.canvasWidth~=handWidth or view.canvasHeight~=handHeight then
+            -- Resizing invalidates a captured drag. Its old display coordinates
+            -- cannot survive after the capture layer has been removed.
+            openingHand=current~=handBattle and current~=nil
+            handBattle,handPoses,previousPiles=current,{},{}
+            eventTail=nil
+            handWidth,handHeight=view.canvasWidth,view.canvasHeight
+        end
+    end
+    local function handPose(box,instance,count,index,hot,selected)
+        -- placeCard and drag write the same native geometry outside this cache.
+        local paint=handPaint
+        handGeometry[box]=nil
+        local point=placeCard(box,count,index,hot)
+        if handPaint~=paint then return end
+        local target=handTarget(count,index,hot,point)
+        local entry=handPoses[instance.uid]
+        if not entry then
+            entry={current={x=target.x,y=target.y,scale=target.scale,angle=target.angle}}
+            if previousPiles[instance.uid]or openingHand then
+                -- AbstractPlayer.draw/CardGroup.moveToHand start at the draw pile,
+                -- at .12 against the source's ordinary .75 hand scale.
+                local pile=previousPiles[instance.uid]
+                if pile=='discard'and recentDrawOrigins[instance.uid]then pile='draw'end
+                local start=pile=='discard'and L.discardPile.position
+                    or pile=='exhaust'and{L.topBar.exhaustIcon[1],L.topBar.y}or L.drawPile.position
+                entry.current={x=start[1],y=start[2],scale=0.12/0.75,angle=0}
+            end
+            handPoses[instance.uid]=entry
+        end
+        entry.box,entry.target,entry.visible,entry.hot=box,target,true,hot
+        if selected~=nil then entry.selected=selected end
+        applyHandPose(entry,handGeometryOwner)
+        if handPaint~=paint then return end
+        return {entry.current.x,entry.current.y}
+    end
+    local function writeName(box, card)
+        local instance = card.instance
+        CardDisplay.writeTitle(box:GetChild("name"), card.display.name, card.upgraded,
+            repeatCount(card.definition, instance),box:GetChild("type"),
+            typeNames[card.definition.type] or card.definition.type)
+        ink(box:GetChild("name"), titleInk)
+    end
+
+    local function writeDetails(box, card, battle, aimUid, aimTarget)
+        local definition, enabled = card.definition, card.playable
+        local text = bodyText(view,card,battle,aimUid,aimTarget)
+        CardDisplay.writeBody(box:GetChild("label"), text,box)
+        ink(box:GetChild("label"), Theme.cardSkin.text.body or C.text)
+        box:GetChild("cost").text = card.missing and '—' or costText(definition)
+        ink(box:GetChild("cost"), enabled and C.energy or C.danger)
+        tint(box:GetChild("costDisc"), enabled and C.energy or C.energyEmpty)
+    end
+
+    local function writeBorder(box, definition, enabled, hot)
+        tint(box:GetChild("border"), hot and C.goldBright
+            or enabled and (C.rarity[definition.rarity] or C.line) or C.line)
+    end
+
+    local function writeFrame(box, card, hovered)
+        local definition, enabled = card.definition, card.playable
+        writeBorder(box, definition, enabled, card.selected or hovered)
+        -- The title banner and its rule carry rarity, as on the original cards.
+        M.paintBanner(box,definition,tint)
+        tint(box:GetChild("nameRule"), C.rarity[definition.rarity] or C.line)
+        tint(box:GetChild("artPlate"), enabled and (C.cardType[definition.type] or C.panelRaised) or C.panelSunken)
+        CardDisplay.writeArt(box:GetChild("art"), definition, picture,box)
+        if view.active==false then CardDisplay.clearNativeArt(box)
+        else CardDisplay.writeNativeArt(box,definition,card.display.nativeArt,controls.platform,box:GetChild('art'),
+            card.instance and card.instance.uid)end
+    end
+
+    local function place(box, card, context, i, hovered)
+        local pose
+        if context.reward and not context.fighting then
+            pose = placeReward(box, #context.rewards, i, view.rewardView.cards[i], view.hover == i)
+        else
+            local count = context.fighting and #context.battle.hand or #context.rewards
+            local hot=card.selected or hovered
+            if card.instance then pose=handPose(box,card.instance,count,i-1,hot,card.selected)
+            else pose=placeCard(box,count,i-1,hot) end
+        end
+        if card.instance and pose then view.cardPositions[card.instance.uid] = pose end
+    end
+
+    local function slotCard(context, instance, id, slot)
+        local definition=cardDefinition(context.data, context.battle, instance, id)
+        local display=context.presentation[id]
+        local missing,upgraded
+        if context.reward then definition,display,missing,upgraded=rewardFace(context,definition,display,id,slot)
+        else assert(display,'missing card presentation '..id);upgraded=instance and instance.upgraded end
+        local playable,reason=not missing and context.reward,nil
+        if not missing and not context.reward then
+            playable,reason=Combat.canPlay(context.battle,instance.uid,view.target)
+        end
+        return {
+            instance = instance,
+            definition = definition,display = display,missing=missing,upgraded=upgraded,
+            -- Temporary busy/overlay input locks must not invent rule warnings.
+            playable = playable,enabled = context.active and playable,blockReason=reason,
+            selected = instance and instance.uid == view.selected,
+        }
+    end
+
+    local function writeSkin(box,card,context,hovered)
+        local base=card.instance and context.battle.catalog.cards[card.instance.cardId] or card.definition
+        local printed=card.upgraded and base.upgrade and base.upgrade.cost or base.cost
+        CardSkin.apply(box,card.definition,controls.platform,{dim=not card.playable,selected=card.selected or hovered,
+            cost=card.definition.cost,baseCost=printed,blockReason=card.blockReason,surfaceScope='battle'})
+        if Theme.presentationProfile=='official-assets-first' then
+            local rim=assert(box:GetChild('nativePlayableRim'),'official playable rim is required')
+            local ready=context.active and canAimCard(card,context.battle)
+            rim:SetVisible(ready)
+            CardGlow.bind(box,rim,ready,controls.platform,card.selected,card.instance and card.instance.uid or 'preview')
+        end
+    end
+
+    local function renderSlot(context, i, aimUid, aimTarget)
+        local paint=handPaint
+        local box = child("card" .. i)
+        if Theme.presentationProfile=='official-assets-first' then
+            trackGlowBox(glowBoxes,i,box)
+        end
+        local instance = context.fighting and context.battle.hand[i]
+        local id = instance and instance.cardId or context.rewards[i]
+        box:SetVisible(id ~= nil and id ~= false)
+        if handPaint~=paint then return end
+        if not id then CardGlow.clear(box);CardDisplay.clearNativeArt(box);return end
+        local card = slotCard(context, instance, id, i)
+        writeName(box, card)
+        writeDetails(box, card, context.battle, aimUid, aimTarget)
+        local hovered = view.hover == i and (context.reward or context.active and controls.handHoverReady())
+        writeFrame(box, card, hovered)
+        writeSkin(box,card,context,hovered)
+        place(box, card, context, i, hovered)
+        return card, (card.selected or hovered) and box or nil
+    end
+
+    local function suspendHand()
+        handPaint=handPaint+1
+        if not handSuspended then handSuspended=releaseCoveredHand(child) end
+    end
+    local function renderCards(data, presentation, battle, fighting, active, reward, picking)
+        handPaint=handPaint+1
+        local paint=handPaint
+        handSuspended=false
+        local context = { data = data, presentation = presentation, battle = battle, fighting = fighting,run=view.run,
+            active = active, reward = reward, rewards = picking and Run.rewardOptions(view.run) or {} }
+        local aimUid, aimTarget = currentAim(view,dragTarget)
+        local current,turn,count=handMetadata(view,fighting)
+        syncHandViewport(current)
+        handTurn,handCount=turn,count
+        recentDrawOrigins,eventTail=reshuffledOrigins(fighting and battle,eventTail)
+        for _,entry in pairs(handPoses) do entry.visible=false end
+        view.cardPositions = {}
+        local playable, selectedBox = false, nil
+        for i = 1, 10 do
+            local card, hotBox = renderSlot(context, i, aimUid, aimTarget)
+            if handPaint~=paint then return handPlayable end
+            if card then playable = playable or card.enabled end
+            selectedBox = hotBox or selectedBox
+        end
+        for uid,entry in pairs(handPoses) do if not entry.visible then handPoses[uid]=nil end end
+        previousPiles=pileMembership(fighting and battle)
+        openingHand=false
+        handPlayable=playable
+        if selectedBox then selectedBox:SetAsLastSibling() end
+        return playable
+    end
+    local function geometryPorts()
+        return {battle=handBattle,turn=handTurn,count=handCount,width=handWidth,height=handHeight,poses=handPoses,child=child}
+    end
+    local function refreshSlotFocus(battle, instance, slot, hovered, paint)
+        local entry=handPoses[instance.uid]
+        local selected=instance.uid==view.selected
+        local hot=selected or hovered
+        local poseChanged=entry.hot~=hot
+        if poseChanged then
+            local box,definition=entry.box,Combat.cardDefinition(battle,instance)
+            local position=handPose(box,instance,#battle.hand,slot-1,hot)
+            -- Native setters can return after a nested render reused the slot.
+            if handPaint~=paint then return false end
+            view.cardPositions[instance.uid]=position
+            if not CardSkin.paintFocus(box,definition,hot,tint) then
+                writeBorder(box,definition,Combat.canPlay(battle,instance.uid,view.target),hot)
+            end
+        end
+        if entry.selected~=selected then
+            local rim=entry.box:GetChild('nativePlayableRim')
+            CardGlow.bind(entry.box,rim,rim.visible,controls.platform,selected,instance.uid)
+            entry.selected=selected
+        end
+        return poseChanged
+    end
+    local function refreshHandFocus(battle)
+        -- Reconcile the previous projection even when the old focus token has
+        -- already been dropped by an input callback.
+        local hovered=controls.handHoverReady() and view.hover
+        handPaint=handPaint+1
+        local paint=handPaint
+        local changed=false
+        for slot,instance in ipairs(battle.hand) do
+            changed=refreshSlotFocus(battle,instance,slot,slot==hovered,paint) or changed
+            if handPaint~=paint then return false end
+        end
+        if changed then raiseHand(battle,handPoses) end
+        return handPaint==paint
+    end
+    local function refreshHover()
+        local battle=localBattle(view)
+        if not battle or not matchingHand(view,battle,geometryPorts()) or view.info or view.carry
+            or view.gesture and view.gesture.moving or child('dragLayer').visible then return false end
+        return refreshHandFocus(battle)
+    end
+
+    local renderDrag, advanceAim = dragProjection(view, controls, function(uid) return handPoses[uid] end)
+    local function aimContext(battle)
+        return {data=view.data,presentation=view.presentation,battle=battle,fighting=true,run=view.run,active=true,rewards={}}
+    end
+    local function refreshRetiredDrag(g)
+        local battle=localBattle(view)
+        if not battle or view.info or not matchingHand(view,battle,geometryPorts()) then return false end
+        local instance=battle.hand[g.slot]
+        if g.battle~=battle or g.turn~=battle.turn or not instance or g.uid~=instance.uid then return false end
+        local context=aimContext(battle)
+        if not refreshHandFocus(battle) then return false end
+        local paint=handPaint
+        renderSlot(context,g.slot)
+        if handPaint~=paint then return false end
+        raiseHand(battle,handPoses)
+        controls.renderAimActors(context)
+        controls.renderPlayArea(context)
+        renderDrag()
+        return handPaint==paint
+    end
     local function refreshAim(g,valid,target,aiming)
         local battle=localAimBattle(view,geometryPorts(),g)
         if not battle or view.info or not controls.renderAimActors then return false end
         -- Fresh card values for the owned UID; no retained core snapshot/preview.
-        local context={data=view.data,presentation=view.presentation,battle=battle,fighting=true,run=view.run,active=true,rewards={}}
+        local context=aimContext(battle)
+        if not refreshHandFocus(battle) then return false end
+        local paint=handPaint
         controls.renderAimActors(context)
+        if handPaint~=paint then return false end
         local _,top=renderSlot(context,g.slot,g.uid,target)
+        if handPaint~=paint then return false end
         if top then top:SetAsLastSibling()end
         renderDrag(valid,target,aiming,true)
-        return true
+        return handPaint==paint
     end
     local function update(dt)
         if handSuspended then return end
@@ -611,9 +689,11 @@ function M.new(view, controls)
         end
     end
     local function destroy()
+        handPaint=handPaint+1
         for _,box in pairs(glowBoxes)do CardGlow.clear(box)end
         glowBoxes={}
     end
-    return { renderCards = renderCards, suspendHand = suspendHand, renderDrag = renderDrag, refreshHover=refreshHover, refreshAim=refreshAim, update = update, destroy=destroy }
+    return { renderCards = renderCards, suspendHand = suspendHand, renderDrag = renderDrag, refreshHover=refreshHover,
+        refreshAim=refreshAim, refreshRetiredDrag=refreshRetiredDrag, update=update, destroy=destroy }
 end
 return M
