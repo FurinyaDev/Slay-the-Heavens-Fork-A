@@ -3,12 +3,31 @@ local Combat = require("abyss_combat")
 local Theme = require("abyss_theme")
 local RewardOwner = require("abyss_battle_reward_owner")
 local Pointer = require('abyss_pointer_input')
+local Viewport = require('abyss_viewport')
 local M = {}
 local L = Theme.layout
 local function needsTarget(state, instance)
     -- Ask the core to validate the same card with and without a target.
     local _, reason = Combat.canPlay(state, instance.uid, nil)
     return reason == "invalid_target"
+end
+local function endTurnPoint(owner, host, event, position)
+    if type(position) ~= "function" then return true end
+    local baseWidth, baseHeight = table.unpack(Theme.canvas.base)
+    local width, height = owner.canvasWidth or baseWidth, owner.canvasHeight or baseHeight
+    local rawX, rawY = position(event)
+    local x, y, invalid = Viewport.toStage(rawX, rawY, width, height)
+    if invalid then return false end
+    local turn = L.endTurn
+    -- Generated run layouts pin this button to the right edge of the fitted stage.
+    local shift = host.options.embedded and (width / Viewport.scale(width, height) - baseWidth) / 2 or 0
+    return (not x or math.abs(x - turn.position[1] - shift) <= turn.size[1] / 2)
+        and (not y or math.abs(y - turn.position[2]) <= turn.size[2] / 2)
+end
+local function mobileEndTurnPointer(owner, host, event)
+    if not event or not host.platform.touchScreen or not host.platform.touchScreen() then return true end
+    return event.dragging ~= true and endTurnPoint(owner, host, event, event.GetUIPos)
+        and endTurnPoint(owner, host, event, event.GetPressUIPos)
 end
 -- Explicit ports preserve the approved implementation without a shared constructor closure.
 function M.install(owner, ownership, host, dependencies)
@@ -53,9 +72,19 @@ function M.install(owner, ownership, host, dependencies)
         return math.abs(x) <= Theme.canvas.base[1] / 2 and math.abs(y) <= Theme.canvas.base[2] / 2
     end
     local function fieldReleaseValid(name, held, event)
+        if name == "endTurn" then return mobileEndTurnPointer(owner, host, event) end
         local x, y, invalidPoint = dependencies.point(event)
         return name ~= "playArea" or not invalidPoint and (not x or insideField(held, x, y)
             and (not held.x or (x-held.x)^2+(y-held.y)^2 < D.threshold^2))
+    end
+    local function takeActionRelease(name, input, event)
+        local observed = name == "playArea" and ownership.fieldPointerObserved
+            or name ~= "playArea" and ownership.actionPointerObserved
+        if not observed then return true end
+        local released = input.released
+        if not released or released.touch ~= (event and event.touchId) then return false end
+        input.released = nil
+        return dependencies.actionReady(released)
     end
     local function bind(name, fn)
         local control, input = dependencies.child(name), {}
@@ -67,12 +96,8 @@ function M.install(owner, ownership, host, dependencies)
         control:AddCursorEventListener(host.clickEvent, function(event)
             if Pointer.blocked(host.platform)then return false end
             if dismissPowerTip() or dependencies.swallowed(event) then return end
-            if name == "playArea" and ownership.fieldPointerObserved or name ~= "playArea" and ownership.actionPointerObserved then
-                local released = input.released
-                if not released or released.touch ~= (event and event.touchId) then return end
-                input.released = nil
-                if not dependencies.actionReady(released) then return end
-            end
+            if not takeActionRelease(name, input, event)
+                or name == "endTurn" and not mobileEndTurnPointer(owner, host, event) then return end
             if not dependencies.consumeReleasedDragClick(event) and not owner.suppressClick and not owner.gesture then return fn(event) end
         end)
         if owner.dragEnabled then
@@ -81,6 +106,7 @@ function M.install(owner, ownership, host, dependencies)
                 local dismissed = dismissPowerTip() or dependencies.down(event)
                 input.held, input.released = nil, nil
                 if dismissed then return end
+                if name == "endTurn" and not mobileEndTurnPointer(owner, host, event) then return end
                 local g = actionToken(name, event)
                 if not g.invalidPoint and dependencies.actionReady(g) then input.held = g end
             end)

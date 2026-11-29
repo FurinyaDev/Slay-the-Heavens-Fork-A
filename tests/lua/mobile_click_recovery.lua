@@ -20,4 +20,41 @@ do
   p:GetChild('cardReward').click();assert(u.rewardScreen=='cards')
   p:GetChild('skip').click();assert(u.rewardScreen=='list')
 end
-print('LUA_MOBILE_CLICK_RECOVERY 2 passed')
+
+local function turnControls()
+  local host,ui,panel,_,_,drain=H.setup(nil,nil,{touchScreen=function()return true end})
+  local turn=panel:GetChild('endTurn')
+  local discard=panel:GetChild('discardIcon')
+  local hit=discard:GetChild('hit')
+  -- The generated battle HUD anchors these controls to the right of the canvas.
+  local turnPoint={ui.canvasWidth+turn.anchoredPositionX,ui.canvasHeight/2+turn.anchoredPositionY}
+  local discardPoint={ui.canvasWidth+discard.anchoredPositionX+hit.anchoredPositionX,
+    ui.canvasHeight/2+discard.anchoredPositionY+hit.anchoredPositionY}
+  return host,turn,hit,turnPoint,discardPoint,drain
+end
+local function touch(id,point,origin)
+  return {touchId=id,GetUIPos=function()return table.unpack(point)end,
+    GetPressUIPos=origin and function()return table.unpack(origin)end}
+end
+do
+  local host,turn,_,turnPoint,discardPoint,drain=turnControls()
+  local inside=touch(7,turnPoint,turnPoint)
+  turn.listeners.down(inside)
+  turn.listeners.up(touch(7,discardPoint,turnPoint))
+  turn.click(inside)
+  assert(host.run.combat.turn==1,'a release on the discard pile must cancel end turn')
+  turn.listeners.up(inside);turn.click(inside)
+  assert(host.run.combat.turn==1,'a repeated touch cannot revive the rejected release')
+  turn.listeners.down(inside);turn.listeners.up(inside);turn.click(inside);drain()
+  assert(host.run.combat.turn==2,'a fresh same-touch gesture inside the button must work')
+end
+do
+  local host,turn,discard,turnPoint,discardPoint,drain=turnControls()
+  discard.listeners.down(touch(8,discardPoint,discardPoint))
+  local foreign=touch(8,turnPoint,discardPoint)
+  turn.listeners.up(foreign);turn.click(foreign)
+  assert(host.run.combat.turn==1,'a click with a discard-pile origin must not use the end-turn fallback')
+  turn.click(touch(9,turnPoint));drain()
+  assert(host.run.combat.turn==2,'a click-only button may supply no press position')
+end
+print('LUA_MOBILE_CLICK_RECOVERY 4 passed')
