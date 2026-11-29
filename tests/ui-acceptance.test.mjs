@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { sha256 } from '../scripts/evidence-files.mjs';
-import { loadUiReferences } from '../scripts/check-ui-references.mjs';
+import { loadUiReferences, reusedReference } from '../scripts/check-ui-references.mjs';
 import { approvedDesignDigest, criticalUiChecks, reviewUiAcceptance, uiCandidateTargetVersion } from '../scripts/verify-ui-acceptance.mjs';
 
 test('UI proof accepts complete decoded fixture and rejects missing fields, changed images and invalid reviews',()=>{
@@ -104,6 +104,18 @@ test('published menu approval accepts its recorded reference image and rejects a
   manifest.screens.menu.baseline = otherImage;
   manifest.screens.menu.baselineHash = otherHash;
   assert(errors().some(error => error.includes('approved screen reference required')));
+});
+
+test('new links and hash references may not reuse a retired approval image', () => {
+  const approved = loadUiReferences().find(row => row.acceptanceScreen === 'menu');
+  const retired = {...approved, acceptanceScreen: undefined, status: 'SUPERSEDED'};
+  const source = 'docs/design/UI_DESIGN.md';
+  const image = approved.acceptanceImage;
+  const pathMatch = reusedReference('[旧图](../evidence/sts1-main-menu-20261121/original-sts1-reference.jpg)', source, [retired]);
+  const shaMatch = reusedReference(image.sha256, 'PR description', [retired]);
+  assert.deepEqual(pathMatch?.reference, image);
+  assert.deepEqual(shaMatch?.reference, image);
+  assert.deepEqual(reusedReference(approved.reference.path, source, [retired])?.reference, approved.reference);
 });
 
 test('v2.2 uses its registered design and checks the approved selection contents', () => {

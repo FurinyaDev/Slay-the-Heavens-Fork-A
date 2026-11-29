@@ -131,9 +131,12 @@ export function guardHistory(before, after) {
 export function reusedReference(line, path, inactive) {
   try { line = decodeURIComponent(line); } catch { /* Keep the literal input. */ }
   const tokens = line.match(/[\w.\/:%-]+/g) ?? [];
-  return inactive.find(row => tokens.some(token => token === row.reference.sha256 ||
-    token === row.reference.path || token.endsWith('/' + row.reference.path) ||
-    posix.normalize(posix.join(posix.dirname(path), token)) === row.reference.path));
+  for (const row of inactive) {
+    const reference = referenceFiles(row).find(file => tokens.some(token => token === file.sha256 ||
+      token === file.path || token.endsWith('/' + file.path) ||
+      posix.normalize(posix.join(posix.dirname(path), token)) === file.path));
+    if (reference) return {status: row.status, reference};
+  }
 }
 
 const layoutFile = /^scripts\/(?:.*(?:layout|scene|hud|card-face|chrome)|potion-slot-visual)\.mjs$/;
@@ -177,9 +180,9 @@ function checkChanges(base, rows, body) {
     if (body !== undefined) requireValue(declared.some(matches), 'Visual change needs a matching UI-Design declaration: ' + label);
   };
   const checkLinks = (line, path) => {
-    const row = reusedReference(line, path, inactive);
-    if (row && path === mediaManifestPath && documentedArchiveLine(line, row.reference)) return;
-    requireValue(!row, 'New reference to ' + row?.status + ' UI asset in ' + path + ': ' + row?.reference.path);
+    const hit = reusedReference(line, path, inactive);
+    if (hit && path === mediaManifestPath && documentedArchiveLine(line, hit.reference)) return;
+    requireValue(!hit, 'New reference to ' + hit?.status + ' UI asset in ' + path + ': ' + hit?.reference.path);
   };
   for (const line of bodyLines) checkLinks(line, 'PR description');
   for (const path of changed.filter(relevant)) {
