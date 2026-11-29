@@ -2,6 +2,7 @@
 -- Transactions and gesture ownership stay with abyss_node_ui / abyss_nodes.
 local Run = require("abyss_run")
 local Shop = require('abyss_shop')
+local CardSkin = require('abyss_card_skin')
 local Purge = require('abyss_purge_candidates')
 local Theme = require("abyss_theme")
 local number = require("abyss_numbers").integer
@@ -110,11 +111,19 @@ function M.new(controller, ui)
         end, name, '', offerNotice("card", offer, name), availability.attention)
     end
 
-    local selectedCards = {}
-    local function paintCardSlot(box, price, offer, availability, selected)
-        fillCard(box, offer.id, offer.upgraded==true, { dim = offer.sold or availability.poor or offer.unavailable,
+    local selectedCards,cardFaces={},{}
+    local function sameCardFace(slot,box,offer)
+        local face,display=cardFaces[slot],self.presentation[offer.id]
+        return face and face.box==box and box.alive~=false and face.display==display
+            and face.nativeArt==(display and display.nativeArt)
+    end
+    local function paintCardSlot(slot, box, price, offer, availability, selected)
+        local dim=offer.sold or availability.poor or offer.unavailable
+        local display=self.presentation[offer.id]
+        local definition=fillCard(box, offer.id, offer.upgraded==true, { dim = dim,
             veil = offer.sold, stamp = cardStamp(offer), reason = cardStamp(offer) or availability.poor and '金币不足' or nil,
             selected = selected, templateKind = 'attack', shop = true })
+        cardFaces[slot]={box=box,definition=definition,dim=dim,display=display,nativeArt=display and display.nativeArt}
         if offer.unavailable then writeMissingCard(box, offer) end
         fillPrice(price, offer.price, availability.price)
         if offer.sale and not offer.sold and not offer.unavailable then
@@ -134,8 +143,8 @@ function M.new(controller, ui)
         local selected = selection:isSelected('shopView/card' .. i) == true
         if staged then
             ui.reuseCard(box)
-        elseif paint or selectedCards[i] ~= selected then
-            paintCardSlot(box, price, offer, availability, selected)
+        elseif paint or selectedCards[i] ~= selected or not sameCardFace(i,box,offer) then
+            paintCardSlot(i, box, price, offer, availability, selected)
             selectedCards[i] = selected
         else ui.reuseCard(box) end
         local flow = self.run.nodeFlow
@@ -295,7 +304,9 @@ function M.new(controller, ui)
             shelves[category], offers[category] = shelf, {}
             for slot, offer in ipairs(shelf) do offers[category][slot] = offer end
         end
-        return {view = view, actions = self.actions, flow = flow, shelves = shelves, offers = offers}
+        local run=self.run
+        return {view = view, actions = self.actions, flow = flow, shelves = shelves, offers = offers,
+            deck=run.deck,deckCount=#run.deck,potionCount=Run.potionCount(run),relicCount=#run.relics}
     end
     local function sameOffers(category, shelf)
         if bound.shelves[category] ~= shelf then return false end
@@ -341,7 +352,7 @@ function M.new(controller, ui)
         local box,price=ui.product('card'..slot),ui.product('price'..slot)
         show(box,offer~=nil);show(price,offer~=nil)
         if offer then
-            paintCardSlot(box,price,offer,offerState(offer),false)
+            paintCardSlot(slot,box,price,offer,offerState(offer),false)
         end
         if warming==progress and bound==owned then
             selectedCards[slot]=false
@@ -350,10 +361,36 @@ function M.new(controller, ui)
         end
     end
 
+    local function paintFocus(q,selected)
+        if not q or q.category~='cards' then return end
+        local face=cardFaces[q.slot]
+        local box,definition=face.box,face.definition
+        if not CardSkin.paintFocus(box,definition,selected,ui.tint) then
+            ui.tint(box:GetChild('border'),selected and C.goldBright or face.dim and C.line or C.rarity[definition.rarity] or C.line)
+        end
+        selectedCards[q.slot]=selected
+    end
+    local function sameResources(run)
+        return run.deck==bound.deck and #run.deck==bound.deckCount
+            and Run.potionCount(run)==bound.potionCount and #run.relics==bound.relicCount
+    end
+    local function refreshFocus(previous)
+        local run,owned=self.run,bound
+        if not run or warming or not self.visible or not self.shopOpen or self.mode~='main'
+            or run~=self.renderRun or self.map~=self.renderMap or not current() or not sameResources(run) then return false end
+        for i,offer in ipairs(run.nodeFlow.cards) do
+            if not sameCardFace(i,ui.product('card'..i),offer) then return false end
+        end
+        paintFocus(previous,false)
+        if bound~=owned then return false end
+        paintFocus(selection.selected,true)
+        return bound==owned
+    end
     local function invalidate()
         previousRun, previousNode, previousQuote, bound, warming = nil,nil,nil,nil,nil
+        cardFaces={}
     end
-    return render, current, invalidate, prepare, function()return warming==nil end
+    return render, current, invalidate, prepare, function()return warming==nil end, refreshFocus
 end
 
 return M

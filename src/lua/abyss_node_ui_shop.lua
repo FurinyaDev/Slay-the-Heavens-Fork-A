@@ -241,11 +241,33 @@ function M.install(ctx)
 
     ctx.self.merchant = ctx.merchant
 
-    ctx.shopSelection = ShopSelection.new(ctx.self, ctx.child('shopView'), ctx.options)
-    ctx.renderShop,ctx.shopQuoteCurrent,ctx.invalidateShopVisuals,ctx.prepareShop,ctx.shopVisualsReady=ShopUI.new(ctx.self,{
+    local refreshFocus
+    local function refreshSelection(previous)
+        local self=ctx.self
+        local view,actions=self.view,self.actions
+        local function sameProjection() return self.visible and self.view==view and self.actions==actions end
+        if not refreshFocus(previous) then
+            if sameProjection() then self:render() end
+            return
+        end
+        ctx.resetButtons(true)
+        if not sameProjection() then return end
+        ctx.shopSelection:refresh(ctx.action)
+        if not sameProjection() then return end
+        ctx.refreshNodeNotice(view.node,true,'','shopView')
+        if not sameProjection() then return end
+        local backLabel,confirmLabel,enabled,buy,_,observe=ctx.shopFooter()
+        ctx.bindFooter(back,ctx.child('confirm'),backLabel,confirmLabel,enabled)
+        if not sameProjection() then return end
+        ctx.action('confirm',enabled,buy,nil,nil,observe)
+        self.failed=false
+    end
+
+    ctx.shopSelection = ShopSelection.new(ctx.self, panel, ctx.options,refreshSelection)
+    ctx.renderShop,ctx.shopQuoteCurrent,ctx.invalidateShopVisuals,ctx.prepareShop,ctx.shopVisualsReady,refreshFocus=ShopUI.new(ctx.self,{
         deferHiddenProducts=ctx.options.deferHiddenShopProducts,
         selection = ctx.shopSelection,
-        child = ctx.child, product = ctx.shopControl, reuseCard = ctx.reuseShopFace, show = ctx.show, state = ctx.state, ink = ctx.ink, picture = ctx.picture,relicPicture=ctx.relicPicture,
+        child = ctx.child, product = ctx.shopControl, reuseCard = ctx.reuseShopFace, show = ctx.show, state = ctx.state, ink = ctx.ink, tint = ctx.tint, picture = ctx.picture,relicPicture=ctx.relicPicture,
         fillCard = ctx.fillCard, cardName = ctx.cardName, relicName = ctx.relicName, relicText = ctx.relicText,
         action = ctx.action, pageArrows = ctx.pageArrows,
         commit = function(...) return ctx.commit(...) end,
