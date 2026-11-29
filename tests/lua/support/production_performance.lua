@@ -87,6 +87,9 @@ local function decoded(art)
     return count
 end
 local function expectMenu(stage)
+    if host.visualQuality then
+        assert(host.visualQuality.current=='B' and host.visualQuality.factory,'formal mobile Host rendered unbound material shells')
+    end
     assert(host.mode=='menu' and not host.run and stage:GetChild('menuPanel').visible,'formal menu missing')
 end
 
