@@ -1,5 +1,5 @@
 import test from'node:test';import assert from'node:assert/strict';import{withNativeXyzRotations}from'../scripts/native-ui-rotations.mjs';
-import{preserveSimulatorRotations}from'../scripts/native-simulator-importer.mjs';
+import {preserveSimulatorImages,preserveSimulatorRotations} from '../scripts/native-simulator-importer.mjs';
 import {mkdtempSync,mkdirSync,rmSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {installNativeToolchainFixture} from './helpers/native-toolchain-fixture.mjs';
@@ -30,6 +30,32 @@ test('independent simulator import retains X/Y while preserving the original sca
  assert.deepEqual(adapted.read({rotation:{x:20,y:0,z:31}}),{rotation:[20,0,31]});
  assert.throws(()=>adapted.read({rotation:{x:NaN}}),/Invalid/);
  assert.throws(()=>preserveSimulatorRotations(source.replace('if(turn)out.rotation=turn;','')),/schema changed/);
+});
+
+test('simulator import preserves gallery modes and children of native rectangular clip masks',async()=>{
+ const source=`export function read(node){
+  const kind=node.kind,out={kind},say=()=>{},kids=node.children??[];
+  if(kind==='image'){
+    if((node.imageSource??'StaticReference')!=='StaticReference')say('external image');
+    else if(Number.isInteger(node.imageId)&&node.imageId>=100000)out.image=node.imageId;
+    if(node.enableMask)out.mask=true;
+    if(node.opacity!==undefined)out.opacity=node.opacity;
+  }
+  if(kids.length){if(kind==='container'||kind==='presetButton')out.children=kids;else say('discarded');}
+  return out;
+ }`;
+ const transformed=preserveSimulatorImages(source);
+ const {read}=await import('data:text/javascript;base64,'+Buffer.from(transformed).toString('base64'));
+ for(const [input,output] of [['Basic','basic'],['Stretch','stretch']]){
+  assert.equal(read({kind:'image',imageId:105077,imageType:input}).imageType,output);
+ }
+ assert.equal(read({kind:'image',imageId:100001,imageType:'Stretch'}).imageType,undefined);
+ assert.equal(read({kind:'image',imageId:105077,imageType:'Stretch',imageSource:'Prefab'}).imageType,undefined);
+ const mask={kind:'image',imageId:100001,enableMask:true,opacity:0,children:[{name:'bossInkHost'},{name:'bossRing'}]};
+ assert.deepEqual(read(mask).children,mask.children);
+ assert.equal(read({...mask,opacity:1}).children,undefined);
+ assert.equal(read({...mask,imageId:100002}).children,undefined);
+ assert.throws(()=>preserveSimulatorImages(source.replace('>=100000','>0')),/schema changed/);
 });
 
 test('synthetic SDK rebuild boundary exercises the same strict XYZ loader adaptation',async t=>{
