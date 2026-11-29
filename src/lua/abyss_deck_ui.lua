@@ -10,13 +10,14 @@ local M = {}
 local Pointer = require('abyss_pointer_input')
 local RoundedButton = require('abyss_rounded_button')
 local Browser = require('abyss_deck_browser')
+local DeckCard = require('abyss_deck_card_presentation')
 local NativeArt = require('abyss_card_art_runtime')
 local BrowsePreview=require('abyss_card_browse_preview')
 local pileNames = {draw="抽牌堆",discard="弃牌堆",exhaust="消耗堆"}
 local rarityOrder = {basic=1,special=2,common=3,uncommon=4,rare=5,curse=6}
-local noPlayPreview = {}
 local NativeGrid = require('abyss_deck_grid')
 local typeNames = NativeGrid.typeNames
+local printedField = DeckCard.printedField
 
 local function bindPileReturn(deck, button, platform, cursor, clickEvent, revision)
     local hit,art=button:GetChild('hit'),button:GetChild('art')
@@ -138,14 +139,6 @@ local function frozenEye(run)
     return false
 end
 
--- Display grouping uses the printed metadata (including upgrade overrides).
--- Live combat adapters change effects, costs and playability, not these fields.
-local function printedField(printed,instance,field)
-    local upgraded=instance.upgraded and printed.upgrade
-    if upgraded and upgraded[field]~=nil then return upgraded[field] end
-    return printed[field]
-end
-
 local function pileCards(run, kind, presentation)
     local result, pile, copies = {}, run.combat[kind], {}
     -- Draw/Exhaust view screens copy with addToBottom; Discard uses its group directly.
@@ -189,14 +182,6 @@ local function permanentOrChoiceCards(run,choice)
         end
     end
     return cards
-end
-
-local function sameCard(a,b)
-    -- The previous card belongs to a detached snapshot. A newly copied table
-    -- field differs here and forces a fresh projection.
-    for key,value in pairs(a)do if b[key]~=value then return false end end
-    for key in pairs(b)do if a[key]==nil then return false end end
-    return true
 end
 
 local function setVisible(control,visible)
@@ -480,13 +465,6 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         binding.instance=instance
         if self.browserShell then binding.bodyText=bodyText end
     end
-    local function cardBody(display,definition,instance,battle)
-        if not battle then return CardDisplay.permanentText(display,definition,instance) end
-        -- V4 simulations require a hand card; a pile still gets live rules text.
-        local preview=self.pileKind and definition.originalV4 and noPlayPreview
-            or Combat.cardPreview(battle,instance,nil,definition)
-        return CardDisplay.combatText(display,definition,instance,preview,battle)
-    end
     local function paintDeckPalette(face,definition)
         face:GetChild("name").fontColor=colour(Theme.cardSkin.text.title)
         tint(face:GetChild("border"), Theme.color.rarity[definition.rarity] or Theme.color.line)
@@ -502,7 +480,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         local display = assert(presentation[instance.cardId], "missing deck presentation " .. instance.cardId)
         local face = control:GetChild("face")
         local binding = self.bindings[control]
-        local text=cardBody(display,definition,instance,battle)
+        local text=DeckCard.body(self.pileKind,display,definition,instance,battle)
         local base,selected,appearance=NativeGrid.cardLook(self,face,instance,display,definition,catalog,text)
         local accepted,artPending=paintGridCard(control,face,instance,display,definition,base,selected,text,binding,appearance,browserFit)
         local hit=NativeGrid.showHit(self,generation,control)
@@ -516,7 +494,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
     local function detailVersion(instance,display,state,battle)
         local definition=Combat.cardDefinition(state,instance)
         -- V4 combat tooltips retain printable rules in piles where no target is selected.
-        local text=cardBody(display,definition,instance,not definition.originalV4 and battle)
+        local text=DeckCard.body(self.pileKind,display,definition,instance,not definition.originalV4 and battle)
         return {instance=instance,definition=definition,text=text}
     end
     local function cardNotes(context,version)
@@ -635,64 +613,17 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         context.preview=not context.preview
         return false
     end
-    local function browserModel(instance,previous)
-        local battle=self.pileKind and self.battle
-        local display=assert(presentation[instance.cardId],'missing browser presentation')
-        local copyInput=not battle and {display.name,display.text or false,display.upgradeText or false,
-            display.combatText or false,display.upgradeCombatText or false}
-        if not battle and previous and previous.catalog==self.catalog and previous.display==display
-            and Browser.sameLook(previous.copyInput,copyInput) and sameCard(previous.instance,instance) then return previous end
-        local definition=Combat.cardDefinition(battle or {catalog=self.catalog},instance)
-        local printed=self.catalog.cards[instance.cardId]
-        local base=printedField(printed,instance,'cost')
-        local text=cardBody(display,definition,instance,battle)
-        return {definition=definition,display=display,instance=instance,text=text,base=base,
-            catalog=not battle and self.catalog,copyInput=copyInput,
-            look={definition.id,definition.type,definition.rarity or false,definition.color or false,
-                definition.originalV4 and definition.originalV4.role or false,display.name,not not instance.upgraded,
-                definition.repeatable and (instance.upgrades or 1) or false,definition.cost,definition.costMode or false,
-                base or false,not not self.pileView,not not self.browserShell,text}}
-    end
-    local function paintBrowser(entry,model,unchanged,current)
-        local face,definition,instance=entry.face,model.definition,model.instance
-        if not unchanged then
-            if entry.qualityTier and not entry.qualityBound then
-                CardSkin.bindBrowserTier(face,entry.qualityTier)
-                entry.qualityBound=true
-            end
-            CardDisplay.writeTitle(face:GetChild('name'),model.display.name,instance.upgraded,
-                definition.repeatable and (instance.upgrades or 1) or nil,face:GetChild('type'),typeNames[definition.type] or definition.type,browserFit)
-            if not current() then return end
-            if entry.bodyText~=model.text then
-                local _,accepted=CardDisplay.writeBody(face:GetChild('label'),model.text,face,browserFit,entry.parts)
-                assert(accepted~=false,'deck browser body geometry rejected')
-                if not current() then return end
-                entry.bodyText=model.text
-            end
-            face:GetChild('name').fontColor=colour(Theme.cardSkin.text.title)
-            if Theme.cardSkin.text.body then face:GetChild('label').fontColor=colour(Theme.cardSkin.text.body) end
-            face:GetChild('cost').text=definition.cost==-2 and '' or definition.costMode=='all_energy' and 'X' or tostring(definition.cost)
-            paintDeckPalette(face,definition)
-            assert(CardDisplay.writeArt(entry.art,definition,picture,face)~=false,'deck browser art geometry rejected')
-            if not current() then return end
-            CardSkin.apply(face,definition,platform,{cost=definition.cost,baseCost=model.base,
-                surfaceScope=self.pileView and 'battle' or 'deck',staticCost=self.browserShell,referenceParts=entry.parts,
-                templateKind=self.browserShell and 'attack' or nil,templateMaterials=self.browserShell})
-        end
-        if not current() then return end
-        if model.display.nativeArt then
-            entry.nativeArt=true
-            CardDisplay.writeNativeArt(face,definition,model.display.nativeArt,platform,entry.art,instance.uid)
-        elseif entry.art.visible~=true then
-            entry.art:SetVisible(true)
-        end
-    end
-    if pileGrid and platform.deckBrowser then
+    local function initBrowser()
+        if not pileGrid or not platform.deckBrowser then return end
         local viewport=official and Theme.layout.deckView.pileViewport or Theme.layout.deckView.viewport
-        pool=Browser.new(pileGrid,platform.deckBrowser,platform,clickEvent,viewport[4]/2-123,browserModel,paintBrowser,
+        local paint=DeckCard.browserPainter(self,platform,colour,picture,paintDeckPalette)
+        pool=Browser.new(pileGrid,platform.deckBrowser,platform,clickEvent,viewport[4]/2-123,
+            function(instance,previous)return DeckCard.browserModel(self,presentation,instance,previous)end,
+            function(entry,model,unchanged,current)return paint(entry,model,unchanged,current,browserFit)end,
             function(instance)return self:showCardDetails(instance)end)
         pool.preview=browsePreview.browser
     end
+    initBrowser()
     function self.syncRun(_,run)
         if browserRun==run then return end
         browserRun=run
