@@ -6,6 +6,7 @@ import {spawnSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {buildLuaData,luaString} from '../scripts/build-lua-data.mjs';
 import {buildUI} from '../scripts/build-ui.mjs';
+import {bindRefinedCardQuality,withRefinedCardQuality} from './helpers/refined-card-quality-host.mjs';
 const require=createRequire(import.meta.url);
 function lua(body){
  const result=spawnSync(process.execPath,[require.resolve('fengari-node-cli/src/lua-cli.js'),'-e',body],{encoding:'utf8',timeout:60000,maxBuffer:2*1024*1024});
@@ -298,9 +299,10 @@ test('official Host publishes painted map rooms immediately when ready and gates
  const out=mkdtempSync(join(base,'page-reveal-map-room-'));t.after(()=>rmSync(out,{recursive:true,force:true}));
  buildLuaData('data',join(out,'abyss_data.lua'));
  buildUI(out,undefined,{officialAssets:true,refinedReleaseMonsterArt:true,nativePageLifecycle:true});
+ bindRefinedCardQuality(out);
  const source=`package.path=${luaString(out.replaceAll('\\','/')+'/?.lua;src/lua/?.lua;')}..package.path`;
  lua(`${source}
-dofile('tests/lua/support/map_room_reveal.lua')
+${withRefinedCardQuality("dofile('tests/lua/support/map_room_reveal.lua')")}
 print('PAGE_REVEAL_PASS')`);
  for(const section of ['rooms','readiness','cancellation','fast','boss','treasure-return','return-readiness']){
    lua(`${source}

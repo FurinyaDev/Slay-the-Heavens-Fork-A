@@ -7,6 +7,7 @@ import {createRequire} from 'node:module';
 import './helpers/mobile-composite-intent.cases.mjs';
 import {buildUI} from '../scripts/build-ui.mjs';
 import {buildLuaData,luaString} from '../scripts/build-lua-data.mjs';
+import {bindRefinedCardQuality,withRefinedCardQuality} from './helpers/refined-card-quality-host.mjs';
 const require=createRequire(import.meta.url);
 
 test('refined Release keeps resting cards and their receivers clear of Guardian powers and legal encounters',t=>{
@@ -14,6 +15,7 @@ test('refined Release keeps resting cards and their receivers clear of Guardian 
  const out=mkdtempSync(join(base,'refined-status-clearance-'));t.after(()=>rmSync(out,{recursive:true,force:true}));
  buildLuaData('data',join(out,'abyss_data.lua'));
  buildUI(out,undefined,{officialAssets:true,refinedReleaseMonsterArt:true,nativePageLifecycle:true,experimentalCharacters:false});
+ bindRefinedCardQuality(out);
  const lua=require.resolve('fengari-node-cli/src/lua-cli.js');
  const path=out.replaceAll('\\','/')+'/?.lua;./src/lua/?.lua;;';
  const env={...process.env,LUA_PATH:path,LUA_PATH_5_3:path,LUA_INIT:'',LUA_INIT_5_3:''};
@@ -21,7 +23,9 @@ test('refined Release keeps resting cards and their receivers clear of Guardian 
   ['release_guardian_clearance','RELEASE_GUARDIAN_CLEARANCE_PASS'],
   ['release_enemy_clearance_matrix','RELEASE_ENEMY_CLEARANCE_MATRIX_PASS'],
  ]){
-  const result=spawnSync(process.execPath,[lua,'-e',`dofile('tests/lua/support/${fixture}.lua')`],{env,encoding:'utf8',timeout:60_000});
+  const execute=`dofile('tests/lua/support/${fixture}.lua')`;
+  const run=fixture==='release_guardian_clearance'?withRefinedCardQuality(execute):execute;
+  const result=spawnSync(process.execPath,[lua,'-e',run],{env,encoding:'utf8',timeout:60_000});
   assert.ifError(result.error);
   assert.equal(result.status,0,result.stdout+result.stderr);
   assert.ok(result.stdout.includes(marker),result.stdout);

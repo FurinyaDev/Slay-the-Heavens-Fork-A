@@ -5,6 +5,7 @@ local GameUI = require('abyss_game_ui')
 local Map = require('abyss_map')
 local Routes = dofile('tests/lua/support/map_routes.lua')
 local Portraits = require('abyss_traveler_portraits')
+local Quality = dofile('tests/lua/support/refined_card_quality_host.lua')
 local make, makePortraits = GameUI.new, Portraits.new
 local frame = 1/60
 
@@ -65,11 +66,12 @@ local function makeNativeHost()
     script={object=canvas,GetParam=function()return false end,
         EnableUpdate=function(self,value)self.updating=value end}
     Enum={CursorEventType={CursorClick='click',CursorDown='down',CursorUp='up'},ImageSource={StaticReference='static'},
+        ImageFillHorizontalType={Right='right'},
         Device={Mobile='mobile',Controller='controller',MobileController='mobile-controller'}}
     Color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end
     game={IsTestPlay=function()return true end,GetUICanvasSize=function()return width,720 end,
         InstantiateClientUIControl=function(...)
-            local control=actors.instantiate(...)
+            local control=Quality.instantiate(...) or actors.instantiate(...)
             assets.created=assets.created+1
             return control
         end,
