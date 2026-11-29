@@ -1217,25 +1217,6 @@ const nodeDestroyReplayContinuations=Object.freeze([
   ]
  },
  {
-  "path": "tests/helpers/replay-reviewed-selection.mjs",
-  "beforeSha256": "11050a9a7a6e5745e79a47812a5bca202bb72ffb299bcc2513909d7fb1cdca5d",
-  "beforeBlob": "d1d2fc39ca847a6335c0bfdfe74b8d89c28091b5",
-  "afterSha256": "feab866888dfc583417e08914d2c2b6b72df2a4204240e887acab9b9e4395950",
-  "afterBlob": "56132dfd15d96258319c7d0bd51c592a288e2cd7",
-  "hunks": [
-   {
-    "at": 0,
-    "before": "import assert from 'node:assert/strict';",
-    "after": "import {readCurrentNodeDestroy} from './hotfix-node-destroy-source.mjs';\nimport assert from 'node:assert/strict';"
-   },
-   {
-    "at": 32,
-    "before": "export function readSelectionProductionOwners(read,readOwner){\n read=readCurrentNeowSource(readCurrentRetirementSource(read));\n const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead(read,(path,raw)=>{",
-    "after": "export function readSelectionProductionOwners(read,readOwner){\n read=readCurrentNeowSource(readCurrentRetirementSource(readCurrentNodeDestroy(read)));\n const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead(read,(path,raw)=>{"
-   }
-  ]
- },
- {
   "path": "tests/helpers/ui-selection-current-source.mjs",
   "beforeSha256": "79cec7a62f06138a36446e7f1e280f16ef63202929c18921035eb4d61d84bb52",
   "beforeBlob": "18cfdae3ce53e9a57b9b6352437363e7d3aa96b3",
@@ -1546,6 +1527,114 @@ const rebuildFixtureReplay=Object.freeze([
  }
 ]);
 
+const detailReentryReplayContinuations=Object.freeze([
+ {
+  "path": "tests/helpers/release-enemy-clearance-source.mjs",
+  "beforeSha256": "613f7c3c3f60de0e224f25757205414f52e5b6244f7fbde7ac88c61a81f86d96",
+  "beforeBlob": "d22acca9f366189a244fc309398a5e2e887fdc2f",
+  "afterSha256": "7373991ff904c780de7d0b7ebf6091f8e8b6795cd782845d5d1ff269930e3d14",
+  "afterBlob": "559e42cf87d9a5f3e1fbb72c635afe37f0e34da9",
+  "hunks": [
+   {
+    "at": 6,
+    "before": "import {beforeHotfixHandFocusSource,hotfixHandFocusIdentity} from './hotfix-hand-focus-source.mjs';",
+    "after": "import {beforeHotfixDetailReentrySource,hotfixDetailReentryIdentity} from './hotfix-detail-reentry-source.mjs';\nimport {beforeHotfixHandFocusSource,hotfixHandFocusIdentity} from './hotfix-hand-focus-source.mjs';"
+   },
+   {
+    "at": 527,
+    "before": " const feedback=hotfixFeedbackPublicationIdentity(path,source);\n if(feedback)return feedback;\n const hotfix=hotfixCardReadingIdentity(path,source)??hotfixHandFocusIdentity(path,source);",
+    "after": " const hotfix=hotfixDetailReentryIdentity(path,source)??hotfixFeedbackPublicationIdentity(path,source)\n  ??hotfixCardReadingIdentity(path,source)??hotfixHandFocusIdentity(path,source);"
+   },
+   {
+    "at": 536,
+    "before": " source=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,source)));",
+    "after": " const prior=beforeHotfixDetailReentrySource(path,source);\n source=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,prior)));"
+   },
+   {
+    "at": 747,
+    "before": " raw=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,raw)));",
+    "after": " raw=beforeHotfixDetailReentrySource(path,raw);\n raw=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,raw)));"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/reviewed-selection-current-source.mjs",
+  "beforeSha256": "45894eaab59735f65157d0e6a29881a21d2ad6603cc471ac1871e1adac5c306d",
+  "beforeBlob": "4aac2ca34dbfc7ee1647a93dddfdafd4297641a4",
+  "afterSha256": "e9f9d1156df5125ec6c7d074d1fd72345ea46f87c1a721784e43012060776f8e",
+  "afterBlob": "fe3a8a5b03a0d32fde952c40cecd30198084c770",
+  "hunks": [
+   {
+    "at": 19,
+    "before": "import {beforeHotfixHandFocusSource,hotfixHandFocusPriorSha256} from './hotfix-hand-focus-source.mjs';",
+    "after": "import {readCurrentDetailReentrySource} from './hotfix-detail-reentry-source.mjs';\nimport {beforeHotfixHandFocusSource,hotfixHandFocusPriorSha256} from './hotfix-hand-focus-source.mjs';"
+   },
+   {
+    "at": 85,
+    "before": "  const feedback=beforeCurrentHotfixFeedbackPublication(path,raw);",
+    "after": "  const feedback=beforeCurrentHotfixFeedbackPublication(path,readCurrentDetailReentrySource(path,raw));"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/ui-selection-current-source.mjs",
+  "beforeSha256": "e1b7edb6cab517ea15ba0111c1eace5d35addfafc81d25ed6fbc57ddb527a6a4",
+  "beforeBlob": "0d2ba8d38afb6b08f9154fd120d05da08b629c10",
+  "afterSha256": "2f48e063da26d3109685382b17eaa55fb726e8f5b68d3901354e34faf45170e5",
+  "afterBlob": "3a59cba22374ff96ae58561de609cdbca561114a",
+  "hunks": [
+   {
+    "at": 13,
+    "before": "",
+    "after": "import {readCurrentDetailReentrySource} from './hotfix-detail-reentry-source.mjs';\n"
+   },
+   {
+    "at": 799,
+    "before": " if(path===returnedReadingReplayPath)source=beforeReceipt(path,beforeReceipt(path,beforeReleaseEnemyClearance(path,beforeHotfixNeowRender(path,source)),selectionRawEntranceReplay),returnedReadingReplay);",
+    "after": " if(path===returnedReadingReplayPath){\n  source=beforeHotfixRetirementSource(path,beforeHotfixNodeDestroy(path,source));\n  source=beforeReceipt(path,beforeReceipt(path,beforeReleaseEnemyClearance(path,beforeHotfixNeowRender(path,source)),selectionRawEntranceReplay),returnedReadingReplay);\n }"
+   },
+   {
+    "at": 914,
+    "before": "  assertHotfixCardReadingCurrent(path,beforeCurrentHotfixFeedbackPublication(path,raw,'fresh current production source: '));",
+    "after": "  const detail=readCurrentDetailReentrySource(path,raw);\n  assertHotfixCardReadingCurrent(path,beforeCurrentHotfixFeedbackPublication(path,detail,'fresh current production source: '));"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/fork-preflight-source.mjs",
+  "beforeSha256": "b16719981aa904c715fe2d38794996dabb772a01115528a051cc4b1916d9258f",
+  "beforeBlob": "5c6bcb9404a2b1d6bb19dd8ed3232458011fdc0f",
+  "afterSha256": "75637efab02643cc97c3cdd5c8e55d2e0d6b978c2521280822a4c2ff48446fa2",
+  "afterBlob": "36fd4134c0e41057ca31e440742c749bbb3a6543",
+  "hunks": [
+   {
+    "at": 14,
+    "before": "import {beforeVisualLegibility} from './visual-selection-source.mjs';",
+    "after": "import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';\nimport {beforeVisualLegibility} from './visual-selection-source.mjs';"
+   },
+   {
+    "at": 1720,
+    "before": "   raw=beforeHotfixRetirementSource(path,input);\n   assert.notStrictEqual(raw,input,'fresh complete integration source: '+path);",
+    "after": "   const prior=beforeHotfixNodeDestroy(path,input);\n   assert.notStrictEqual(prior,input,'fresh complete integration source: '+path);\n   raw=beforeHotfixRetirementSource(path,prior);\n   assert.notStrictEqual(raw,prior,'fresh complete integration source: '+path);"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/hotfix-node-destroy-source.mjs",
+  "beforeSha256": "62a330e8325f16175447ad421c6498ef25a1e11512a360620c8a879bb7db8042",
+  "beforeBlob": "37984167bee18797a43b23b2a36cdcf8eee0dcdd",
+  "afterSha256": "fddb46d4b7a38cd7f3d75e0930dcabe7463fde0e09013de736c8541be6fb8d73",
+  "afterBlob": "cbd740671f1a8858447a6efbcc5b628dc80a540d",
+  "hunks": [
+   {
+    "at": 291,
+    "before": " }",
+    "after": " },\n \"tests/helpers/replay-reviewed-selection.mjs\": {\n  \"path\": \"tests/helpers/replay-reviewed-selection.mjs\",\n  \"beforeSha256\": \"11050a9a7a6e5745e79a47812a5bca202bb72ffb299bcc2513909d7fb1cdca5d\",\n  \"beforeBlob\": \"d1d2fc39ca847a6335c0bfdfe74b8d89c28091b5\",\n  \"afterSha256\": \"feab866888dfc583417e08914d2c2b6b72df2a4204240e887acab9b9e4395950\",\n  \"afterBlob\": \"56132dfd15d96258319c7d0bd51c592a288e2cd7\",\n  \"hunks\": [\n   {\n    \"at\": 0,\n    \"before\": \"import assert from 'node:assert/strict';\",\n    \"after\": \"import {readCurrentNodeDestroy} from './hotfix-node-destroy-source.mjs';\\nimport assert from 'node:assert/strict';\"\n   },\n   {\n    \"at\": 32,\n    \"before\": \"export function readSelectionProductionOwners(read,readOwner){\\n read=readCurrentNeowSource(readCurrentRetirementSource(read));\\n const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead(read,(path,raw)=>{\",\n    \"after\": \"export function readSelectionProductionOwners(read,readOwner){\\n read=readCurrentNeowSource(readCurrentRetirementSource(readCurrentNodeDestroy(read)));\\n const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead(read,(path,raw)=>{\"\n   }\n  ]\n }"
+   }
+  ]
+ }
+]);
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -1585,7 +1674,7 @@ export const currentDetachedInputs=Object.freeze({
  ...Object.fromEntries(cardReadingReplayContinuations.map(row=>[row.path,row.afterSha256])),
  ...Object.fromEntries(retirementReplayContinuations.map(row=>[row.path,row.afterSha256])),
  ...Object.fromEntries(hudDeckReplayContinuations.map(row=>[row.path,row.afterSha256])),
- 'tests/helpers/replay-reviewed-selection.mjs':'11050a9a7a6e5745e79a47812a5bca202bb72ffb299bcc2513909d7fb1cdca5d',
+ 'tests/helpers/replay-reviewed-selection.mjs':'feab866888dfc583417e08914d2c2b6b72df2a4204240e887acab9b9e4395950',
  [feedbackClosureContinuation.path]:feedbackClosureContinuation.afterSha256,
  [feedbackSelectionContinuation.path]:feedbackSelectionContinuation.afterSha256,
  [feedbackClearanceContinuation.path]:feedbackClearanceContinuation.afterSha256,
@@ -1594,6 +1683,8 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/hotfix-node-destroy-source.mjs':'62a330e8325f16175447ad421c6498ef25a1e11512a360620c8a879bb7db8042',
  ...Object.fromEntries(nodeDestroyReplayContinuations.map(row=>[row.path,row.afterSha256])),
  ...Object.fromEntries(rebuildFixtureReplay.map(row=>[row.path,row.afterSha256])),
+ 'tests/helpers/hotfix-detail-reentry-source.mjs':'888ba407eee10be02022fee4cc0213427527b63d1e99823ad8fbeda8e2d26035',
+ ...Object.fromEntries(detailReentryReplayContinuations.map(row=>[row.path,row.afterSha256])),
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -1853,6 +1944,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ for(const row of detailReentryReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  for(const row of rebuildFixtureReplay)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforeHotfixNodeDestroy(path,raw);
  for(const row of nodeDestroyReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
