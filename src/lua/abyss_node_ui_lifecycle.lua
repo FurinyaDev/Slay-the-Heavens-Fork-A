@@ -83,7 +83,7 @@ function M.install(ctx)
         if require('abyss_relic_pending').owner(self.run) then self:render();return end
         local node = self.view and self.view.node
         if not node then return end
-        if ctx.options.enhancedRooms or stagedVisibleEvent(node) or node.type == 'shop' then self:render() end
+        if ctx.options.enhancedRooms or ctx.materials or ctx.scenery or stagedVisibleEvent(node) or node.type == 'shop' then self:render() end
     end
 
     function ctx.self:setVisible(value,retainPage,renderByHost)
@@ -95,6 +95,7 @@ function M.install(ctx)
                 ctx.invalidateShopVisuals()
                 ctx.campUI:hide()
                 if ctx.materials then ctx.materials:clear() end
+                if ctx.scenery then ctx.scenery:clear() end
                 for box in pairs(ctx.artFaces)do CardDisplay.clearNativeArt(box)end;ctx.artFaces={}
             end
         end

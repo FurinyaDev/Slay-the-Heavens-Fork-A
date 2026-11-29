@@ -4,7 +4,10 @@ local fixture=dofile('tests/lua/support/game_ui_fixture.lua')
 local control=H.control
 function H.control(spec,parent)
     if spec.kind=='grid' then return fixture.control(spec,parent) end
-    return control(spec,parent)
+    local box=control(spec,parent)
+    if spec.size then box.sizeDeltaX,box.sizeDeltaY=table.unpack(spec.size) end
+    if spec.position then box.anchoredPositionX,box.anchoredPositionY=table.unpack(spec.position) end
+    return box
 end
 local parts=require('room_parts')
 local tier,live,serial='history',{},0
@@ -40,6 +43,18 @@ local port={
         box.alive,live[box]=false,nil
     end,
 }
+local scenes={}
+local scenery={templates=require('room_scenery')}
+function scenery.instantiate(index,parent,name)
+    assert(index==scenery.templates[name].templateIndex and not scenes[name])
+    local box=H.control(templates[name],parent)
+    parent.children[name],scenes[name]=box,box
+    return box
+end
+function scenery.destroy(box)
+    assert(scenes[box.name]==box and box.parent.children[box.name]==box)
+    box.parent.children[box.name],scenes[box.name],box.alive=nil,nil,false
+end
 local function size()
     local n=0
     for _ in pairs(live)do n=n+1 end
@@ -87,9 +102,11 @@ local function room(kind)
 end
 tier='history'
 local shopRun,shopMap=room('shop')
-local shop,shopGet,_,shopClick=H.setup(shopRun,shopMap,{nodeCardMaterials=port,imageFillRight='right',deferHiddenShopProducts=true})
+local shop,shopGet,_,shopClick=H.setup(shopRun,shopMap,{nodeCardMaterials=port,nodeRoomScenery=scenery,imageFillRight='right',deferHiddenShopProducts=true,enhancedRooms=true})
+assert(scenes.AbyssNodeShopRoom and not scenes.AbyssNodeShopCloth)
 for _=1,10 do shop:update(1/60) end
 assert(shop:press('merchant/talk'))
+assert(scenes.AbyssNodeShopCloth and scenes.AbyssNodeShopRoom)
 shop:update(2);shop:update(.1)
 assert(size()==#shop.view.node.cards*2)
 local shelfHit=shopGet('shopView/card1/hit')
@@ -99,10 +116,19 @@ shop:setVisible(false,true)
 assert(size()==#shop.view.node.cards*2 and firstShelf.alive~=false)
 shop:setVisible(true)
 shop:setVisible(false)
-assert(size()==0 and firstShelf.alive==false)
+assert(size()==0 and firstShelf.alive==false and not next(scenes))
 shop:setVisible(true)
 for _=1,12 do shop:update(1/60) end
 assert(size()==#shop.view.node.cards*2 and shopGet('shopView/card1/hit')==shelfHit)
+local neowRun,neowMap=H.Run.new(H.Data,42),H.Map.generate(H.Data,42)
+assert(H.Nodes.beginNeow(neowRun,neowMap,{bossCount=0}))
+shop.run,shop.map=neowRun,neowMap
+shop:render()
+local figure=scenes.AbyssNodeNeowFigure
+assert(figure and not scenes.AbyssNodeShopRoom and not scenes.AbyssNodeShopCloth)
+assert(shop:press('eventView/option1') and figure==scenes.AbyssNodeNeowFigure)
+shop:setVisible(false,true);assert(figure==scenes.AbyssNodeNeowFigure)
+shop:setVisible(true);assert(figure==scenes.AbyssNodeNeowFigure)
 local campRun,campMap=room('camp')
 shop.run,shop.map=campRun,campMap
 shop:render()
@@ -110,8 +136,15 @@ assert(size()==0)
 local treasureRun,treasureMap=room('treasure')
 shop.run,shop.map=treasureRun,treasureMap
 shop:render()
-assert(size()==0 and shopGet('treasureView').visible)
+assert(size()==0 and shopGet('treasureView').visible and figure.alive==false)
+assert(scenes.AbyssNodeTreasureField and scenes.AbyssNodeTreasureClosed and not scenes.AbyssNodeTreasureOpen)
+assert(shop:press('treasureView/chest') and scenes.AbyssNodeTreasureClosed and not scenes.AbyssNodeTreasureOpen)
+shop:update(.55)
+assert(scenes.AbyssNodeTreasureOpen and not scenes.AbyssNodeTreasureClosed)
+shop:update(2)
+assert(scenes.AbyssNodeTreasurePaper)
 shop:retireRun()
+assert(not next(scenes))
 local forgeRun,forgeMap=room('camp')
 -- Three native items exercise viewport reuse while keeping this test independent
 -- of the starting deck's size and of the forge's twelve separate Match anchors.

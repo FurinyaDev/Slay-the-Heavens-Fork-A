@@ -7,7 +7,7 @@ import {spawnSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {buildUI} from '../scripts/build-ui.mjs';
 import {buildLuaData,toLua} from '../scripts/build-lua-data.mjs';
-import {prepareNodeCardMaterials} from '../scripts/node-ui-layout.mjs';
+import {prepareNodeCardMaterials,prepareNodeRoomScenery,nodeRoomSceneryNames} from '../scripts/node-ui-layout.mjs';
 import {luaTimeoutMs} from '../scripts/ci-timeout-policy.mjs';
 import {bindCardQuality} from '../scripts/card-quality-templates.mjs';
 
@@ -23,6 +23,7 @@ test('official node faces retire on cover, return and Match resolution',t=>{
   const back=child(child(child(panel,'shopView'),'card1'),'stsReferenceBack');
   // Exercise both the standalone migration and its generated release projection.
   if(back.children.length)prepareNodeCardMaterials(layout,templates);
+  if (!templates.some(t=>t.name===nodeRoomSceneryNames[0])) prepareNodeRoomScenery(layout,templates);
   const hosts=[];
   function visit(node,path){
     if(node.name==='stsReferenceBack'||node.name==='stsReferenceChrome'){
@@ -35,9 +36,15 @@ test('official node faces retire on cover, return and Match resolution',t=>{
   const forge=templates.find(c=>c.name==='AbyssForgeCard');
   assert.deepEqual(child(forge,'stsReferenceBack').children,[]);
   assert.deepEqual(child(forge,'stsReferenceChrome').children,[]);
-  const roomTemplates=templates.filter(t=>t===forge||/^AbyssCardQuality(history|[ABC])(Back|Chrome)$/.test(t.name));
+  const roomTemplates=templates.filter(t=>t===forge||nodeRoomSceneryNames.includes(t.name)||/^AbyssCardQuality(history|[ABC])(Back|Chrome)$/.test(t.name));
   writeFileSync(join(out,'abyss_ui_templates.lua'),'return '+toLua(Object.fromEntries(roomTemplates.map(t=>[t.name,t]))));
   const ids=Object.fromEntries(templates.map((entry,i)=>[entry.name,i+1]));
+  const count=n=>1+(n.children??[]).reduce((sum,c)=>sum+count(c),0);
+  const scenes=Object.fromEntries(nodeRoomSceneryNames.map(name=>{
+    const tree=templates.find(n=>n.name===name);
+    return [name,{name,templateIndex:ids[name],nodes:count(tree)}];
+  }));
+  writeFileSync(join(out,'room_scenery.lua'),'return '+toLua(scenes));
   const tiers=bindCardQuality(ids,Object.values(ids),templates);
   const active=Object.fromEntries(Object.entries(tiers).map(([tier,rows])=>[tier,rows.slice(0,2)]));
   writeFileSync(join(out,'abyss_deck_browser_binding.lua'),'return {parts={}}');

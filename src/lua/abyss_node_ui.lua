@@ -79,6 +79,10 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
 
     function ctx.child(name) return assert(ctx.root:GetChild(name), "missing node UI control " .. name) end
 
+    if ctx.options.nodeRoomScenery then
+        ctx.scenery=require('abyss_node_ui_scenery').new(root,ctx.options.nodeRoomScenery)
+    end
+
     function ctx.path(key)
         local control = ctx.root
         local product = key:match('^shopView/([^/]+)$')
@@ -336,17 +340,28 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
         return Nodes.view(self.run,self.map)
     end
 
+    local function beginRoomRender()
+        if ctx.materials then ctx.materials:beginRender() end
+        ctx.resetButtons()
+        local previousArt=ctx.artFaces
+        ctx.artFaces,ctx.inspectCards={},{}
+        return previousArt
+    end
+
+    local function showPendingRelic(previousArt)
+        if not ctx.renderRelicPending() then return false end
+        ctx.campUI:hide()
+        ctx.clearUnusedNativeArt(previousArt)
+        if ctx.materials then ctx.materials:finishRender() end
+        if ctx.scenery then ctx.scenery:sync() end
+        return true
+    end
+
     function ctx.self:render()
         if not self.run then ctx.root:SetVisible(false);return false, "node_unbound" end
         if reuseShopRender(self) then return end
-        if ctx.materials then ctx.materials:beginRender() end
-        ctx.resetButtons();local previousArt=ctx.artFaces;ctx.artFaces={}
-        ctx.inspectCards={}
-        if ctx.renderRelicPending()then
-            ctx.campUI:hide();ctx.clearUnusedNativeArt(previousArt)
-            if ctx.materials then ctx.materials:finishRender() end
-            return true
-        end
+        local previousArt=beginRoomRender()
+        if showPendingRelic(previousArt) then return true end
         local view = projectNode(self)
         local node = view.node
         ctx.syncNodeIdentity(node)

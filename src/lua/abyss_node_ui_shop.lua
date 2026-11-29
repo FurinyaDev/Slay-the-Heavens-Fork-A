@@ -195,6 +195,7 @@ function M.install(ctx)
         visible(panel, main and ctx.self.shopOpen == true)
         if ctx.self.shopOpen then setProductsVisible(ctx.shopGoodsVisible()) end
         paintShade()
+        if ctx.scenery then ctx.scenery:sync() end
     end
 
     local function sample(time)
