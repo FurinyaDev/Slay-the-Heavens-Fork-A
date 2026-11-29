@@ -1,11 +1,11 @@
 ---
 id: TASK-38.7
 title: 修复「远虑」选牌，让一次点按生效并显示完整按钮
-status: To Do
+status: In Progress
 assignee:
   - Furinya
-created_date: '2026-11-15 19:11'
-updated_date: '2026-11-19 03:49'
+created_date: '2026-11-15T19:11:00Z'
+updated_date: '2026-11-29T23:41:12Z'
 labels:
   - mobile
   - playtest-20261115
@@ -61,4 +61,6 @@ ordinal: 178000
 
 <!-- SECTION:NOTES:BEGIN -->
 依据2026-11-15用户两轮真机录音。P0/P1是体验严重度，非突破High队列上限的授权。逐字时间和截图映射见docs/backlog-details/MOBILE-QA-20261115.md。本PR仅登记任务，不代表Bug已修、代码或手机已验。
+
+基于 develop cfdd0b7264ff0dfd35d4a57938dba49bb38f5cab 接续原远虑修复，仅补触屏回归。默认和官方资源窄屏 Host 2/2，历史回放 2/2，同候选手机实测待验。
 <!-- SECTION:NOTES:END -->
