@@ -789,6 +789,7 @@ function M.refresh(self,finishRunFlow,syncOpening,selectMode,syncOfficialBattleS
             selectMode(run)
             if not beginRefresh(self,platform,refreshForeground)then return end
             local surfaceFrame=CardSkin.beginFrame()
+            if platform.titleMaterial then platform.titleMaterial:request(self.mode=='menu' and not self.characterOpen and not self.easterEggOpen) end
             syncOfficialBattleScene(run)
             local inMenu = self.mode == "menu" or self.mode == "defeat" or self.mode == "victory"
             syncMenuContext(run,inMenu)

@@ -32,7 +32,7 @@ if(scripts.length!==Object.keys(candidate.moduleDigests).length||scripts.some(s=
 fs.writeFileSync(path.join(pinned,'ui.json'),JSON.stringify(ui));
 fs.writeFileSync(path.join(pinned,'scripts.json'),JSON.stringify({scripts}));
 const requiredTemplates=new Set(['AbyssDeckCard','AbyssMonsterActor','AbyssMonsterPower','AbyssReadyCardGroup','AbyssReadyCardImage']);
-const liveTemplates={...candidate.cardQuality?.templateIndices};
+const liveTemplates={...candidate.cardQuality?.templateIndices,...candidate.titleMaterial?.templateIndices};
 if(candidate.deckBrowser){
  liveTemplates.AbyssBattlePileCard=candidate.deckBrowser.templateIndex;
  for(const part of candidate.deckBrowser.parts??[])liveTemplates[part.name]=part.templateIndex;

@@ -1,3 +1,5 @@
+import {prepareNodeCardMaterials} from './node-ui-layout.mjs';
+import {titleBindingModule,prepareTitleMaterials,titleBindingSource} from './title-material-templates.mjs';
 import {cardQualityBindingModule,prepareCardQuality,cardQualityBindingSource,browserQualityManifest} from './card-quality-templates.mjs';
 import {prepareRefinedReleaseMonsterArt,refinedReleaseMonsterRegistry} from './refined-release-monsters.mjs';
 import {validateOfficialAssets,candidateAssetsArgs,officialAssetFlagsFor} from './official-assets-profile.mjs';
@@ -110,7 +112,7 @@ function rejectInputOutputAliases(outputDirectory, extraInputs = []) {
     'abyss_narrative.lua', 'abyss_presentation.lua', 'battle-ui.json', 'game-ui.json', 'abyss_ui_layout.lua',
     'game-ui-templates.json',browserQualityManifest,cardQualityBindingModule+'.lua', 'abyss_ui_templates.lua', `${deckBrowserBindingModule}.lua`, 'native-card-art-receipt.json', 'lightweight-2d.json', 'v25-theme.json', 'official-assets-theme.json', `${uiProfileModule}.lua`, `${backgroundModule}.lua`,
     'abyss_ready_card_binding.lua','abyss_ready_card_assets.lua','abyss_traveler_portrait_assets.lua',`${artFeatureModule}.lua`,'abyss_monster_art_data.lua','abyss_monster_actor_binding.lua','abyss_component_binding.lua','art-performance.json','art-render-v2.json'];
-  outputs.push(`${v25CardModule}.lua`);
+  outputs.push(`${v25CardModule}.lua`,titleBindingModule+'.lua');
   for (const file of outputs) {
     const output = join(outputDirectory, file);
     let outputStat, outputRealPath;
@@ -226,6 +228,8 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
   let browserVariants;
   if(officialAssets&&nativePageLifecycle&&refined){
     templates.push(...prepareCardQuality(layout,theme));
+    prepareNodeCardMaterials(layout,templates);
+    prepareTitleMaterials(layout,templates);
     browserVariants=qualityBrowserTemplates(browser,theme);
     templates.push(...browserVariants.templates);
   }
@@ -244,6 +248,7 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
   const {scene: _chapterSceneLayout, ...chapterSceneData} = chapterScenes ?? {};
   writeFileSync(join(outputDirectory,'abyss_chapter_battle_scene_data.lua'),
     'return '+toLua(chapterSceneData)+'\n');
+  writeFileSync(join(outputDirectory,titleBindingModule+'.lua'),titleBindingSource());
   const browserManifest=join(outputDirectory,browserQualityManifest);
   if(browserVariants)writeFileSync(browserManifest,JSON.stringify(browserVariants.partsByTier));
   else rmSync(browserManifest,{force:true});

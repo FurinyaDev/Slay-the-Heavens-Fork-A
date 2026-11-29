@@ -1,5 +1,5 @@
 local view, Viewport, background, cardArt, portraits, v25Textures, nativeStage, componentBridge
-local qualityFactory,qualityCleanupElapsed
+local qualityFactory,qualityCleanupElapsed,titleMaterial
 local artFailures={}
 local canvasWidth, canvasHeight
 local function qualityDevice()
@@ -11,12 +11,17 @@ end
 local attempted = false
 local fatalMusic
 local function retireQuality()
-    if not qualityFactory then return true end
+    local titleReleased=true
+    if titleMaterial then
+        local ok,released=pcall(titleMaterial.release,titleMaterial)
+        titleReleased=ok and released
+    end
+    if not qualityFactory then return titleReleased end
     local ok,retired=pcall(function()return qualityFactory.stop() and qualityFactory.release() end)
     if not ok or not retired then return false end
     qualityFactory.abandon()
     qualityFactory=nil
-    return true
+    return titleReleased
 end
 local function failed(phase, reason)
     -- The independent server music graph survives a disabled Lua UI. Retire
@@ -129,6 +134,10 @@ local function portraitReady(intent)
     return portraits:readyForPage(intent.mode,intent.characterOpen,intent.character,intent.page)
 end
 local function presentationReady(intent)
+    if titleMaterial then
+        local ready,why,cursor=titleMaterial:ready()
+        if not ready then return false,why,'title:'..tostring(cursor) end
+    end
     local prepared,why,progress=preparedArtOwners(intent.page)
     if not prepared then return false,why,'component:'..tostring(progress) end
     local portraitsReady,portraitReason,portraitCursor=portraitReady(intent)
@@ -287,9 +296,13 @@ function OnStart()
             actorDestroy=function(control)return game.DestroyClientUIControl(componentBridge.unwrap(control))end
         end
         qualityFactory=cardQualityFactory(stage,actorDestroy)
+        titleMaterial=require('abyss_title_material').new(stage,require('abyss_title_material_binding'),
+            componentBridge and componentBridge.instantiateBusiness or function(index,parent)return actorInstantiate(index,parent)end,actorDestroy)
         view = GameUI.new(stage, Data, Presentation, Enum.CursorEventType.CursorClick,
             { background = background, portraits = portraits, cardArt = cardArt, music = music, prologue = true, campaign = true, campaignProfile = "competition-two-act",
-              nativePageLifecycle = nativePageLifecycle,presentationReady=presentationReady,presentationPage=presentationPage,
+              nativePageLifecycle = nativePageLifecycle,titleMaterial=titleMaterial,
+              nodeCardMaterials=qualityFactory and {readOnlyParts=qualityFactory.readOnlyParts,createReadOnlyPart=qualityFactory.createReadOnlyPart,destroy=actorDestroy},
+              presentationReady=presentationReady,presentationPage=presentationPage,
               entryTrace=isTest and testPlay==true and traceEntry or nil,
               -- Native OnUpdate timing has not been verified across mobile
               -- foreground/background transitions. Do not publish it as accurate
@@ -433,7 +446,7 @@ function OnDestroy()
     if qualityFactory then pcall(qualityFactory.abandon);qualityFactory=nil end
     if componentBridge then componentBridge:onEngineDestroy()end
     background, portraits, cardArt, view = nil, nil, nil, nil
-    v25Textures,nativeStage=nil,nil
+    v25Textures,nativeStage,titleMaterial=nil,nil,nil
     componentBridge=nil
     script:EnableUpdate(false)
 end

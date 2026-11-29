@@ -50,7 +50,9 @@ local function updateDeck(self,platform,dt)
 end
 
 local function updatePrepared(self,platform,dt)
-    PageReveal.registerSource(platform,'nodePanel');self.nodeUI:update(dt)
+    if self.mode=='node' and self.nodeUI.visible then
+        PageReveal.registerSource(platform,'nodePanel');self.nodeUI:update(dt)
+    end
     updateDeck(self,platform,dt)
     if self.choiceUI and self.choiceUI.visible then
         PageReveal.registerSource(platform,'choicePanel');self.choiceUI:update(dt)
@@ -63,7 +65,7 @@ local function advancePreparation(self,platform,dt)
     local page=reveal.intent and reveal.intent.page
     if page=='deckPanel' then updateDeck(self,platform,dt);return true end
     PageReveal.registerSource(platform,page)
-    if page=='nodePanel' then self.nodeUI:prepare(dt)
+    if page=='nodePanel' and self.mode=='node' and self.nodeUI.visible then self.nodeUI:prepare(dt)
     elseif page=='choicePanel' and self.choiceUI then self.choiceUI:update(dt)
     elseif page=='mapPanel' then self.mapUI:update(dt) end
     return true
@@ -110,6 +112,7 @@ function M.update(self,platform,openingCovered,bgm)
             if not validDelta(dt) then
                 return false, "invalid_delta"
             end
+            if platform.titleMaterial then platform.titleMaterial:step()end
             if self.easterEggOpen then
                 self.easterEgg:tick();return true
             end
@@ -136,6 +139,7 @@ function M.disable(self,platform,characterPanel,owner)
             local wasDisabled=self.disabled
             self.disabled=true
             abandonReveal(self)
+            if platform.titleMaterial then assert(platform.titleMaterial:release(),'title retirement failed')end
             local eggReleased,eggReason=true,nil
             if self.easterEgg then eggReleased,eggReason=pcall(self.easterEgg.release,self.easterEgg)end
             if wasDisabled then

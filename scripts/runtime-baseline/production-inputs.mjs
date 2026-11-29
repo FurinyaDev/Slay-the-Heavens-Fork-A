@@ -53,6 +53,11 @@ export async function prepareProductionInputs(directory) {
   }, {...options.artFeatures, officialAssets: options.officialAssets});
   writeFileSync(join(directory, 'abyss_deck_browser_binding.lua'), deckBrowserBindingSource(
     assertIndex(deckBrowserTemplateName), deckBrowserParts.map(part => ({...part, templateIndex: assertIndex(part.name)}))));
+  const titleBinding=join(directory,'abyss_title_material_binding.lua');
+  if(existsSync(titleBinding)){
+    const {bindTitleMaterials,titleBindingSource}=await import(pathToFileURL(resolve('scripts/title-material-templates.mjs')));
+    writeFileSync(titleBinding,titleBindingSource(bindTitleMaterials(Object.fromEntries(indices),[...indices.values()],templates)));
+  }
   const qualityBinding=join(directory,'abyss_card_quality_binding.lua');
   if(existsSync(qualityBinding)){
     const {bindCardQuality,bindBrowserQuality,browserQualityManifest,cardQualityBindingSource}=await import(
