@@ -7,7 +7,7 @@ import {createRequire} from 'node:module';
 import {spawnSync} from 'node:child_process';
 import {buildUI} from '../scripts/build-ui.mjs';
 import {buildLuaData} from '../scripts/build-lua-data.mjs';
-import {qualityNames,bindCardQuality,cardQualityBindingSource} from '../scripts/card-quality-templates.mjs';
+import {qualityNames,bindCardQuality,bindBrowserQuality,browserQualityManifest,cardQualityBindingSource} from '../scripts/card-quality-templates.mjs';
 
 test('official hand materials switch within the same slots and retire under full-screen pile covers',t=>{
   const out=mkdtempSync(join(tmpdir(),'quality-slots-'));
@@ -19,7 +19,9 @@ test('official hand materials switch within the same slots and retire under full
   const tiers=bindCardQuality(ids,Object.values(ids),templates);
   const alias={...ids,[qualityNames[1]]:ids[qualityNames[0]]};
   assert.throws(()=>bindCardQuality(alias,Object.values(alias),templates),/aliased/);
-  writeFileSync(join(out,'abyss_card_quality_binding.lua'),cardQualityBindingSource(tiers));
+  const parts=JSON.parse(readFileSync(join(out,browserQualityManifest)));
+  const browser=bindBrowserQuality(parts,ids,Object.values(ids),templates);
+  writeFileSync(join(out,'abyss_card_quality_binding.lua'),cardQualityBindingSource(tiers,browser));
   const cli=createRequire(import.meta.url).resolve('fengari-node-cli/src/lua-cli.js');
   const run=spawnSync(process.execPath,[cli,'tests/lua/card_quality_slot_factory.lua'],{encoding:'utf8',
     timeout:60000,env:{...process.env,LUA_PATH:out.replaceAll('\\','/')+'/?.lua;src/lua/?.lua;;'}});

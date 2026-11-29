@@ -6,11 +6,12 @@ local stage=F.Viewport.apply(F.control({children=F.Layout}),1280,720)
 local battle=stage:GetChild('battlePanel')
 local face=battle:GetChild('card1')
 local hit,art,cost=face:GetChild('hit'),face:GetChild('art'),face:GetChild('cost')
-local made,removed,live=0,0,0
+local made,removed,live,browserParts=0,0,0,0
 local wrong,reject,afterAttach
 local tierBinding=require('abyss_card_quality_binding')
 local ids={}
 for _,parts in pairs(tierBinding.tiers)do for _,part in ipairs(parts)do ids[part.templateIndex]=part.name end end
+for _,parts in pairs(tierBinding.browser)do for _,part in ipairs(parts)do ids[part.templateIndex]=part.name end end
 local function instantiate(id,parent,name)
     assert(ids[id]==name and #parent:GetChildren()==0)
     if wrong and name=='AbyssCardQualityCChrome' then name='AbyssCardQualityAChrome' end
@@ -23,7 +24,7 @@ local function instantiate(id,parent,name)
     end
     nativeFill(child)
     parent.children[name]=child
-    made,live=made+1,live+1
+    if name:match('^AbyssCardQuality') then made,live=made+1,live+1 else browserParts=browserParts+1 end
     if afterAttach then afterAttach=nil;error('bridge lost its handle') end
     return child
 end
@@ -58,7 +59,7 @@ for _,key in ipairs({'A','B','C'})do
     assert(live==30 and face:GetChild('hit')==hit and face:GetChild('art')==art and face:GetChild('cost')==cost)
 end
 local host=F.GameUI.new(stage,F.Data,F.Presentation,'click',{seed=1,deckBrowser=F.deckBrowser(),imageSource='static',
-    imageFillRight='right',cursorEvents={CursorDown='down',CursorUp='up'},color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end})
+    visualQualityFactory=factory,imageFillRight='right',cursorEvents={CursorDown='down',CursorUp='up'},color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end})
 assert(F.start(host))
 assert(host.mapUI:choose(F.Nodes.available(host.run,host.map)[1].id))
 local run=host.run
@@ -73,6 +74,7 @@ for _,kind in ipairs({'deck','draw','discard'})do
     assert(live==3*#hand and identity==hand[1].uid and energy==run.combat.energy)
     assert(face:GetChild('hit')==hit and face:GetChild('art')==art and face:GetChild('cost')==cost)
 end
+assert(browserParts==50,'warm C deck material chunks were replaced unnecessarily')
 assert(host:openMenu())
 assert(live==3*#hand,'partial settings retained the underlying hand')
 assert(host:closeExit())

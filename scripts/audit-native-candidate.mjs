@@ -1,4 +1,4 @@
-import {cardQualityBindingModule,qualityNames,bindCardQuality,cardQualityBindingSource} from './card-quality-templates.mjs';
+import {cardQualityBindingModule,qualityNames,bindCardQuality,bindBrowserQuality,browserQualityManifest,cardQualityBindingSource} from './card-quality-templates.mjs';
 import {refinedMonsterTierNames,monsterPowerTemplateName,monsterActorBindingModule,monsterActorTemplateName} from './monster-art.mjs';
 import {normalizeArtFeatures,artFeatureBuildArgs,artBuildOptionsFromReceipt} from './art-features.mjs';
 import {portraitRuntimeInputs,portraitModule} from './official-portraits.mjs';
@@ -155,7 +155,7 @@ export async function auditNativeCandidate(options) {
     const template = save('template.json', getClientUi({ mapPath, template: 'AbyssDeckCard' }));
     const background = flags.menuBackground
       ? save('background-template.json', getClientUi({mapPath,template:backgroundTemplate})) : undefined;
-    const runtimeNames=[...(buildReceipt?.cardQuality?qualityNames:[]),...(flags.cards||portraits||flags.menuBackground||buildReceipt?.v25CardAssets||buildReceipt?.v25UiMasks?[readyArtImageTemplate]:[]),readyArtGroupTemplate,monsterActorTemplateName,monsterPowerTemplateName,
+    const runtimeNames=[...Object.keys(buildReceipt?.cardQuality?.templateIndices??{}),...(flags.cards||portraits||flags.menuBackground||buildReceipt?.v25CardAssets||buildReceipt?.v25UiMasks?[readyArtImageTemplate]:[]),readyArtGroupTemplate,monsterActorTemplateName,monsterPowerTemplateName,
       ...(artOptions.refinedReleaseMonsterArt?refinedMonsterTierNames(buildReceipt):[]),
       ...(artOptions.officialAssets&&flags.selectionAvatar?[selectionHalfTemplate]:[]),...Object.keys(buildReceipt?.v25CardAssets?.templateIndices??{}),...Object.keys(buildReceipt?.v25UiMasks?.templateIndices??{}),...(buildReceipt?.deckBrowser?[deckBrowserTemplateName,...deckBrowserParts.filter(part=>buildReceipt.deckBrowser.parts?.some(row=>row.name===part.name)).map(part=>part.name)]:[])];
     const runtimeTemplates=runtimeNames.map(name=>save(name+'.json',getClientUi({mapPath,template:name})));
@@ -257,10 +257,15 @@ export async function auditNativeCandidate(options) {
     if(qualityBinding&&artOptions.refinedReleaseMonsterArt&&artOptions.officialAssets&&uiProfileFromReceipt(buildReceipt)){
       const rows=Object.fromEntries(runtimeTemplates.map(row=>[row.template?.name,row.templateIndex]));
       const native=bindCardQuality(rows,runtimeTemplates.map(row=>row.templateIndex),runtimeTemplates.map(row=>row.template));
-      for(const name of qualityNames){
+      const manifest=join(snapshot,'build/lua',browserQualityManifest);
+      const browserVariants=existsSync(manifest)?JSON.parse(readFileSync(manifest,'utf8')):null;
+      const expectedNames=new Set([...qualityNames,...Object.values(browserVariants??{}).flat().map(part=>part.name)]);
+      if(expectedNames.size!==Object.keys(buildReceipt?.cardQuality?.templateIndices??{}).length)throw Error('Card quality receipt inventory differs');
+      for(const name of expectedNames){
         if(rows[name]!==buildReceipt.cardQuality?.templateIndices?.[name])throw Error('Card quality native readback mismatch '+name);
       }
-      writeFileSync(qualityBinding.sourceFile,cardQualityBindingSource(native));
+      const browser=bindBrowserQuality(browserVariants,rows,runtimeTemplates.map(row=>row.templateIndex),runtimeTemplates.map(row=>row.template));
+      writeFileSync(qualityBinding.sourceFile,cardQualityBindingSource(native,browser));
     }
     const browserBinding=deployment.find(({name})=>name===deckBrowserBindingModule);
     if(browserBinding){

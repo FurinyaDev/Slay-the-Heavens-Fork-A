@@ -51,11 +51,13 @@ local function attach(slot,parts,instantiate)
     return true
 end
 function M.new(stage,instantiate,destroy,binding)
-    local tiers=(binding or require('abyss_card_quality_binding')).tiers
+    binding=binding or require('abyss_card_quality_binding')
+    local tiers=binding.tiers
     if not tiers then return end
     assert(type(instantiate)=='function' and type(destroy)=='function','native card quality ports unavailable')
     local battle=stage:GetChild('battlePanel')
     local factory,slots={},{}
+    local releaseBrowser
     local key,stopped,busy='history',true,false
     local function transaction(action,...)
         if busy then return false end
@@ -72,6 +74,7 @@ function M.new(stage,instantiate,destroy,binding)
         return false
     end
     local function clearAll()
+        if releaseBrowser and releaseBrowser()~=true then return false end
         local cleared=true
         for _,slot in ipairs(slots)do
             if not release(slot,destroy) then cleared=false end
@@ -90,8 +93,27 @@ function M.new(stage,instantiate,destroy,binding)
         slots[i]=slot
     end
     for _,slot in ipairs(slots)do Roots.bind(slot.box,slot) end
+    function factory.browserParts()
+        if binding.browser and key~='history' then return key,binding.browser[key] end
+    end
+    function factory.onBrowserRelease(callback)
+        releaseBrowser=callback
+    end
+    function factory.createBrowserPart(parent,part)
+        assert(not stopped and not busy,'native browser tier is changing')
+        local _,current=factory.browserParts()
+        for _,allowed in ipairs(current or {})do
+            if part.name==allowed.name and part.role==allowed.role and part.templateIndex==allowed.templateIndex then
+                local root=assert(instantiate(part.templateIndex,parent,part.name),'browser material allocation rejected')
+                assert(count(root)==allowed.nodes,'browser material native readback differs')
+                return root
+            end
+        end
+        error('browser material belongs to a retired tier')
+    end
     function factory.abandon()
         stopped=true
+        releaseBrowser=nil
         for _,slot in ipairs(slots)do Roots.unbind(slot.box,slot) end
     end
     function factory.stop()

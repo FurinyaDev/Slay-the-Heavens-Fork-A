@@ -2,6 +2,7 @@ import {buildCardQualityLayers,cardTierGeometry} from './sts-card-reference-prof
 import {toLua} from './build-lua-data.mjs';
 
 export const cardQualityBindingModule='abyss_card_quality_binding';
+export const browserQualityManifest='card-quality-browser-parts.json';
 export const qualityTiers=['history','A','B','C'];
 const roles=['stsReferenceBack','stsReferenceChrome','nativePlayableRim'];
 const suffixes=['Back','Chrome','Rim'];
@@ -50,4 +51,21 @@ export function bindCardQuality(rows,occupied,templates) {
   }
   return result;
 }
-export const cardQualityBindingSource=tiers=>'-- Candidate-local native card material handles.\nreturn '+toLua({tiers:tiers??false})+'\n';
+export function bindBrowserQuality(partsByTier,indices,occupied,templates) {
+  if(!partsByTier)return undefined;
+  return Object.fromEntries(qualityTiers.slice(1).map(tier=>{
+    const parts=partsByTier[tier];
+    if(parts?.length!==5||new Set(parts.map(part=>part.role)).size!==5)throw Error('Incomplete browser material inventory '+tier);
+    return [tier,parts.map(part=>{
+      const template=templates.find(tree=>tree.name===part.name),templateIndex=indices[part.name];
+      if(!template||!Number.isSafeInteger(templateIndex)||templateIndex<=0||occupied.filter(id=>id===templateIndex).length!==1)
+        throw Error('Missing or aliased browser material template '+part.name);
+      const nodes=count(template);
+      if(nodes>72)throw Error('Native deck material creation exceeds its per-frame bound '+part.name);
+      return {...part,templateIndex,nodes};
+    })];
+  }));
+}
+export const cardQualityBindingSource=(tiers,browser)=>'-- Candidate-local native card material handles.\nreturn '+toLua({
+  tiers:tiers??false,...(browser&&{browser}),
+})+'\n';
