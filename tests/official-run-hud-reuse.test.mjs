@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {gameLayout} from '../scripts/game-ui-layout.mjs';
+import {battleLayout} from '../scripts/ui-layout.mjs';
 import {nativeTheme} from '../scripts/native-ui-theme.mjs';
 import {applyOfficialAssets,officialAssetsTheme} from '../scripts/official-assets-layout.mjs';
 
 const child=(node,name)=>(node?.children??node?.controls??[]).find(n=>n.name===name);
+const count=node=>1+(node.children??node.controls??[]).reduce((sum,part)=>sum+count(part),0);
 function layout(){
  const tree=gameLayout(),theme=officialAssetsTheme(nativeTheme);
  applyOfficialAssets([tree],theme);return tree;
@@ -85,4 +87,72 @@ test('battle and noncombat potion popups share compact panel and action tokens',
  assert.deepEqual(colours(use,'disabled'),palette.disabled);
  const destructive=child(child(child(tree,'exitPanel'),'confirm'),'hit');
  for(const state of ['normal','hover','pressed','disabled'])assert.deepEqual(colours(discard,state),colours(destructive,state));
+});
+
+test('official combat potion buttons and every reused slot stay inside the authored budget',()=>{
+ const tree=layout(),battle=child(tree,'battlePanel');
+ const entry=child(child(child(tree,'potionEntry'),'open'),'hit');
+ for(let i=1;i<=5;i++){
+  const button=child(battle,'potion'+i)??child(child(battle,'potionHelp'),'potion'+i);
+  assert.deepEqual(button.size,[44,44]);
+  assert.equal(count(button),65,button.name);
+  for(const state of button.children){
+   const slot=child(child(entry,state.name),'slot'+i);
+   assert.deepEqual(slot.children,state.children,'shared '+state.name+'/'+i);
+   for(const name of ['filledShell','fireShell'])assert(child(child(state,name),'rim'));
+   assert(child(child(child(state,'emptyShell'),'dashes'),'bottleShadow'));
+   assert(child(child(state,'selectedShell'),'glow'));
+   assert(child(state,'bottle'));
+  }
+ }
+});
+
+test('official battle and run headers use bounded decoration and keep the route target',()=>{
+ const game=gameLayout(),solo=battleLayout(),theme=officialAssetsTheme(nativeTheme);
+ applyOfficialAssets([game,solo],theme);
+ for(const battle of [child(game,'battlePanel'),child(solo,'stage')]){
+  const bar=child(battle,'topBar'),route=child(bar,'battleRoute');
+  assert.equal(count(bar),18);
+  assert.deepEqual(bar.position,[0,338.5]);
+  assert.deepEqual(bar.size,[1280,43]);
+  assert.deepEqual(child(route,'hit').size,[56,44]);
+  assert.deepEqual(child(route,'hit').position,[0,-0.5]);
+  assert.equal(child(battle,'title').text.content,'');
+ }
+ for(const kind of ['mapPanel','nodePanel'])assert.equal(count(child(child(game,kind),'officialRunBar')),15);
+});
+
+test('official end turn keeps four native states and the release hexagonal material',()=>{
+ const button=child(child(layout(),'battlePanel'),'endTurn');
+ assert.ok(count(button)<=73,`endTurn uses ${count(button)} native nodes`);
+ assert.deepEqual(button.position,[454.5,-220]);
+ assert.deepEqual(button.size,[143,56]);
+ assert.deepEqual(button.states,{normal:'normal',hover:'hover',pressed:'pressed',disabled:'disabled'});
+ for(const [state,rim,face] of [['normal','#41484A','#243942'],['hover','#515A5D','#2D4753'],
+  ['pressed','#30383C','#192D36'],['disabled','#373E40','#222D32']]){
+  const variant=child(button,state),chrome=child(variant,'v25Chrome');
+  assert.equal(child(chrome,'rim').colour,rim);
+  assert.equal(child(chrome,'face').colour,face);
+  assert.equal(child(chrome,'rimLeft').rotation,90);
+  assert.equal(child(chrome,'rimRight').rotation,-90);
+  assert.deepEqual(variant.scale,state==='pressed'?[0.96,0.96]:[1,1]);
+  assert.equal(child(variant,'label').text.content,'结束回合');
+ }
+});
+
+test('official card pile faces shed unused controls while their stack, mark and counts stay live',()=>{
+ const battle=child(layout(),'battlePanel');
+ for(const [name,x,rotation,mark] of [['draw',-585.5,-16,'▯'],['discard',585.5,13,'↶']]){
+  const pile=child(battle,name+'Icon'),hit=child(pile,'hit'),front=child(pile,'front');
+  assert.equal(count(pile),42);
+  assert.deepEqual(pile.position,[x,-311.5]);
+  assert.deepEqual(hit.position,[0,0]);
+  assert.deepEqual(hit.size,[65,67]);
+  assert.equal(hit.kind,'cursorArea');
+  assert.deepEqual(['back2','back1','front'].map(card=>child(pile,card).rotation),[rotation,rotation,rotation]);
+  assert.equal(front.children.filter(node=>node.kind==='image').length,24,'all four original rounded layers');
+  assert.equal(child(pile,'nativePileMark').text.content,mark);
+  assert.equal(child(battle,name).kind,'text');
+  assert.equal(child(battle,name+'Badge').image,100002);
+ }
 });

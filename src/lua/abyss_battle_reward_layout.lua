@@ -103,13 +103,13 @@ local function positionHost(box,layout)
  local stage=layout.stage
  local field=box:GetChild('v25RewardField')
  if field then field:SetAnchoredPosition(-stage[1],-stage[2])end
- if Theme.presentationProfile=='official-assets-first'and Theme.officialAssets.rewardRows then
-  local token=Theme.officialAssets.rewardRows
-  local panel=box:GetChild('stsRewardPanel')
-  panel:SetAnchoredPosition(token.panelPosition[1]-stage[1],(layout.panelY or token.panelPosition[2])-stage[2])
-  local height=layout.panelHeight or token.panelSize[2]+stage[4]-Theme.layout.battleRewards.stage[4]
-  panel:SetLocalScale(1,height/token.panelSize[2],1)
- end
+ local token=Theme.presentationProfile=='official-assets-first' and Theme.officialAssets.rewardRows
+ if not token then return false end
+ local panel=box:GetChild('stsRewardPanel')
+ panel:SetAnchoredPosition(token.panelPosition[1]-stage[1],(layout.panelY or token.panelPosition[2])-stage[2])
+ local height=layout.panelHeight or token.panelSize[2]+stage[4]-Theme.layout.battleRewards.stage[4]
+ panel:SetLocalScale(1,height/token.panelSize[2],1)
+ return true
 end
 function M.render(frame,child,sizeOwner,mobileLayouts)
  local visible=visibleRewards(frame)
@@ -119,9 +119,10 @@ function M.render(frame,child,sizeOwner,mobileLayouts)
  if mobileLayouts then layout=mobileLayouts[count>4 and 2 or 1] end
  local box=child('rewardList');local stage=layout.stage
  box:SetAnchoredPosition(stage[1],stage[2]);size(box,stage[3],stage[4],sizeOwner)
- positionHost(box,layout)
- size(box:GetChild('border'),stage[3],stage[4],sizeOwner)
- size(box:GetChild('plate'),stage[3]-Theme.space.border*2,stage[4]-Theme.space.border*2,sizeOwner)
+ if not positionHost(box,layout)then
+  size(box:GetChild('border'),stage[3],stage[4],sizeOwner)
+  size(box:GetChild('plate'),stage[3]-Theme.space.border*2,stage[4]-Theme.space.border*2,sizeOwner)
+ end
  local paper=box:GetChild('v25RewardPaper')
  for _,name in ipairs({'title','subtitle'})do
   local pos=layout[name]

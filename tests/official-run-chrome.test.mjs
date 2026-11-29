@@ -135,7 +135,7 @@ test('reward overview retains live rows while adopting measured compact rows and
  }
  assert.equal(token.rowSize[0],296);assert.equal(token.rowSize[1],56);
  assert.equal(child(list,'title').text.content,'战斗奖励');
- assert.equal(child(list,'plate').opacity,0);assert.equal(child(list,'border').opacity,0);
+ assert.equal(child(list,'plate'),undefined);assert.equal(child(list,'border'),undefined);
  const field=child(list,'v25RewardField'),paper=child(list,'v25RewardPaper');
  assert.equal(child(field,'dark').colour,theme.officialAssets.backdropVeil.slice(0,7));
  assert(child(field,'dark').opacity>0&&child(field,'dark').opacity<1);

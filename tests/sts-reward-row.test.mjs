@@ -45,6 +45,9 @@ test('composed run and standalone battle expose the same reference reward rows b
   const token=theme.officialAssets.rewardRows,nodes=all(tree),row=nodes.find(n=>n.name==='goldReward');
   assert.deepEqual(row.size,token.rowSize);assert(nodes.some(n=>n.name==='stsRewardPanel'));
   const list=nodes.find(n=>n.name==='rewardList');
+  assert.equal(all(list).length,40);
+  for(const [name,count] of [['goldReward',165],['stolenGold',165],['relicReward1',117],['relicReward2',117],
+   ['emeraldKeyReward',49],['claimPotion',49],['cardReward',49]])assert.equal(all(nodes.find(n=>n.name===name)).length,count,name);
   assert.equal(list.children.find(n=>n.name==='title').position[1]+list.position[1],token.titleY);
   assert.equal(list.children.find(n=>n.name==='subtitle').position[1]+list.position[1],token.subtitleY);
  }

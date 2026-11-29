@@ -441,7 +441,8 @@ test('scene and button substitutions preserve semantic icons and all four native
   for(const state of turn.children){
    assert(child(state,'v25Chrome'));
    assert.equal(child(child(state,'v25Chrome'),'faceLight'),undefined,'no rectangular face highlight patch');
-   for(const name of ['border','borderLeft','borderRight','inner','innerLeft','innerRight','plate','plateLeft','plateRight'])assert.equal(child(state,name).visible,false,'legacy '+name+' must not widen the restored turn button');
+   for(const name of ['border','borderLeft','borderRight','inner','innerLeft','innerRight'])assert.equal(child(state,name),undefined,'unused legacy '+name);
+   for(const name of ['plate','plateLeft','plateRight'])assert.equal(child(state,name).visible,false,'live legacy '+name+' must not widen the restored turn button');
   }
  for(const [path,node]of paths(layout))if(/\/(portrait|intentIcon|intentBadge|intentExtra|hpIcon|goldIcon|blockedLock|art|art_attack|art_skill|art_power|icon)$/.test(path)&&node.kind==='image'){
   const expected=replacements.get(path)??before.get(path)??
@@ -543,14 +544,14 @@ test('official run pages use one three-step floor marker just after the potion s
  applyOfficialAssets([layout],theme);
  const battle=child(layout,'battlePanel'),map=child(layout,'mapPanel'),node=child(layout,'nodePanel');
  const marks=[child(battle,'topBar'),child(map,'officialRunBar'),child(node,'officialRunBar')]
-  .map(bar=>child(bar,'officialStairs'));
+  .map(bar=>['officialStep1','officialStep2','officialStep3'].map(step=>child(bar,step)));
  const [stairs]=marks;
- assert(stairs,'shared floor indicator');
+ assert(stairs.every(Boolean),'shared floor indicator');
  assert.deepEqual(marks,[stairs,stairs,stairs]);
- assert.equal(children(stairs).length,3);
- assert.deepEqual(children(stairs).map(step=>step.size),[[7,18],[7,12],[7,6]]);
- assert(children(stairs).every(step=>step.image===theme.image.rect));
- assert(stairs.position[0]>child(battle,'potion3').position[0]);
+ assert.deepEqual(stairs.map(step=>step.size),[[7,18],[7,12],[7,6]]);
+ assert(stairs.every(step=>step.image===theme.image.rect));
+ assert.deepEqual(stairs.map(step=>step.position),[[159,0],[166,-3],[173,-6]]);
+ assert(stairs[0].position[0]>child(battle,'potion3').position[0]);
  assert.equal(child(battle,'title').text.content,'');
  assert.equal(child(battle,'title').text.align,'left');
  assert.deepEqual(child(node,'title').position,child(battle,'title').position);

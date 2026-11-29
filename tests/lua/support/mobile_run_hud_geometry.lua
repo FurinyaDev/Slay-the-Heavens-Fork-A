@@ -3,6 +3,7 @@
 local F=dofile('tests/lua/support/game_ui_fixture.lua')
 local Run=require('abyss_run')
 local Map=require('abyss_map')
+local Theme=require('abyss_theme')
 local Routes=dofile('tests/lua/support/map_routes.lua')
 local stage
 for _,spec in ipairs(F.Layout)do if spec.name=='stage'then stage=spec end end
@@ -124,8 +125,23 @@ local function inspectTop(host,picture,screen,page,capacity,base)
         local b=hits[j]
         assert(nonOverlap(a,b),a.path..' competes with '..b.path)
     end end
-    local bar=picture.at('/'..page..(page=='battlePanel' and '/topBar/steel' or '/officialRunBar/steel'))
+    local barPath='/'..page..(page=='battlePanel' and '/topBar' or '/officialRunBar')
+    local bar=picture.at(barPath..'/steel')
     near(-bar.y-bar.h/2,(screen[2]-720*k)/2)
+    local assets=Theme.officialAssets
+    local mobile=assets.mobileRunHud
+    for index=0,7 do
+        local shade=picture.at(barPath..'/shade'..index)
+        near(shade.y,bar.y+bar.h*(.5-(index+.5)/8))
+        near(shade.h,bar.h/8+.05*k*mobile.height/assets.battleHud.height)
+        near(shade.w,bar.w)
+    end
+    local floorX=mobile.potionX+(Theme.layout.battlePotions.count-1)*mobile.potionStep+mobile.floorGap
+    for index=1,3 do
+        local step=picture.at(barPath..'/officialStep'..index)
+        near(step.x,bar.x+(floorX+(index-2)*7)*k)
+        near(step.y,(mobile.y-(index-1)*3)*k-screen[2]/2)
+    end
     return hits
 end
 

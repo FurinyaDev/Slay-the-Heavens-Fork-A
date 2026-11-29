@@ -80,11 +80,13 @@ test('generated official UI uses the compact material at every item-detail path'
     verifyShell(potion, 'plate', theme);
     for (const action of ['use', 'discard', 'dismiss']) assert.ok(child(potion, action));
   }
-  for (const name of ['rewardStage', 'rewardList']) {
-    const plate = child(child(child(stage, 'battlePanel'), name), 'plate');
-    assert.equal(plate.colour, theme.color.panelSunken, `${name} retains its authored material`);
-    assert.equal(plate.opacity, 0);
-  }
+  const battlePanel = child(stage, 'battlePanel');
+  const rewardStage = child(battlePanel, 'rewardStage'), rewardList = child(battlePanel, 'rewardList');
+  const plate = child(rewardStage, 'plate');
+  assert.equal(plate.colour, theme.color.panelSunken, 'rewardStage retains its authored material');
+  assert.equal(plate.opacity, 0);
+  assert.equal(child(rewardList, 'plate'), undefined);
+  assert.ok(child(rewardList, 'stsRewardPanel'), 'rewardList retains its native panel');
   const choice = child(stage, 'choicePanel');
   for (const option of ['option1', 'option2']) {
     const hit = child(child(choice, option), 'hit');
