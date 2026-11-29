@@ -121,6 +121,7 @@ local instance={cardId='body_slam',uid=2201,upgraded=false}
 run.deck={instance}
 local roomMount=F.control({name='roomMount',kind='container',size={150,210}})
 local retiredPart
+local retiredChrome
 for _,key in ipairs({'A','B','C'})do
     choose(key)
     local active,parts=factory.readOnlyParts()
@@ -140,6 +141,9 @@ for _,key in ipairs({'A','B','C'})do
     end
     assert(host.deckUI:showCardDetails(instance))
     assert(focus.visible and Skin.referenceGeometry(detail).cardFaceTier==key)
+    local chrome=Roots.get(detail,'stsReferenceChrome')
+    assert(chrome~=retiredChrome,'detail reused a retired native chrome handle')
+    retiredChrome=chrome
     assert(detailCost.text=='1' and detail:GetChild('label').text==host.deckUI.cardDetail.current.text)
     assert(host.deckUI:toggleUpgradePreview() and detailCost.text=='0' and not instance.upgraded)
     for _,part in ipairs(parts)do
@@ -148,6 +152,16 @@ for _,key in ipairs({'A','B','C'})do
     end
     assert(detail:GetChild('art')==detailArt and detail:GetChild('cost')==detailCost)
     assert(panel:GetChild('detailHit')==noteHit and panel:GetChild('close'):GetChild('hit')==input)
+    if key=='B' then
+        reject=true
+        local _,released=Display.clearFocusedFace(detail)
+        local label=detail:GetChild('label')
+        local current=label.text
+        local fits,painted=Display.writeFocusedBody(label,'不要写到已退役材质',detail)
+        assert(not released and not fits and not painted and label.text==current,
+            'detail read or painted through a cached chrome after native retirement failed')
+        reject=false
+    end
     assert(host:closeDeck() and not focus.visible)
     for _,part in ipairs(parts)do assert(#detail:GetChild(part.role):GetChildren()==0)end
 end
