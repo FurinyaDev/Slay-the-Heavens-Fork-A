@@ -11,7 +11,39 @@ local function start(ui)
     assert(ui.mode=='map')
 end
 
-local ui,root=F.fixture(nil,nil,nil,{CursorEnter='enter',CursorExit='exit'})
+local function color(r,g,b,a) return {r=r,g=g,b=b,a=a} end
+
+local hasQualityBinding,binding=pcall(require,'abyss_card_quality_binding')
+local boundQuality=hasQualityBinding and type(binding)=='table' and binding.tiers~=nil
+local function cardQuality(root)
+    if not boundQuality then return end
+    local names={}
+    for _,tiers in ipairs({binding.tiers,binding.browser or {}}) do
+        for _,parts in pairs(tiers) do
+            for _,part in ipairs(parts) do names[part.templateIndex]=part.name end
+        end
+    end
+    local function instantiate(index,parent,name)
+        assert(names[index]==name,'wrong candidate card material binding')
+        local child=F.control(assert(F.Templates[name]),parent)
+        parent.children[name]=child
+        return child
+    end
+    return require('abyss_card_quality_factory').new(root,instantiate,F.monsterActors().destroy,binding)
+end
+
+local function fixture(events)
+    if not boundQuality then return F.fixture(nil,nil,nil,events) end
+    local root=F.Viewport.apply(F.control({children=F.Layout}),1280,720)
+    F.legacyPileGrid(root:GetChild('deckPanel'))
+    local host=F.GameUI.new(root,F.Data,F.Presentation,'click',{
+        seed=1,imageSource='static',cursorEvents=events,color=color,visualQualityFactory=cardQuality(root),
+    })
+    root.ui=host
+    return host,root
+end
+
+local ui,root=fixture({CursorEnter='enter',CursorExit='exit'})
 if not STS_UI_BASELINE then
     assert(not root:GetChild('prologuePanel'),'legacy controls shipped in the official layout')
     local details=root:GetChild('characterPanel'):GetChild('details')
@@ -85,7 +117,7 @@ if not STS_UI_BASELINE then assert(ui:start()) end
 assert(F.confirmStart(ui) and ui.run~=run and #ui.run.relics==1)
 if not STS_UI_BASELINE then
     local events={CursorDown='down',CursorUp='up'}
-    local touch,touchRoot=F.fixture(nil,nil,nil,events)
+    local touch,touchRoot=fixture(events)
     start(touch)
     touch:resize(854,480)
     assert(Run.obtainPotion(touch.run,'fire_potion'))
@@ -109,7 +141,7 @@ local fadeRoot=F.Viewport.apply(F.control({children=F.Layout}),1280,720)
 local recovering,waiting
 local fade=F.GameUI.new(fadeRoot,F.Data,F.Presentation,'click',{
     seed=1,imageSource='static',prologue=not STS_UI_BASELINE,
-    color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end,
+    color=color,visualQualityFactory=cardQuality(fadeRoot),
     presentationReady=function(intent)
         if recovering==intent.page then return false,'fixture readiness failure'end
         return waiting~=intent.page
