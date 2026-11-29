@@ -365,7 +365,8 @@ function M.new(cover,ready,onIntent,frames,motion)
     local function enableEntry(intent)
         local entry=gate.entry;gate.entry=nil
         trace(entry,'input_enabled',intent.page)
-        return true,not entry
+        local preparedDeck=intent.deckPaged and gate.localFrame~=nil
+        return true,not (entry or preparedDeck)
     end
     local function finishMapRoom(self,intent,ticket)
         local value,reason=readiness(ready,intent)
