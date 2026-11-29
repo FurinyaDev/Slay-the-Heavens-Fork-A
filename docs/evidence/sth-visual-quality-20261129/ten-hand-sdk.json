@@ -1,0 +1,150 @@
+{
+  "scope": "Ten real generated hand slots and official card materials in source projection to pinned simulator SDK. Single stage/battle skeleton, no other game pages, artwork/pools or renderer/device/GIL.",
+  "sdk": "de72d4f80b230cfac330ab0ac6fa9d05e51bb8f51d352f08dd1ee6bcba0fe09d",
+  "fixed": 502,
+  "quotas": {
+    "history": 307,
+    "A": 187,
+    "B": 94,
+    "C": 46
+  },
+  "moduleHashes": {
+    "quality-sdk-run.lua": "b0a01c95e509dd954a65504aebee862aa81ffefb2f97bf3dcf69ff033704c58b",
+    "abyss_card_quality_binding.lua": "e686a154127c8f9e36c2483596ba4b1e41302dd84cdbc72cbc42c518ce3028be",
+    "abyss_theme.lua": "1a3efea9043e68d3986148e95b917dc2f2e86f7c404cdfb2009834faffc9203c",
+    "abyss_visual_quality.lua": "6d0fda998947dd95f7a13d5bbfed265d386417a516637605a4ccd916c994372d",
+    "abyss_card_display.lua": "527f3e748774317cac6c65e5c879750513d8057c3cb806e5b96c041cee3ab444",
+    "abyss_card_art_runtime.lua": "5102ec594d2dd220fd017577921f685abf72dfdfd156618d3c6ecaee5216b02d",
+    "abyss_numbers.lua": "857c071eefa67b128b5d8aaf16fb4ae04374ac3f80ba2eddb13b324382953c80",
+    "abyss_card_quality_factory.lua": "8a4bff358650fcddc2085354a1d14c10400a387a6b2783d22f9d8dedf0f8bf62",
+    "abyss_card_quality_roots.lua": "661f83e7aafa5d68a34d94fca15d187d84ca8fb867f927d121682241ca998d37",
+    "abyss_card_quality_material.lua": "4312fd692ccea9a80540e6bc4edba8189e66fba71766ceec27ed97137f281d70",
+    "abyss_card_quality_glow.lua": "1273985d72b11460f8b71c4cf6aa6e0b1e5349e1fa14d8fe4a743f777ab9eef5",
+    "abyss_card_skin.lua": "77400cb7ac4ed2685addfa9e3cbe3a534077e81e53e28957e57a72dbe782749d",
+    "abyss_battle_card_glow.lua": "b76f8b8eec346746df1b59205a908d56a53557096008e51677774f4a57e02d71"
+  },
+  "runs": [
+    {
+      "canvasId": "pc-16-9",
+      "device": "KeyboardAndMouse",
+      "steps": [
+        {
+          "phase": "history",
+          "owned": 307,
+          "registered": 809
+        },
+        {
+          "phase": "resolved cold",
+          "owned": 187,
+          "registered": 689
+        },
+        {
+          "phase": "all ten",
+          "owned": 1870,
+          "registered": 2372
+        },
+        {
+          "phase": "combat deferral",
+          "owned": 1870,
+          "registered": 2372
+        },
+        {
+          "phase": "partial create recovery",
+          "owned": 187,
+          "registered": 689
+        },
+        {
+          "phase": "restore ten live slots",
+          "owned": 1870,
+          "registered": 2372
+        },
+        {
+          "phase": "safe switch",
+          "owned": 94,
+          "registered": 596
+        },
+        {
+          "phase": "ten target slots",
+          "owned": 940,
+          "registered": 1442
+        },
+        {
+          "phase": "full cover release",
+          "owned": 0,
+          "registered": 502
+        },
+        {
+          "phase": "return",
+          "owned": 940,
+          "registered": 1442
+        },
+        {
+          "phase": "teardown",
+          "owned": 0,
+          "registered": 502
+        }
+      ]
+    },
+    {
+      "canvasId": "mobile-16-9",
+      "device": "Mobile",
+      "steps": [
+        {
+          "phase": "history",
+          "owned": 307,
+          "registered": 809
+        },
+        {
+          "phase": "resolved cold",
+          "owned": 94,
+          "registered": 596
+        },
+        {
+          "phase": "all ten",
+          "owned": 940,
+          "registered": 1442
+        },
+        {
+          "phase": "combat deferral",
+          "owned": 940,
+          "registered": 1442
+        },
+        {
+          "phase": "partial create recovery",
+          "owned": 94,
+          "registered": 596
+        },
+        {
+          "phase": "restore ten live slots",
+          "owned": 940,
+          "registered": 1442
+        },
+        {
+          "phase": "safe switch",
+          "owned": 46,
+          "registered": 548
+        },
+        {
+          "phase": "ten target slots",
+          "owned": 460,
+          "registered": 962
+        },
+        {
+          "phase": "full cover release",
+          "owned": 0,
+          "registered": 502
+        },
+        {
+          "phase": "return",
+          "owned": 460,
+          "registered": 962
+        },
+        {
+          "phase": "teardown",
+          "owned": 0,
+          "registered": 502
+        }
+      ]
+    }
+  ]
+}

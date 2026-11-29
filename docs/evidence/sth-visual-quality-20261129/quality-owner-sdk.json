@@ -1,0 +1,89 @@
+{
+  "scope": "Source quality owner in pinned real simulator SDK. Single synthetic slot template, fixture capacities 6/3/1, no candidate or device measurements.",
+  "sdkSha256": "de72d4f80b230cfac330ab0ac6fa9d05e51bb8f51d352f08dd1ee6bcba0fe09d",
+  "ownerSha256": "6d0fda998947dd95f7a13d5bbfed265d386417a516637605a4ccd916c994372d",
+  "runs": [
+    {
+      "canvasId": "pc-16-9",
+      "device": "KeyboardAndMouse",
+      "steps": [
+        {
+          "phase": "startup",
+          "registered": 7,
+          "owned": 6
+        },
+        {
+          "phase": "defer hidden",
+          "registered": 7,
+          "owned": 6
+        },
+        {
+          "phase": "partial create recovery",
+          "registered": 7,
+          "owned": 6
+        },
+        {
+          "phase": "successful switch",
+          "registered": 4,
+          "owned": 3
+        },
+        {
+          "phase": "full cover reuse",
+          "registered": 2,
+          "owned": 1
+        },
+        {
+          "phase": "return from cover",
+          "registered": 4,
+          "owned": 3
+        },
+        {
+          "phase": "teardown",
+          "registered": 1,
+          "owned": 0
+        }
+      ]
+    },
+    {
+      "canvasId": "mobile-16-9",
+      "device": "Mobile",
+      "steps": [
+        {
+          "phase": "startup",
+          "registered": 4,
+          "owned": 3
+        },
+        {
+          "phase": "defer hidden",
+          "registered": 4,
+          "owned": 3
+        },
+        {
+          "phase": "partial create recovery",
+          "registered": 4,
+          "owned": 3
+        },
+        {
+          "phase": "successful switch",
+          "registered": 2,
+          "owned": 1
+        },
+        {
+          "phase": "full cover reuse",
+          "registered": 2,
+          "owned": 1
+        },
+        {
+          "phase": "return from cover",
+          "registered": 2,
+          "owned": 1
+        },
+        {
+          "phase": "teardown",
+          "registered": 1,
+          "owned": 0
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,241 @@
+{
+  "dimensions": [
+    1600,
+    900
+  ],
+  "sourceBefore": "4fe3c9f3",
+  "sourceAfter": "df5d8ec7",
+  "render": "BeyondSimulator 0.5.2 native SDK software raster from source projection, pc-16-9",
+  "beforeChecks": 43,
+  "afterChecks": 43,
+  "rows": [
+    {
+      "name": "cleric-disabled.png",
+      "size": [
+        1600,
+        900
+      ],
+      "differing": 0,
+      "maxChannelDelta": 0,
+      "bbox": null,
+      "before": "0e0d41840b8210d9657897c0929df5ef15ff0a74ae6fb972b2c452e2ee7f683e",
+      "after": "0e0d41840b8210d9657897c0929df5ef15ff0a74ae6fb972b2c452e2ee7f683e"
+    },
+    {
+      "name": "forge-after-hover.png",
+      "size": [
+        1600,
+        900
+      ],
+      "differing": 0,
+      "maxChannelDelta": 0,
+      "bbox": null,
+      "before": "8395442998dd4587b6ebb56ae01cf380d428cd96479fd3bc6a5c5ea8e0427469",
+      "after": "8395442998dd4587b6ebb56ae01cf380d428cd96479fd3bc6a5c5ea8e0427469"
+    },
+    {
+      "name": "forge-back.png",
+      "size": [
+        1600,
+        900
+      ],
+      "differing": 0,
+      "maxChannelDelta": 0,
+      "bbox": null,
+      "before": "3b5a689492f264961a90f1ccb7919813121c7d6613747d692f59222cdfe92f33",
+      "after": "3b5a689492f264961a90f1ccb7919813121c7d6613747d692f59222cdfe92f33"
+    },
+    {
+      "name": "forge-before-hover.png",
+      "size": [
+        1600,
+        900
+      ],
+      "differing": 0,
+      "maxChannelDelta": 0,
+      "bbox": null,
+      "before": "51c5ec5a558c89d0e1507d2bcfcfe42c15c98fe00efb853a7ab678a6d88c4dbf",
+      "after": "51c5ec5a558c89d0e1507d2bcfcfe42c15c98fe00efb853a7ab678a6d88c4dbf"
+    },
+    {
+      "name": "forge-before-under-threshold.png",
+      "size": [
+        1600,
+        900
+      ],
+      "differing": 0,
+      "maxChannelDelta": 0,
+      "bbox": null,
+      "before": "6ca67d72108789d2c870097dcd2f7d40ef3089ece3313ca65e7838fb0e4dc194",
+      "after": "6ca67d72108789d2c870097dcd2f7d40ef3089ece3313ca65e7838fb0e4dc194"
+    },
+    {
+      "name": "forge-left.png",
+      "size": [
+        1600,
+        900
+      ],
+      "differing": 0,
+      "maxChannelDelta": 0,
+      "bbox": null,
+      "before": "6ca67d72108789d2c870097dcd2f7d40ef3089ece3313ca65e7838fb0e4dc194",
+      "after": "6ca67d72108789d2c870097dcd2f7d40ef3089ece3313ca65e7838fb0e4dc194"
+    },
+    {
+      "name": "forge-no-keywords.png",
+      "size": [
+        1600,
+        900
+      ],
+      "differing": 0,
+      "maxChannelDelta": 0,
+      "bbox": null,
+      "before": "2e0617e3e4ae9dc73b0b7270887d446d7803b3c1d6c51db01ced029860ff2c9e",
+      "after": "2e0617e3e4ae9dc73b0b7270887d446d7803b3c1d6c51db01ced029860ff2c9e"
+    },
+    {
+      "name": "forge-pair.png",
+      "size": [
+        1600,
+        900
+      ],
+      "differing": 0,
+      "maxChannelDelta": 0,
+      "bbox": null,
+      "before": "6ca67d72108789d2c870097dcd2f7d40ef3089ece3313ca65e7838fb0e4dc194",
+      "after": "6ca67d72108789d2c870097dcd2f7d40ef3089ece3313ca65e7838fb0e4dc194"
+    },
+    {
+      "name": "forge-strike-idle.png",
+      "size": [
+        1600,
+        900
+      ],
+      "differing": 0,
+      "maxChannelDelta": 0,
+      "bbox": null,
+      "before": "2e0617e3e4ae9dc73b0b7270887d446d7803b3c1d6c51db01ced029860ff2c9e",
+      "after": "2e0617e3e4ae9dc73b0b7270887d446d7803b3c1d6c51db01ced029860ff2c9e"
+    },
+    {
+      "name": "golden-idol-option-1.png",
+      "size": [
+        1600,
+        900
+      ],
+      "differing": 0,
+      "maxChannelDelta": 0,
+      "bbox": null,
+      "before": "a7ee5876681cb74ad86e244feb227a761e14c22d7115e28627093cf9ea30ad55",
+      "after": "a7ee5876681cb74ad86e244feb227a761e14c22d7115e28627093cf9ea30ad55"
+    },
+    {
+      "name": "golden-idol-option-2.png",
+      "size": [
+        1600,
+        900
+      ],
+      "differing": 0,
+      "maxChannelDelta": 0,
+      "bbox": null,
+      "before": "7eec62241a5c21066cfbea5b234cfa929bc2f538da239f5baf33ad032275e97f",
+      "after": "7eec62241a5c21066cfbea5b234cfa929bc2f538da239f5baf33ad032275e97f"
+    },
+    {
+      "name": "golden-idol-option-3.png",
+      "size": [
+        1600,
+        900
+      ],
+      "differing": 0,
+      "maxChannelDelta": 0,
+      "bbox": null,
+      "before": "2eaddaf873d4b90c416e37e35d6b7bcaf5583e8d01104dd62bfa3353e22209f5",
+      "after": "2eaddaf873d4b90c416e37e35d6b7bcaf5583e8d01104dd62bfa3353e22209f5"
+    },
+    {
+      "name": "golden-idol-relic.png",
+      "size": [
+        1600,
+        900
+      ],
+      "differing": 0,
+      "maxChannelDelta": 0,
+      "bbox": null,
+      "before": "4e0a320939acf3b01ea891335162afea662121c6482370a937470a4bfc23bcc0",
+      "after": "4e0a320939acf3b01ea891335162afea662121c6482370a937470a4bfc23bcc0"
+    },
+    {
+      "name": "nest-hover.png",
+      "size": [
+        1600,
+        900
+      ],
+      "differing": 0,
+      "maxChannelDelta": 0,
+      "bbox": null,
+      "before": "f28353a9f0b937a1d0d34b2dbfdc92c99ea4ec66fbfe433fa383138cec0c6770",
+      "after": "f28353a9f0b937a1d0d34b2dbfdc92c99ea4ec66fbfe433fa383138cec0c6770"
+    },
+    {
+      "name": "nest-idle.png",
+      "size": [
+        1600,
+        900
+      ],
+      "differing": 0,
+      "maxChannelDelta": 0,
+      "bbox": null,
+      "before": "0ac71777a03c5a50fd998126f5059845031057c08806ed0abfabef9f7aaae981",
+      "after": "0ac71777a03c5a50fd998126f5059845031057c08806ed0abfabef9f7aaae981"
+    },
+    {
+      "name": "nest-switch.png",
+      "size": [
+        1600,
+        900
+      ],
+      "differing": 0,
+      "maxChannelDelta": 0,
+      "bbox": null,
+      "before": "2273252c3576561a62282283badff34f8fb17e8a6825ace1dbd45979eb14d75b",
+      "after": "2273252c3576561a62282283badff34f8fb17e8a6825ace1dbd45979eb14d75b"
+    },
+    {
+      "name": "nloth-option-1.png",
+      "size": [
+        1600,
+        900
+      ],
+      "differing": 0,
+      "maxChannelDelta": 0,
+      "bbox": null,
+      "before": "527387560d6cf1a4adb1bef9d057c301ffd183e53e11cd5f6abc3c2441d1b9cd",
+      "after": "527387560d6cf1a4adb1bef9d057c301ffd183e53e11cd5f6abc3c2441d1b9cd"
+    },
+    {
+      "name": "nloth-option-2.png",
+      "size": [
+        1600,
+        900
+      ],
+      "differing": 0,
+      "maxChannelDelta": 0,
+      "bbox": null,
+      "before": "af89fe43d2f3d082684c736b5ec8a322ff732f4d868c8471e02a1ea3c7bece62",
+      "after": "af89fe43d2f3d082684c736b5ec8a322ff732f4d868c8471e02a1ea3c7bece62"
+    },
+    {
+      "name": "shop-edge-hover.png",
+      "size": [
+        1600,
+        900
+      ],
+      "differing": 0,
+      "maxChannelDelta": 0,
+      "bbox": null,
+      "before": "2d27ff6d5fca1d8f132ecda5435f8714ec858a2d8b665b401ee318dd9ef45c81",
+      "after": "2d27ff6d5fca1d8f132ecda5435f8714ec858a2d8b665b401ee318dd9ef45c81"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+id	physical_root	entry	relationship	gate_or_scope	source
+title	menuPanel	OnStart 或中途返回标题	基础页；全局 canvasBackdrop；可保留暂停 run	无 run / sessionPaused	abyss_game_ui_view.lua:78,345; abyss_game_ui_navigation.lua:118; abyss_game_ui_menu_view.lua:187
+selection.character	characterPanel	开始；角色三态或切角色	覆盖式切换；title 隐藏；无 deck 时选角前景	正式只开放 production roster；测试身份才用 competition-candidate	abyss_game_ui_run.lua:33,72,150; abyss_game_ui_input.lua:326; abyss_ui.lua:278
+selection.element	characterPanel/elements	选角内选元素	选角同根状态切换	受角色 availability	abyss_game_ui_run.lua:63; abyss_character_select.lua
+selection.loading	characterPanel + pageReveal	打开、取消、改选、重开	独立加载提示和渐入；已创建的可留存、释放或按需求续建	有正式动态选角立绘；认 ready 要读 portrait status	abyss_traveler_portraits.lua:744; abyss_game_ui_view.lua:665; abyss_game_ui_lifecycle.lua:71
+selection.preview.deck	deckPanel	选角 starter-deck 回调	换前景，characterPanel 隐藏	函数仍存在；正式选角已移除 starter-deck 实体入口，兼容路径	abyss_game_ui_overlays.lua:181; tests/lua/support/production_performance.lua
+opening.neow.node	nodePanel/eventView	正式确认角色后实际第一节点	节点基础页；事件选项、历史/不可用分支、回复为互斥内容	正式两幕；历史影响恩赐并可无恩赐进入地图	abyss_game_ui_run.lua:20,93; abyss_game_ui_view.lua:370; abyss_neow.lua
+opening.legacy_prologue	prologuePanel	legacy cinematic prologue	旧版独立遮盖，可能与退出页排序	正式生成布局不含该 root，legacy gate 仅兼容	abyss_game_ui.lua:166; scripts/game-ui-layout.mjs:143
+map.navigation	mapPanel	开局/房间完成/幕切换	基础页；按幕共享节点/边池，可滚动及回领奖励	生成最多 92 节点槽、126 边槽；具体合法实例由拓扑投影	abyss_map_ui.lua:364,508; scripts/map-ui-layout.mjs:35
+map.boss	mapPanel/bossViewport + bossRouteOverflow	世界坐标滚到 Boss / 来路	地图局部叠加；同一 inkHost 切六变体，独立 32 溢出槽	#1077 release；不以滚动遮挡当释放	abyss_map_ui.lua:375,544,619; scripts/v25-map-layout.mjs:17
+map.route_preview	mapPanel	战斗 topBar/battleRoute、节点 runRoute、局内菜单；可返回来源页	保留来源 battle/node；map 前景时导航禁用且共享 HUD 提到上层	非基础 map；战斗/奖励/房间，受覆盖和结算 gate	abyss_game_ui_input.lua:289; abyss_game_ui_overlays.lua:40; abyss_game_ui_view.lua:464
+map.return_reward	combatRewards + battlePanel/rewardList	Proceed 后停放奖励，未进下一房时在地图点回战利品	独立 map 入口；回到原 reward owner，灭活时为隐藏静态	仅 map 阶段 pendingCombatRewards，同 owner generation	abyss_game_ui_view.lua:150; abyss_game_ui_input.lua:104; abyss_battle_reward_owner.lua
+battle	act1/act2=battlePanel	地图普通、精英、Boss；事件转战斗	基础页；按 encounter、召唤/分裂/退场动态 actor	正式 competition-two-act；未来 3/4 幕产品路径另验	abyss_game_ui_view.lua:78,606; abyss_event_combat_routes.lua; abyss_monster_surfaces.lua
+battle.background	battlePanel/chapterBattleScene + officialBattleBackdrop	按幕、房间、Collector 选择	共享预分配池；第一幕、第二幕、Collector 行互斥；独立 backdrop 旧场景兼容节点保留且此正式配置优先 chapterScene	#1007 + #1065；构造参数位：scene slotCount/batchSize	abyss_chapter_battle_scene.lua; scripts/v220-chapter-battle-scenes.mjs:133; abyss_game_ui_view.lua:606
+battle.hand	battlePanel/card1..10 + dragLayer	抽牌、打牌、选择目标、保留/弃牌	常驻卡槽；拖动/瞄准/特效叠加；画面同步，槽复用	最多十手牌；冰眼等牌堆信息看入口	abyss_battle_card_view.lua; abyss_battle_targeting.lua; abyss_battle_card_bindings.lua
+battle.effects	battlePanel/feedback + actorLayer	意图、手牌播放、群伤、敌我技能、死亡、落地、召唤	静态通用特效控件 + 动态 actor/power/intent，多个可同时	按 actor.id、power 实例及牌 UID；弃用身份要求销毁或可验证缓存	abyss_feedback.lua; abyss_monster_intent_particles.lua; abyss_monster_power_surfaces.lua; abyss_actor_presence.lua
+battle.inspect	battlePanel/statusInfo + potionHelp + stage/cardKeywordTip	英雄/敌人生命状态和意图、关键词、幼灯等状态提示	本页 tooltip/详情，不另分配独立整页；手机和桌面触发不同	受手势、命中、覆盖和 owner guard	abyss_battle_details.lua:99,187; abyss_battle_info_view.lua; abyss_card_keyword_tip.lua
+battle.potions	battlePanel/potionHelp/potionPopup	战斗药水，用、弃、选目标、取消	战斗局部叠加；共用槽可扩至 5；独占输入阶段	移动菜单冲突由 choice guard 控制	abyss_battle_potion_popup.lua; abyss_battle_potion_bindings.lua
+battle.selection	deckPanel / choicePanel	战斗牌操作触发 pendingChoice；药水即时选择	战斗牌选择通过 deckPanel；choicePanel 为 Run 的其它待选，不能合算两个独立牌组	新请求/战斗 release 时失效；菜单可挂起普通选择，药水排他	abyss_game_ui_view.lua:107,137; abyss_choice_ui.lua:16; abyss_game_ui_navigation.lua:88
+battle.rewards.list	battlePanel/rewardList + 子控件	结算战斗或从地图回领	同战斗根的 UI 模式切换；金币、卡、药水、追回失金、遗物、绿钥匙按合法掉落	先处理各 item；Proceed 可保留未领 owner	abyss_battle_reward_layout.lua:68; abyss_battle_reward_owner.lua; abyss_game_ui_view.lua:150
+battle.rewards.cards	battlePanel/rewardStage + cardReward	战利品列表打开选牌、跳过返回	与战利品列表互斥；预览品质和详情属于前景	正常、满药水/不可领、跳过不丢列表身份	abyss_battle_reward_layout.lua:114; abyss_battle_render_hud.lua; abyss_battle_reward_owner.lua
+battle.rewards.detail	battlePanel/statusInfo + potionHelp/relicReward	奖励牌、药水、遗物的按住/详情	只在来源奖励场景上的详情叠加，返回和来源会话同步	奖励 owner 与 stale guard	abyss_battle_details.lua:155; abyss_battle_reward_owner.lua:97
+battle.piles	deckPanel	战斗 draw/discard/exhaust 图标	覆盖 battle；战斗暂停/保留；pile kind 共用同容器	冻结之眼 draw 排序特例；空堆、各种 pile 及返回	abyss_deck_ui.lua:136,149; abyss_game_ui_overlays.lua:167; abyss_game_ui_view.lua:287
+battle.focus	deckPanel/cardFocus	正式战斗长文本卡牌详细入口	覆盖 battle；详细/升级预览复用牌面缓存	held source 的 combat/slot/uid 必须仍成立	abyss_battle_details.lua:137,150; abyss_game_ui_overlays.lua:160
+deck.permanent	deckPanel	地图、战斗、节点 utility 打开永久牌组	覆盖原页面，三个排序，列表／详情切换，浏览卡模板复用	可分页、空态；无需一份牌组在视觉计数重复	abyss_game_ui_overlays.lua:156; abyss_deck_ui.lua:220; abyss_deck_browser.lua
+deck.paged.detail	deckPanel/details + cardFocus + upgradePreview	牌组和牌堆点卡，现有详情/升级状态	同 deckPanel，切换列表与详情层；缓存可保留	详情回列表再回原页面	abyss_deck_ui.lua; abyss_deck_browser.lua
+node.shop_closed	nodePanel/shopRoom + merchant	地图商店入口，未开摊	独立节点基础页，商人对话和场景，商品保持隐藏	商店需明确商人入口与过渡完成	abyss_node_ui.lua:58,187; abyss_merchant_pages.lua; scripts/cinematic-ui-layout.mjs:85
+node.shop_open	nodePanel/shopView + shopRoom	商人打开，卡牌、遗物、药水、移除服务	同节点房间背景与商品层叠加；选中详情、购买结果与欠钱交互	按页面、供给、轮替补货；真热区和五药不以隐藏削减	abyss_node_ui.lua:209,316; abyss_merchant.lua; scripts/v25-node-layout.mjs:137
+node.shop_purge	nodePanel/pickerView	商店购买移除服务后选牌	同节点根切换/覆盖 shop；共用 picker 或浏览预览	稳定牌 UID 及商店收费事务；可取消返回	abyss_node_ui.lua:187,305; abyss_node_ui_shop.lua
+node.camp	nodePanel/campView + roomEffect	营火，休息／升级，稀有遗物按钮与结算	营火同根状态切换；特效在 roomEffect	挖掘、举重、回想/钥匙入口低频，合法条件按遗物和进度	abyss_node_ui_camp_actions.lua; abyss_node_ui_motion.lua
+node.camp_picker	nodePanel/pickerView	升级选牌、确认前后、回退	复用 node picker；AbyssForgeCard 虚拟网格；可暖建与留存隐藏格	本页以及 camp 来源 token/动作	abyss_node_ui_camp.lua:117,408; abyss_node_ui.lua:196; scripts/build-ui.mjs:220
+node.event	nodePanel/eventView	问号事件，开局 Neow 为同面板特殊	事件主／阶段结果、事件铺图、选项、下一步换同池；事件战斗改 battle	按正式游戏事件 ID、阶段和 Act；真实入口 2-act profile 限制	abyss_node_ui.lua:187,224; abyss_event_pool.lua; abyss_event_combat_routes.lua
+node.event_preview	nodePanel/eventView/previewCard + cardKeywordTip	事件展示单卡、升级对照、遗物或卡牌详情	叠加事件页；返回由来源 stage 守卫	事件语义和 mobile 长按由 owner 绑定	abyss_node_ui_reward_detail.lua:24; abyss_node_ui_card_inspection.lua:10
+node.event_picker	nodePanel/pickerView	事件移除、升级、复制、变形、给牌等多步	共用 picker，选择与详情，根据事件动作阶段切换	事件槽/卡 UID 与取消权限	abyss_node_ui_event_cards.lua:19; abyss_node_ui.lua:187,218
+node.match	nodePanel/eventView	配对记忆事件	同节点切换棋盘，公开与盖回状态；翻牌效果叠加	低频事件匹配玩法	abyss_match_event_ui.lua; abyss_node_ui.lua:212
+node.treasure	nodePanel/treasureView + roomEffect	普通宝箱未开、已开、领取、离开；蓝钥匙条件	同节点容器切换；物品详细/开箱动画叠加	宝箱/遗物/金币实际掉落；未来钥匙 gate	abyss_node_ui_treasure.lua:70; abyss_node_ui_treasure_list.lua:93; abyss_node_ui_motion.lua:76
+node.boss_treasure	nodePanel/treasureView	首领战闭环；首领宝箱选遗物、跳过	重用 treasureView 和列表，选择提交后幕间状态	Act I/II 按终点配置	abyss_game_ui_view.lua:55; abyss_node_ui_treasure.lua:162; abyss_game_ui_run.lua:181
+node.relic_pending	nodePanel	待兑现选择（例：遗物带来的永久选择）	优先于战斗或地图基础页；共享节点页面及 picker	宿主依据 pending owner，不能跳过到下一幕	abyss_game_ui_view.lua:78; abyss_node_ui.lua:343; abyss_relic_pending.lua
+node.act_ending	nodePanel	幕间 Continue 或 ending_proceed	同节点基础页面的稀有终点；推进或显示结束	两幕胜利允许；额外结局由 config/profile 限制	abyss_game_ui_run.lua:181; abyss_node_ui_ending.lua; abyss_game_ui_view.lua:87
+run.relics	relicBar + relicPanel (+ deckPanel compatibility)	HUD 遗物槽；hover/长按详情、分页、多项	正式局部 relicPanel/tooltip；背景保留；目录 Deck API 兼容	25 个 HUD 槽定义、视觉可同时数量由栏和分页；来源和输入 gate	abyss_relic_view_ui.lua:69,78; abyss_game_ui_overlays.lua:192; abyss_game_ui_view.lua:253
+run.potions	potionEntry + potionPanel	非战斗 HUD 药水详情/使用/丢弃	正式 local panel 局部叠加，battle potion popup 是另一分支	关掉 deck/choice/menu 冲突；状态允许才能 use/discard	abyss_potion_discard_ui.lua:62,91; abyss_game_ui_overlays.lua:63; abyss_game_ui_view.lua:253
+run.settings	runMenu	标题/战斗/地图/节点设置热区	覆盖基础；可叠在地图预览；可挂起普通待选	牌组、药水排斥；热区遮蔽和按键恢复	abyss_game_ui_navigation.lua:85,95; abyss_game_ui_view.lua:478
+run.confirm_exit	exitPanel	局内菜单或离开/放弃/结算确认	最前景，与 runMenu 不同形态；source token 与恢复	保持原玩法及未提交退出身份，平台结算界面另计	abyss_game_ui_overlays.lua:99,124,144; abyss_game_ui_view.lua:404; abyss_game_ui_run.lua:214
+run.pause_resume	menuPanel	返回主菜单，再续局	标题重新为基础；原战斗/房间/地图/选择逻辑可保留	paused 后只允许恢复或撤退，destroy 不得复活	abyss_game_ui_navigation.lua:118; abyss_game_ui_view.lua:287
+run.result.victory	menuPanel/result	完成正式两幕后胜利	主菜单根中的独立显示状态；正式为静态结果装饰；V25 实验档另有动态 owner	胜利条件及平台送出结算另验	abyss_game_ui_menu_view.lua:92,161; abyss_traveler_portraits.lua:750
+run.result.defeat	menuPanel/result + battlePanel/feedback	death feedback 后失败页	动画先，随后用同结果页；失败可映射不同立绘或色调	战斗忙时仍保持 battle 模式以容纳反馈	abyss_game_ui_view.lua:78; abyss_game_ui_menu_view.lua:132; abyss_game_ui_lifecycle.lua:87
+run.platform_settlement	no scripted UI root	确认离开、胜/败按钮	客户端平台结算接走控制；native canvas 内只显示请求状态	需实际官方请求、完成或失败复核	abyss_game_ui_run.lua:214
+victory.egg	victoryEasterEgg + menuPanel/result/viewEasterEgg	胜利页隐藏彩蛋按钮	存在布局定义；仅启用 menuBackground 时建 standalone 工厂	正式关闭；历史实验/可选配置才有工厂	abyss_ui.lua:204; abyss_game_ui.lua:188; scripts/victory-easter-egg-layout.mjs:3
+global.reveal	pageReveal	页面、节点、牌组切换和分帧创建	遮盖／fade-out／preparing／fade-in；局部与整页、上层及原页生命并存	按确认发布和 epoch，取消/失败/重试单列	abyss_page_reveal.lua:35,229,307
+global.chrome	canvasBackdrop; stage/cardKeywordTip	宿主共同底板、关键词 tip、utilities	常驻定义；随基础页/覆盖显隐	显隐不是释放	abyss_game_ui_view.lua:241,464; scripts/game-ui-layout.mjs
+global.compendium	no scripted UI root	生产目录 API	可读数据入口、未发现玩家页面根	从 GameUI API 公开，正式选择已无牌库入口	abyss_game_ui_overlays.lua:20; abyss_game_ui.lua:96

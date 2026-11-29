@@ -1,0 +1,32 @@
+{
+  "mapPath": "/workspace/work/sth-quality/e-sdk-write/scenes/saves/quality-roundtrip.gil",
+  "digest": "b3784aaafc7dfa203176a170858ada8222d0ec70bccd356795d6fddaef9afc07",
+  "rows": {
+    "AbyssCardQualityhistoryBack": 1073741863,
+    "AbyssCardQualityhistoryChrome": 1073741905,
+    "AbyssCardQualityhistoryRim": 1073742124,
+    "AbyssCardQualityABack": 1073742170,
+    "AbyssCardQualityAChrome": 1073742207,
+    "AbyssCardQualityARim": 1073742335,
+    "AbyssCardQualityBBack": 1073742357,
+    "AbyssCardQualityBChrome": 1073742390,
+    "AbyssCardQualityBRim": 1073742432,
+    "AbyssCardQualityCBack": 1073742451,
+    "AbyssCardQualityCChrome": 1073742469,
+    "AbyssCardQualityCRim": 1073742491
+  },
+  "counts": {
+    "AbyssCardQualityhistoryBack": 42,
+    "AbyssCardQualityhistoryChrome": 219,
+    "AbyssCardQualityhistoryRim": 46,
+    "AbyssCardQualityABack": 37,
+    "AbyssCardQualityAChrome": 128,
+    "AbyssCardQualityARim": 22,
+    "AbyssCardQualityBBack": 33,
+    "AbyssCardQualityBChrome": 42,
+    "AbyssCardQualityBRim": 19,
+    "AbyssCardQualityCBack": 18,
+    "AbyssCardQualityCChrome": 22,
+    "AbyssCardQualityCRim": 6
+  }
+}

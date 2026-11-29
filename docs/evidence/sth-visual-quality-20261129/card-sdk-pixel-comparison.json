@@ -1,0 +1,386 @@
+{
+  "source": "2c2654f691e028c6b94572d34da03809a6aab9cf",
+  "mode": "native SDK mounted single card, centered, same viewport, no custom illustration",
+  "tiers": {
+    "A": {
+      "nodes": 234,
+      "hit": [
+        150,
+        210
+      ],
+      "anchors": [
+        [
+          "/card1/name",
+          [
+            0,
+            86.5
+          ],
+          [
+            122,
+            30
+          ]
+        ],
+        [
+          "/card1/type",
+          [
+            1.25,
+            -8.75
+          ],
+          [
+            42,
+            28
+          ]
+        ],
+        [
+          "/card1/label",
+          [
+            0,
+            -57.5
+          ],
+          [
+            120,
+            76
+          ]
+        ],
+        [
+          "/card1/cost",
+          [
+            -66.5,
+            95
+          ],
+          [
+            34,
+            36
+          ]
+        ]
+      ],
+      "worldMiters": {
+        "00": {
+          "path": "card1/stsReferenceBack/body/cornerBevel_cornerBevel00",
+          "worldCenter": [
+            -67.125,
+            96.25
+          ],
+          "size": [
+            15.380588415272026,
+            1.75
+          ],
+          "rotation": -45.65854317756361,
+          "image": 100001,
+          "ink": "#B99A59"
+        },
+        "10": {
+          "path": "card1/stsReferenceBack/body/cornerBevel_cornerBevel10",
+          "worldCenter": [
+            67.5,
+            95.875
+          ],
+          "size": [
+            14.682046860026023,
+            1.75
+          ],
+          "rotation": -132.9299693469589,
+          "image": 100001,
+          "ink": "#B99A59"
+        },
+        "20": {
+          "path": "card1/stsReferenceBack/body/cornerBevel_cornerBevel20",
+          "worldCenter": [
+            -67.75,
+            -98.0
+          ],
+          "size": [
+            13.79311422413372,
+            1.75
+          ],
+          "rotation": 43.53119928561417,
+          "image": 100001,
+          "ink": "#B99A59"
+        },
+        "30": {
+          "path": "card1/stsReferenceBack/body/cornerBevel_cornerBevel30",
+          "worldCenter": [
+            68.0,
+            -98.0
+          ],
+          "size": [
+            12.727922061357857,
+            1.75
+          ],
+          "rotation": 135,
+          "image": 100001,
+          "ink": "#B99A59"
+        }
+      },
+      "screensize": [
+        1600,
+        900
+      ],
+      "sha256": "2e454449ded4d95f565af32675b7e685f5f4e73e3fab76578a59699ac711eeb9",
+      "galleryWarnings": []
+    },
+    "B": {
+      "nodes": 141,
+      "hit": [
+        150,
+        210
+      ],
+      "anchors": [
+        [
+          "/card1/name",
+          [
+            0,
+            86.5
+          ],
+          [
+            122,
+            30
+          ]
+        ],
+        [
+          "/card1/type",
+          [
+            1.25,
+            -8.75
+          ],
+          [
+            42,
+            28
+          ]
+        ],
+        [
+          "/card1/label",
+          [
+            0,
+            -57.5
+          ],
+          [
+            120,
+            76
+          ]
+        ],
+        [
+          "/card1/cost",
+          [
+            -66.5,
+            95
+          ],
+          [
+            34,
+            36
+          ]
+        ]
+      ],
+      "worldMiters": {
+        "00": {
+          "path": "card1/stsReferenceBack/body/cornerBevel/cornerBevel00",
+          "worldCenter": [
+            -67.125,
+            96.25
+          ],
+          "size": [
+            15.380588415272026,
+            1.75
+          ],
+          "rotation": -45.65854317756361,
+          "image": 100001,
+          "ink": "#B99A59"
+        },
+        "10": {
+          "path": "card1/stsReferenceBack/body/cornerBevel/cornerBevel10",
+          "worldCenter": [
+            67.5,
+            95.875
+          ],
+          "size": [
+            14.682046860026023,
+            1.75
+          ],
+          "rotation": -132.9299693469589,
+          "image": 100001,
+          "ink": "#B99A59"
+        },
+        "20": {
+          "path": "card1/stsReferenceBack/body/cornerBevel/cornerBevel20",
+          "worldCenter": [
+            -67.75,
+            -98.0
+          ],
+          "size": [
+            13.79311422413372,
+            1.75
+          ],
+          "rotation": 43.53119928561417,
+          "image": 100001,
+          "ink": "#B99A59"
+        },
+        "30": {
+          "path": "card1/stsReferenceBack/body/cornerBevel/cornerBevel30",
+          "worldCenter": [
+            68.0,
+            -98.0
+          ],
+          "size": [
+            12.727922061357857,
+            1.75
+          ],
+          "rotation": 135,
+          "image": 100001,
+          "ink": "#B99A59"
+        }
+      },
+      "screensize": [
+        1600,
+        900
+      ],
+      "sha256": "6958ac84b8443b4dc64599235a247d79c390bcc4bba5c74e48ba43e784da4462",
+      "galleryWarnings": []
+    },
+    "C": {
+      "nodes": 93,
+      "hit": [
+        150,
+        210
+      ],
+      "anchors": [
+        [
+          "/card1/name",
+          [
+            0,
+            86.5
+          ],
+          [
+            122,
+            30
+          ]
+        ],
+        [
+          "/card1/type",
+          [
+            1.25,
+            -8.75
+          ],
+          [
+            42,
+            28
+          ]
+        ],
+        [
+          "/card1/label",
+          [
+            0,
+            -57.5
+          ],
+          [
+            120,
+            76
+          ]
+        ],
+        [
+          "/card1/cost",
+          [
+            -66.5,
+            95
+          ],
+          [
+            34,
+            36
+          ]
+        ]
+      ],
+      "worldMiters": {
+        "00": {
+          "path": "card1/stsReferenceBack/cornerBevel_cornerBevel00",
+          "worldCenter": [
+            -67.125,
+            96.25
+          ],
+          "size": [
+            15.380588415272026,
+            1.75
+          ],
+          "rotation": -45.65854317756361,
+          "image": 100001,
+          "ink": "#B99A59"
+        },
+        "10": {
+          "path": "card1/stsReferenceBack/cornerBevel_cornerBevel10",
+          "worldCenter": [
+            67.5,
+            95.875
+          ],
+          "size": [
+            14.682046860026023,
+            1.75
+          ],
+          "rotation": -132.9299693469589,
+          "image": 100001,
+          "ink": "#B99A59"
+        },
+        "20": {
+          "path": "card1/stsReferenceBack/cornerBevel_cornerBevel20",
+          "worldCenter": [
+            -67.75,
+            -98.0
+          ],
+          "size": [
+            13.79311422413372,
+            1.75
+          ],
+          "rotation": 43.53119928561417,
+          "image": 100001,
+          "ink": "#B99A59"
+        },
+        "30": {
+          "path": "card1/stsReferenceBack/cornerBevel_cornerBevel30",
+          "worldCenter": [
+            68.0,
+            -98.0
+          ],
+          "size": [
+            12.727922061357857,
+            1.75
+          ],
+          "rotation": 135,
+          "image": 100001,
+          "ink": "#B99A59"
+        }
+      },
+      "screensize": [
+        1600,
+        900
+      ],
+      "sha256": "12015503c841bac6dae1d745700c16b66d6818af645cfeb3bf924741513d17cc",
+      "galleryWarnings": []
+    }
+  },
+  "pixelDifferences": {
+    "AB": {
+      "changed": 2667,
+      "bbox": [
+        719,
+        354,
+        881,
+        541
+      ]
+    },
+    "BC": {
+      "changed": 3218,
+      "bbox": [
+        714,
+        346,
+        886,
+        555
+      ]
+    },
+    "AC": {
+      "changed": 4878,
+      "bbox": [
+        714,
+        346,
+        886,
+        555
+      ]
+    }
+  }
+}

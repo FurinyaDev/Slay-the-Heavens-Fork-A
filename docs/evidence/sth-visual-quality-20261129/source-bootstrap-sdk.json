@@ -1,0 +1,313 @@
+{
+  "scope": "Full source-projected GameUI with authored triple template IDs bound locally; initialization only, no GIL or device",
+  "sourceBase": "df5d8ec728ffb657134bc7dbd971d4c366c559f8",
+  "moduleHashes": {
+    "abyss_card_quality_binding.lua": "4df9af87f9541fc347149f3b3ebf5aae62cf071c9a654fd5137f65f72b272ea4",
+    "abyss_visual_quality.lua": "045bca1efb46126620adbdc0d6cdc9e23ab01b3761d77ec5c5cfefe0a672d280",
+    "abyss_card_display.lua": "527f3e748774317cac6c65e5c879750513d8057c3cb806e5b96c041cee3ab444",
+    "abyss_card_art_runtime.lua": "5102ec594d2dd220fd017577921f685abf72dfdfd156618d3c6ecaee5216b02d",
+    "abyss_numbers.lua": "857c071eefa67b128b5d8aaf16fb4ae04374ac3f80ba2eddb13b324382953c80",
+    "abyss_card_quality_factory.lua": "8a4bff358650fcddc2085354a1d14c10400a387a6b2783d22f9d8dedf0f8bf62",
+    "abyss_card_quality_roots.lua": "4276201c0bdeb3ad71eb5dd223dbe35f9ef97295118fdb4a5494af9cc3de30f6",
+    "abyss_card_quality_material.lua": "4312fd692ccea9a80540e6bc4edba8189e66fba71766ceec27ed97137f281d70",
+    "abyss_card_quality_glow.lua": "1273985d72b11460f8b71c4cf6aa6e0b1e5349e1fa14d8fe4a743f777ab9eef5",
+    "abyss_card_skin.lua": "77400cb7ac4ed2685addfa9e3cbe3a534077e81e53e28957e57a72dbe782749d",
+    "abyss_battle_card_glow.lua": "b76f8b8eec346746df1b59205a908d56a53557096008e51677774f4a57e02d71",
+    "abyss_ui.lua": "0c75c1ec5031b13850db822ebd35c56d2745374e3a1c8c38e7004716c7cbbd08",
+    "abyss_game_ui.lua": "83f3b8663a611a5968c010d26d525d150c2ff2570ad5ad898a7b86e35075ef4e",
+    "abyss_game_ui_input.lua": "dbbd1165de4b041d88faa6890481412eed4d6972893f6cc5608bad9b6baddba2",
+    "abyss_game_ui_navigation_view.lua": "5294fbda02f606c63d9baf1b828631461564e76b0310b5afdc70f5763eddb646",
+    "abyss_battle_card_view.lua": "82de64c4111f4dc7820a005ed90a72f9b401d5ea0cf029566b183cc3bee746d0"
+  },
+  "workerHash": "de72d4f80b230cfac330ab0ac6fa9d05e51bb8f51d352f08dd1ee6bcba0fe09d",
+  "summary": [
+    {
+      "canvasId": "pc-16-9",
+      "device": "KeyboardAndMouse",
+      "expected": "A",
+      "titleMaterialCount": 0,
+      "mounted": [
+        [
+          "stsReferenceChrome",
+          1,
+          "AbyssCardQualityAChrome"
+        ],
+        [
+          "stsReferenceBack",
+          1,
+          "AbyssCardQualityABack"
+        ],
+        [
+          "nativePlayableRim",
+          1,
+          "AbyssCardQualityARim"
+        ]
+      ],
+      "registered": 22138,
+      "stageInventory": [
+        {
+          "name": "nodePanel",
+          "visible": false,
+          "count": 9995
+        },
+        {
+          "name": "battlePanel",
+          "visible": false,
+          "count": 3235
+        },
+        {
+          "name": "menuPanel",
+          "visible": true,
+          "count": 2308
+        },
+        {
+          "name": "mapPanel",
+          "visible": false,
+          "count": 2032
+        },
+        {
+          "name": "deckPanel",
+          "visible": false,
+          "count": 914
+        },
+        {
+          "name": "characterPanel",
+          "visible": false,
+          "count": 769
+        },
+        {
+          "name": "relicBar",
+          "visible": false,
+          "count": 651
+        },
+        {
+          "name": "runMenu",
+          "visible": false,
+          "count": 418
+        },
+        {
+          "name": "choicePanel",
+          "visible": false,
+          "count": 400
+        },
+        {
+          "name": "relicPanel",
+          "visible": false,
+          "count": 390
+        },
+        {
+          "name": "potionEntry",
+          "visible": false,
+          "count": 353
+        },
+        {
+          "name": "exitPanel",
+          "visible": false,
+          "count": 166
+        },
+        {
+          "name": "potionPanel",
+          "visible": false,
+          "count": 162
+        },
+        {
+          "name": "deckEntry",
+          "visible": false,
+          "count": 115
+        },
+        {
+          "name": "combatRewards",
+          "visible": false,
+          "count": 73
+        },
+        {
+          "name": "relicEntry",
+          "visible": false,
+          "count": 51
+        },
+        {
+          "name": "exitEntry",
+          "visible": false,
+          "count": 39
+        },
+        {
+          "name": "pageReveal",
+          "visible": false,
+          "count": 25
+        },
+        {
+          "name": "victoryEasterEgg",
+          "visible": false,
+          "count": 25
+        },
+        {
+          "name": "officialBattleBackdrop",
+          "visible": false,
+          "count": 10
+        },
+        {
+          "name": "cardKeywordTip",
+          "visible": false,
+          "count": 4
+        }
+      ],
+      "logs": [
+        "ABYSS_UI init Color=table",
+        "ABYSS_UI viewport_ready",
+        "ABYSS_PAGE_REVEAL preparing page=menuPanel epoch=1",
+        "ABYSS_UI_PAGES mode=menu nodeNativeActive=false choiceNativeActive=false",
+        "ABYSS_PORTRAIT selection phase=idle owned=0 reason=nil",
+        "ABYSS_PORTRAIT avatar phase=idle owned=0 reason=nil",
+        "ABYSS_PORTRAIT battle phase=idle owned=0 reason=nil",
+        "ABYSS_UI ready",
+        "ABYSS_PAGE_REVEAL visible page=menuPanel epoch=1",
+        "ABYSS_PORTRAIT selection phase=failed owned=0 reason=unbound portrait templateIndex",
+        "STATE A false active table: 0x927c false"
+      ]
+    },
+    {
+      "canvasId": "mobile-16-9",
+      "device": "Mobile",
+      "expected": "B",
+      "titleMaterialCount": 0,
+      "mounted": [
+        [
+          "stsReferenceChrome",
+          1,
+          "AbyssCardQualityBChrome"
+        ],
+        [
+          "stsReferenceBack",
+          1,
+          "AbyssCardQualityBBack"
+        ],
+        [
+          "nativePlayableRim",
+          1,
+          "AbyssCardQualityBRim"
+        ]
+      ],
+      "registered": 22045,
+      "stageInventory": [
+        {
+          "name": "nodePanel",
+          "visible": false,
+          "count": 9995
+        },
+        {
+          "name": "battlePanel",
+          "visible": false,
+          "count": 3142
+        },
+        {
+          "name": "menuPanel",
+          "visible": true,
+          "count": 2308
+        },
+        {
+          "name": "mapPanel",
+          "visible": false,
+          "count": 2032
+        },
+        {
+          "name": "deckPanel",
+          "visible": false,
+          "count": 914
+        },
+        {
+          "name": "characterPanel",
+          "visible": false,
+          "count": 769
+        },
+        {
+          "name": "relicBar",
+          "visible": false,
+          "count": 651
+        },
+        {
+          "name": "runMenu",
+          "visible": false,
+          "count": 418
+        },
+        {
+          "name": "choicePanel",
+          "visible": false,
+          "count": 400
+        },
+        {
+          "name": "relicPanel",
+          "visible": false,
+          "count": 390
+        },
+        {
+          "name": "potionEntry",
+          "visible": false,
+          "count": 353
+        },
+        {
+          "name": "exitPanel",
+          "visible": false,
+          "count": 166
+        },
+        {
+          "name": "potionPanel",
+          "visible": false,
+          "count": 162
+        },
+        {
+          "name": "deckEntry",
+          "visible": false,
+          "count": 115
+        },
+        {
+          "name": "combatRewards",
+          "visible": false,
+          "count": 73
+        },
+        {
+          "name": "relicEntry",
+          "visible": false,
+          "count": 51
+        },
+        {
+          "name": "exitEntry",
+          "visible": false,
+          "count": 39
+        },
+        {
+          "name": "pageReveal",
+          "visible": false,
+          "count": 25
+        },
+        {
+          "name": "victoryEasterEgg",
+          "visible": false,
+          "count": 25
+        },
+        {
+          "name": "officialBattleBackdrop",
+          "visible": false,
+          "count": 10
+        },
+        {
+          "name": "cardKeywordTip",
+          "visible": false,
+          "count": 4
+        }
+      ],
+      "logs": [
+        "ABYSS_UI init Color=table",
+        "ABYSS_UI viewport_ready",
+        "ABYSS_PAGE_REVEAL preparing page=menuPanel epoch=1",
+        "ABYSS_UI_PAGES mode=menu nodeNativeActive=false choiceNativeActive=false",
+        "ABYSS_PORTRAIT selection phase=idle owned=0 reason=nil",
+        "ABYSS_PORTRAIT avatar phase=idle owned=0 reason=nil",
+        "ABYSS_PORTRAIT battle phase=idle owned=0 reason=nil",
+        "ABYSS_UI ready",
+        "ABYSS_PAGE_REVEAL visible page=menuPanel epoch=1",
+        "ABYSS_PORTRAIT selection phase=failed owned=0 reason=unbound portrait templateIndex",
+        "STATE B false active table: 0x927c false"
+      ]
+    }
+  ]
+}

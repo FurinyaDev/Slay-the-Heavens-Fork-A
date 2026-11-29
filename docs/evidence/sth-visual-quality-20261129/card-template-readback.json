@@ -1,0 +1,160 @@
+[
+  {
+    "tier": "A",
+    "staticCard": 234,
+    "kindCounts": {
+      "container": 40,
+      "image": 187,
+      "text": 6,
+      "cursorArea": 1
+    },
+    "requiredHostContainers": 3,
+    "expectedMounted": 237,
+    "maxAdditionalArt": 62,
+    "completeBoundWithArt": 299,
+    "frameCapacity": 78,
+    "layerNodes": {
+      "stsReferenceBack": 37,
+      "stsReferenceChrome": 128,
+      "nativePlayableRim": 22
+    },
+    "hit": [
+      150,
+      210
+    ],
+    "chunkCounts": [
+      [
+        "AbyssBattlePileCard",
+        58
+      ],
+      [
+        "AbyssDeckBrowserBack",
+        37
+      ],
+      [
+        "AbyssDeckBrowserBanner",
+        44
+      ],
+      [
+        "AbyssDeckBrowserFrame0",
+        51
+      ],
+      [
+        "AbyssDeckBrowserFrame1",
+        29
+      ],
+      [
+        "AbyssDeckBrowserFrame2",
+        1
+      ]
+    ],
+    "worldDrawingLeavesUnchanged": true,
+    "physicalSDKReadback": "not_run"
+  },
+  {
+    "tier": "B",
+    "staticCard": 141,
+    "kindCounts": {
+      "container": 35,
+      "image": 99,
+      "text": 6,
+      "cursorArea": 1
+    },
+    "requiredHostContainers": 3,
+    "expectedMounted": 144,
+    "maxAdditionalArt": 62,
+    "completeBoundWithArt": 206,
+    "frameCapacity": 12,
+    "wellCapacity": 12,
+    "layerNodes": {
+      "stsReferenceBack": 33,
+      "stsReferenceChrome": 42,
+      "nativePlayableRim": 19
+    },
+    "hit": [
+      150,
+      210
+    ],
+    "chunkCounts": [
+      [
+        "AbyssBattlePileCard",
+        58
+      ],
+      [
+        "AbyssDeckBrowserBack",
+        33
+      ],
+      [
+        "AbyssDeckBrowserBanner",
+        24
+      ],
+      [
+        "AbyssDeckBrowserFrame0",
+        13
+      ],
+      [
+        "AbyssDeckBrowserFrame1",
+        1
+      ],
+      [
+        "AbyssDeckBrowserFrame2",
+        1
+      ]
+    ],
+    "worldDrawingLeavesUnchanged": true,
+    "physicalSDKReadback": "not_run"
+  },
+  {
+    "tier": "C",
+    "staticCard": 93,
+    "kindCounts": {
+      "container": 27,
+      "image": 59,
+      "text": 6,
+      "cursorArea": 1
+    },
+    "requiredHostContainers": 3,
+    "expectedMounted": 96,
+    "maxAdditionalArt": 62,
+    "completeBoundWithArt": 158,
+    "frameCapacity": 7,
+    "wellCapacity": 8,
+    "layerNodes": {
+      "stsReferenceBack": 18,
+      "stsReferenceChrome": 22,
+      "nativePlayableRim": 6
+    },
+    "hit": [
+      150,
+      210
+    ],
+    "chunkCounts": [
+      [
+        "AbyssBattlePileCard",
+        58
+      ],
+      [
+        "AbyssDeckBrowserBack",
+        18
+      ],
+      [
+        "AbyssDeckBrowserBanner",
+        9
+      ],
+      [
+        "AbyssDeckBrowserFrame0",
+        8
+      ],
+      [
+        "AbyssDeckBrowserFrame1",
+        1
+      ],
+      [
+        "AbyssDeckBrowserFrame2",
+        1
+      ]
+    ],
+    "worldDrawingLeavesUnchanged": true,
+    "physicalSDKReadback": "not_run"
+  }
+]

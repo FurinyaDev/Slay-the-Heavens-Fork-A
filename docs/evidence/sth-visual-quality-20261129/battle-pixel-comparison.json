@@ -1,0 +1,68 @@
+{
+  "mobile-defense.png": {
+    "size": [
+      1560,
+      720
+    ],
+    "changed": 0,
+    "over8": 0,
+    "over32": 0,
+    "bbox": null,
+    "maxChannelDelta": 0
+  },
+  "mobile-lots-of-slimes-ten.png": {
+    "size": [
+      1560,
+      720
+    ],
+    "changed": 0,
+    "over8": 0,
+    "over32": 0,
+    "bbox": null,
+    "maxChannelDelta": 0
+  },
+  "mobile-offense.png": {
+    "size": [
+      1560,
+      720
+    ],
+    "changed": 0,
+    "over8": 0,
+    "over32": 0,
+    "bbox": null,
+    "maxChannelDelta": 0
+  },
+  "pc-defense.png": {
+    "size": [
+      1600,
+      900
+    ],
+    "changed": 0,
+    "over8": 0,
+    "over32": 0,
+    "bbox": null,
+    "maxChannelDelta": 0
+  },
+  "pc-offense-hover.png": {
+    "size": [
+      1600,
+      900
+    ],
+    "changed": 0,
+    "over8": 0,
+    "over32": 0,
+    "bbox": null,
+    "maxChannelDelta": 0
+  },
+  "pc-offense.png": {
+    "size": [
+      1600,
+      900
+    ],
+    "changed": 0,
+    "over8": 0,
+    "over32": 0,
+    "bbox": null,
+    "maxChannelDelta": 0
+  }
+}
