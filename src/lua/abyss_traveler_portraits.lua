@@ -711,6 +711,21 @@ function M.new(stage,report,flags,cardTemplates)
         if row.officialSelection then return state.shown end
         return state.phase=='ready'
     end
+    local function paintRowFallbacks(row, state, visible)
+        local fallbackVisible=(row.name~='selection' or row.restoreOnPause) and row.fallbackVisible~=false
+        for _,control in ipairs(fallbackControls(row))do
+            if destroyed then return false end
+            if control.alive~=false then
+                paintFallback(control,not visible and fallbackVisible,state.phase)
+                if destroyed then return false end
+                -- A native setter may synchronously release. Its old hide must not win.
+                if visible and not presenting(row,row.adapter:status()) then
+                    paintFallback(control,fallbackVisible,row.adapter:status().phase)
+                end
+            end
+        end
+        return true
+    end
     local function paintRow(row)
         local state=row.adapter:status()
         -- Build every group under the hidden figure and publish only the
@@ -721,18 +736,7 @@ function M.new(stage,report,flags,cardTemplates)
             state=row.adapter:status()
         end
         local visible=presenting(row,state)
-        local fallbackVisible=(row.name~='selection' or row.restoreOnPause) and row.fallbackVisible~=false
-        for _,control in ipairs(fallbackControls(row))do
-            if destroyed then return end
-            if control.alive~=false then
-                paintFallback(control,not visible and fallbackVisible,state.phase)
-                if destroyed then return end
-                -- A native setter may synchronously release. Its old hide must not win.
-                if visible and not presenting(row,row.adapter:status()) then
-                    paintFallback(control,fallbackVisible,row.adapter:status().phase)
-                end
-            end
-        end
+        if not paintRowFallbacks(row,state,visible) then return end
         if row.name=='selection' and row.active and state.phase=='ready' then clearPortraitPlaceholder()end
         if row.lastPhase~=state.phase then
             row.lastPhase=state.phase
