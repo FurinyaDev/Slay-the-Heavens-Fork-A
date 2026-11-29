@@ -22,7 +22,7 @@ function M.new(part,create,destroy)
     assert(part.nodes==1,'invalid native relic shape')
     local slots,regions,revisions={},{},{}
     local owner={}
-    function owner:releasePool(pool)
+    function owner.releasePool(_,pool)
         local key=id(pool);local slot=slots[key]
         if not slot then return true end
         if slot.busy then slot.cancelled=true;return false end
@@ -31,8 +31,8 @@ function M.new(part,create,destroy)
         slot.failed=true
         return false
     end
-    function owner:allowed(region)return regions[region]==true end
-    function owner:revision(region)return revisions[region] or 0 end
+    function owner.allowed(_,region)return regions[region]==true end
+    function owner.revision(_,region)return revisions[region] or 0 end
     function owner:setRegion(region,value)
         if regions[region]==value then return true end
         revisions[region]=self:revision(region)+1

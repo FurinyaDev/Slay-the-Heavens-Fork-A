@@ -15,14 +15,14 @@ function M.new(stage,part,instantiate,destroy,relicShapes)
     for _,name in ipairs({'goldReward','stolenGold'})do owners[name]=row(stage,name,part,instantiate,destroy)end
     local page=false
     local material={}
-    function material:setPage(value)
+    function material.setPage(_,value)
         page=value
         if not page then
             if relicShapes then relicShapes:setRegion('relicReward1',false);relicShapes:setRegion('relicReward2',false)end
             for _,owner in pairs(owners)do owner:request(false)end
         end
     end
-    function material:setRow(name,show)
+    function material.setRow(_,name,show)
         if relicShapes and (name=='relicReward1' or name=='relicReward2')then relicShapes:setRegion(name,page and show)end
         local owner=owners[name]
         if not owner then return end
@@ -31,14 +31,14 @@ function M.new(stage,part,instantiate,destroy,relicShapes)
             owner:step();owner:step()
         end
     end
-    function material:ready()
+    function material.ready(_)
         for name,owner in pairs(owners)do
             local ok,why,cursor=owner:ready()
             if not ok then return false,why,name..':'..cursor end
         end
         return true
     end
-    function material:release()
+    function material.release(_)
         page=false
         local clean=true
         for _,owner in pairs(owners)do clean=owner:release() and clean end
