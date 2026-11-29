@@ -2757,7 +2757,43 @@ const gameUiAtomicRetirementTest=Object.freeze({
  ]
 });
 
+const rewardPotionTintReplay=Object.freeze({
+ "path": "src/lua/abyss_battle_reward_layout.lua",
+ "beforeSha256": "0be314393c154592e15cc700583231399527ec98f6831a170cbf632c28c991e8",
+ "beforeBlob": "91113ac3633ecba3a02d2583b99927b09a57a52d",
+ "afterSha256": "45bef9354eea55a04fc72af44b04d667ba08d5f8bcc22bf6d5874505edc0e922",
+ "afterBlob": "a3f80e42fc11dfe74cb1b65e1428984b95ba2dc5",
+ "hunks": [
+  {
+   "at": 7,
+   "before": "local relicRows={relicReward1=1,relicReward2=2}\nlocal function iconId(value)return type(value)=='table'and value.id or value end",
+   "after": "local relicRows={relicReward1=1,relicReward2=2}\nlocal neutralPotionTint={r=255,g=255,b=255,a=255}\nlocal function iconId(value)return type(value)=='table'and value.id or value end"
+  },
+  {
+   "at": 13,
+   "before": " local rewards=run and run.rewards\n if name=='claimPotion'then return Theme.icon.potion[rewards and rewards.potion and rewards.potion.id]or Theme.icon.potion.empty end\nend",
+   "after": " local rewards=run and run.rewards\n if name=='claimPotion'then\n  local id=rewards and rewards.potion and rewards.potion.id\n  return Theme.icon.potion[id]or Theme.icon.potion.empty,(Theme.icon.potionTint or {})[id]or neutralPotionTint\n end\nend"
+  },
+  {
+   "at": 26,
+   "before": "end\nlocal function paintIcon(cached,name,run,platform,size)\n if name=='goldReward' or name=='stolenGold' then return end",
+   "after": "end\nlocal function paintIcon(cached,name,run,platform,size,tint)\n if name=='goldReward' or name=='stolenGold' then return end"
+  },
+  {
+   "at": 30,
+   "before": " if index then return paintRelic(cached,index,run,platform,size)end\n local id=rewardIcon(name,run)\n if platform.imageSource and cached.id~=id then cached.icon:SetImage(platform.imageSource,id);cached.id=id end\nend",
+   "after": " if index then return paintRelic(cached,index,run,platform,size)end\n local id,colour=rewardIcon(name,run)\n if platform.imageSource and cached.id~=id then\n  cached.icon:SetImage(platform.imageSource,id)\n  cached.id=id;cached.potionTint=nil\n end\n if colour and cached.potionTint~=colour then\n  tint(cached.icon,colour);cached.potionTint=colour\n end\nend"
+  },
+  {
+   "at": 57,
+   "before": " ink(part:GetChild('label'),state=='disabled'and Theme.color.textMuted or token.ink)\n paintIcon(cached,name,run,platform,token.iconSize)\n return true",
+   "after": " ink(part:GetChild('label'),state=='disabled'and Theme.color.textMuted or token.ink)\n paintIcon(cached,name,run,platform,token.iconSize,tint)\n return true"
+  }
+ ]
+});
+
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
+ raw=beforeReleaseInventoryReplayTest(path,raw,rewardPotionTintReplay);
  raw=beforeReleaseInventoryReplayTest(path,raw,gameUiAtomicRetirementTest);
  for(const row of legacySourceReaderContinuations)raw=beforeReleaseInventoryReplayTest(path,raw,row);
  raw=beforeHotfixChoiceOwnership(path,raw);

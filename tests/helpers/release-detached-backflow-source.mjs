@@ -2509,6 +2509,47 @@ const deckOpeningContinuations=Object.freeze([
  }
 ]);
 
+const potionTintReplayContinuations=Object.freeze([
+ {
+  "path": "tests/helpers/hotfix-node-destroy-source.mjs",
+  "beforeSha256": "fe3bc0227634455a3e84980b631090702d1d1105087a384a19d15dca2838486b",
+  "beforeBlob": "aa1f948d2be48de83a65a974b8f72f76ab9e479c",
+  "afterSha256": "a46050e8bdc070e0be5134f04757937de2c4c1add27e1428c9b1768ab2e5cda8",
+  "afterBlob": "1e56dc02e4a5bc9846b6e0c51af8e72bf7a645ec",
+  "hunks": [
+   {
+    "at": 606,
+    "before": "\nfunction beforeCurrentNodePointer(path,raw){",
+    "after": "\nconst shopPotionTintReceipt=Object.freeze({\n \"path\": \"src/lua/abyss_shop_ui.lua\",\n \"beforeSha256\": \"6249f8a691bdc8268a051e9dd05b54586e73d4357e9c28d0b230438308c42b58\",\n \"beforeBlob\": \"4bc13264602c4a413878efc8a483a830ebb083e8\",\n \"afterSha256\": \"d32d684f8f9286b115d50173df881774382d57eafcf03c2cc47a78d4ae142120\",\n \"afterBlob\": \"1c3d3c2de7da19de41c94868056a838e4e7b65a4\",\n \"hunks\": [\n  {\n   \"at\": 15,\n   \"before\": \"local priceColors = { poor = C.danger, sold = C.textMuted }\\nlocal missingReasons = {\",\n   \"after\": \"local priceColors = { poor = C.danger, sold = C.textMuted }\\nlocal neutralPotionTint = { r = 255, g = 255, b = 255, a = 255 }\\nlocal missingReasons = {\"\n  },\n  {\n   \"at\": 243,\n   \"before\": \"        state(tile, availability.enabled)\\n        picture(tile:GetChild('icon'), Theme.icon.potion[offer.id])\\n        tile:GetChild('name').text = definition and definition.name or (rarityNames[offer.rarity] or '') .. '药水'\",\n   \"after\": \"        state(tile, availability.enabled)\\n        local icon = tile:GetChild('icon')\\n        picture(icon, Theme.icon.potion[offer.id])\\n        ui.tint(icon, (Theme.icon.potionTint or {})[offer.id] or neutralPotionTint)\\n        tile:GetChild('name').text = definition and definition.name or (rarityNames[offer.rarity] or '') .. '药水'\"\n  },\n  {\n   \"at\": 376,\n   \"before\": \"        local box,definition=face.box,face.definition\\n        local function current()\\n            return bound==binding and self.actions==binding.actions and ui.live(box)\\n        end\\n        if not CardSkin.paintFocus(box,definition,selected,ui.tint,current) and current() then\\n            local border=box:GetChild('border')\\n            if current() and ui.live(border) then\\n                ui.tint(border,selected and C.goldBright or face.dim and C.line or C.rarity[definition.rarity] or C.line)\",\n   \"after\": \"        local box,definition=face.box,face.definition\\n        local function ownsFocus()\\n            return bound==binding and self.actions==binding.actions and ui.live(box)\\n        end\\n        if not CardSkin.paintFocus(box,definition,selected,ui.tint,ownsFocus) and ownsFocus() then\\n            local border=box:GetChild('border')\\n            if ownsFocus() and ui.live(border) then\\n                ui.tint(border,selected and C.goldBright or face.dim and C.line or C.rarity[definition.rarity] or C.line)\"\n  },\n  {\n   \"at\": 385,\n   \"before\": \"        end\\n        if current() then selectedCards[q.slot]=selected end\\n    end\",\n   \"after\": \"        end\\n        if ownsFocus() then selectedCards[q.slot]=selected end\\n    end\"\n  }\n ]\n});\nfunction beforeShopPotionTint(path,raw){\n return path===shopPotionTintReceipt.path?restoreNodeSource(path,raw,shopPotionTintReceipt):raw;\n}\n\nfunction beforeCurrentNodePointer(path,raw){"
+   },
+   {
+    "at": 644,
+    "before": "export function beforeHotfixNodeDestroy(path,raw){\n raw=beforeHotfixChoiceOwnership(path,raw);\n const beforePointer=beforeCurrentNodePointer(path,beforeShopRelicBackdrop(path,raw));",
+    "after": "export function beforeHotfixNodeDestroy(path,raw){\n raw=beforeShopPotionTint(path,beforeHotfixChoiceOwnership(path,raw));\n const beforePointer=beforeCurrentNodePointer(path,beforeShopRelicBackdrop(path,raw));"
+   },
+   {
+    "at": 654,
+    "before": "  if(!path.startsWith('src/lua/'))return raw;\n  const beforeBackdrop=beforeShopRelicBackdrop(path,raw);\n  if(Object.hasOwn(relicBackdropReceipts,path))assert.notStrictEqual(beforeBackdrop,raw,'fresh current production owner: '+path+' (relic backdrop)');\n  const beforePointer=beforeCurrentNodePointer(path,beforeBackdrop);",
+    "after": "  if(!path.startsWith('src/lua/'))return raw;\n  const beforeTint=beforeShopPotionTint(path,raw);\n  if(path===shopPotionTintReceipt.path)assert.notStrictEqual(beforeTint,raw,'fresh current production owner: '+path+' (shop potion tint)');\n  const beforeBackdrop=beforeShopRelicBackdrop(path,beforeTint);\n  if(Object.hasOwn(relicBackdropReceipts,path))assert.notStrictEqual(beforeBackdrop,beforeTint,'fresh current production owner: '+path+' (relic backdrop)');\n  const beforePointer=beforeCurrentNodePointer(path,beforeBackdrop);"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/release-closure-fixture-source.mjs",
+  "beforeSha256": "03a5fb722631aa4c0ddeb4eae7da2cb10d172c9d25d13ddaf6e71656aa775682",
+  "beforeBlob": "e6226b389e5c4e3b21480d4c8a721aa4a7e9c493",
+  "afterSha256": "e6c0e0d864bd34491677fde6acad0166fadc218b6f6340faffe05ea360d45651",
+  "afterBlob": "2934ef52451a8fbae4c7ede0456e1b60bf18ff82",
+  "hunks": [
+   {
+    "at": 2758,
+    "before": "\nexport function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeReleaseInventoryReplayTest(path,raw,gameUiAtomicRetirementTest);",
+    "after": "\nconst rewardPotionTintReplay=Object.freeze({\n \"path\": \"src/lua/abyss_battle_reward_layout.lua\",\n \"beforeSha256\": \"0be314393c154592e15cc700583231399527ec98f6831a170cbf632c28c991e8\",\n \"beforeBlob\": \"91113ac3633ecba3a02d2583b99927b09a57a52d\",\n \"afterSha256\": \"45bef9354eea55a04fc72af44b04d667ba08d5f8bcc22bf6d5874505edc0e922\",\n \"afterBlob\": \"a3f80e42fc11dfe74cb1b65e1428984b95ba2dc5\",\n \"hunks\": [\n  {\n   \"at\": 7,\n   \"before\": \"local relicRows={relicReward1=1,relicReward2=2}\\nlocal function iconId(value)return type(value)=='table'and value.id or value end\",\n   \"after\": \"local relicRows={relicReward1=1,relicReward2=2}\\nlocal neutralPotionTint={r=255,g=255,b=255,a=255}\\nlocal function iconId(value)return type(value)=='table'and value.id or value end\"\n  },\n  {\n   \"at\": 13,\n   \"before\": \" local rewards=run and run.rewards\\n if name=='claimPotion'then return Theme.icon.potion[rewards and rewards.potion and rewards.potion.id]or Theme.icon.potion.empty end\\nend\",\n   \"after\": \" local rewards=run and run.rewards\\n if name=='claimPotion'then\\n  local id=rewards and rewards.potion and rewards.potion.id\\n  return Theme.icon.potion[id]or Theme.icon.potion.empty,(Theme.icon.potionTint or {})[id]or neutralPotionTint\\n end\\nend\"\n  },\n  {\n   \"at\": 26,\n   \"before\": \"end\\nlocal function paintIcon(cached,name,run,platform,size)\\n if name=='goldReward' or name=='stolenGold' then return end\",\n   \"after\": \"end\\nlocal function paintIcon(cached,name,run,platform,size,tint)\\n if name=='goldReward' or name=='stolenGold' then return end\"\n  },\n  {\n   \"at\": 30,\n   \"before\": \" if index then return paintRelic(cached,index,run,platform,size)end\\n local id=rewardIcon(name,run)\\n if platform.imageSource and cached.id~=id then cached.icon:SetImage(platform.imageSource,id);cached.id=id end\\nend\",\n   \"after\": \" if index then return paintRelic(cached,index,run,platform,size)end\\n local id,colour=rewardIcon(name,run)\\n if platform.imageSource and cached.id~=id then\\n  cached.icon:SetImage(platform.imageSource,id)\\n  cached.id=id;cached.potionTint=nil\\n end\\n if colour and cached.potionTint~=colour then\\n  tint(cached.icon,colour);cached.potionTint=colour\\n end\\nend\"\n  },\n  {\n   \"at\": 57,\n   \"before\": \" ink(part:GetChild('label'),state=='disabled'and Theme.color.textMuted or token.ink)\\n paintIcon(cached,name,run,platform,token.iconSize)\\n return true\",\n   \"after\": \" ink(part:GetChild('label'),state=='disabled'and Theme.color.textMuted or token.ink)\\n paintIcon(cached,name,run,platform,token.iconSize,tint)\\n return true\"\n  }\n ]\n});\n\nexport function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeReleaseInventoryReplayTest(path,raw,rewardPotionTintReplay);\n raw=beforeReleaseInventoryReplayTest(path,raw,gameUiAtomicRetirementTest);"
+   }
+  ]
+ }
+]);
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -2584,6 +2625,7 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/hotfix-choice-ownership-source.mjs':'5dd5032eaf8fcccb3d28dd72886aa2de575d59ef3ee16c677aaf1903f128e3f6',
  [byrdScaleReceiptReplay.path]:byrdScaleReceiptReplay.afterSha256,
  ...Object.fromEntries(deckOpeningContinuations.map(row=>[row.path,row.afterSha256])),
+ ...Object.fromEntries(potionTintReplayContinuations.map(row=>[row.path,row.afterSha256])),
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -2843,6 +2885,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ for(const row of potionTintReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  for(const row of deckOpeningContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,byrdScaleReceiptReplay);
  for(const row of gameUiRetirementContinuations)raw=beforePreviewClosureContinuation(path,raw,row);

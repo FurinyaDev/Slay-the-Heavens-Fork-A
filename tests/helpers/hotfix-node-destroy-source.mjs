@@ -605,12 +605,45 @@ export function beforeShopRelicBackdrop(path,raw){
  return restoreNodeSource(path,raw,Object.hasOwn(relicBackdropReceipts,path)?relicBackdropReceipts[path]:undefined);
 }
 
+const shopPotionTintReceipt=Object.freeze({
+ "path": "src/lua/abyss_shop_ui.lua",
+ "beforeSha256": "6249f8a691bdc8268a051e9dd05b54586e73d4357e9c28d0b230438308c42b58",
+ "beforeBlob": "4bc13264602c4a413878efc8a483a830ebb083e8",
+ "afterSha256": "d32d684f8f9286b115d50173df881774382d57eafcf03c2cc47a78d4ae142120",
+ "afterBlob": "1c3d3c2de7da19de41c94868056a838e4e7b65a4",
+ "hunks": [
+  {
+   "at": 15,
+   "before": "local priceColors = { poor = C.danger, sold = C.textMuted }\nlocal missingReasons = {",
+   "after": "local priceColors = { poor = C.danger, sold = C.textMuted }\nlocal neutralPotionTint = { r = 255, g = 255, b = 255, a = 255 }\nlocal missingReasons = {"
+  },
+  {
+   "at": 243,
+   "before": "        state(tile, availability.enabled)\n        picture(tile:GetChild('icon'), Theme.icon.potion[offer.id])\n        tile:GetChild('name').text = definition and definition.name or (rarityNames[offer.rarity] or '') .. '药水'",
+   "after": "        state(tile, availability.enabled)\n        local icon = tile:GetChild('icon')\n        picture(icon, Theme.icon.potion[offer.id])\n        ui.tint(icon, (Theme.icon.potionTint or {})[offer.id] or neutralPotionTint)\n        tile:GetChild('name').text = definition and definition.name or (rarityNames[offer.rarity] or '') .. '药水'"
+  },
+  {
+   "at": 376,
+   "before": "        local box,definition=face.box,face.definition\n        local function current()\n            return bound==binding and self.actions==binding.actions and ui.live(box)\n        end\n        if not CardSkin.paintFocus(box,definition,selected,ui.tint,current) and current() then\n            local border=box:GetChild('border')\n            if current() and ui.live(border) then\n                ui.tint(border,selected and C.goldBright or face.dim and C.line or C.rarity[definition.rarity] or C.line)",
+   "after": "        local box,definition=face.box,face.definition\n        local function ownsFocus()\n            return bound==binding and self.actions==binding.actions and ui.live(box)\n        end\n        if not CardSkin.paintFocus(box,definition,selected,ui.tint,ownsFocus) and ownsFocus() then\n            local border=box:GetChild('border')\n            if ownsFocus() and ui.live(border) then\n                ui.tint(border,selected and C.goldBright or face.dim and C.line or C.rarity[definition.rarity] or C.line)"
+  },
+  {
+   "at": 385,
+   "before": "        end\n        if current() then selectedCards[q.slot]=selected end\n    end",
+   "after": "        end\n        if ownsFocus() then selectedCards[q.slot]=selected end\n    end"
+  }
+ ]
+});
+function beforeShopPotionTint(path,raw){
+ return path===shopPotionTintReceipt.path?restoreNodeSource(path,raw,shopPotionTintReceipt):raw;
+}
+
 function beforeCurrentNodePointer(path,raw){
  return restoreNodeSource(path,raw,Object.hasOwn(pointerReceipts,path)?pointerReceipts[path]:undefined);
 }
 
 export function beforeHotfixNodeDestroy(path,raw){
- raw=beforeHotfixChoiceOwnership(path,raw);
+ raw=beforeShopPotionTint(path,beforeHotfixChoiceOwnership(path,raw));
  const beforePointer=beforeCurrentNodePointer(path,beforeShopRelicBackdrop(path,raw));
  const mobile=beforeHotfixMobileShop(path,beforePointer);
  return restoreNodeSource(path,mobile,Object.hasOwn(receipts,path)?receipts[path]:undefined);
@@ -620,8 +653,10 @@ export function readCurrentNodeDestroy(read){
  return (path,...args)=>{
   const raw=beforeCurrentChoiceOwnership(path,read(path,...args));
   if(!path.startsWith('src/lua/'))return raw;
-  const beforeBackdrop=beforeShopRelicBackdrop(path,raw);
-  if(Object.hasOwn(relicBackdropReceipts,path))assert.notStrictEqual(beforeBackdrop,raw,'fresh current production owner: '+path+' (relic backdrop)');
+  const beforeTint=beforeShopPotionTint(path,raw);
+  if(path===shopPotionTintReceipt.path)assert.notStrictEqual(beforeTint,raw,'fresh current production owner: '+path+' (shop potion tint)');
+  const beforeBackdrop=beforeShopRelicBackdrop(path,beforeTint);
+  if(Object.hasOwn(relicBackdropReceipts,path))assert.notStrictEqual(beforeBackdrop,beforeTint,'fresh current production owner: '+path+' (relic backdrop)');
   const beforePointer=beforeCurrentNodePointer(path,beforeBackdrop);
   if(Object.hasOwn(pointerReceipts,path))assert.notStrictEqual(beforePointer,beforeBackdrop,'fresh current production owner: '+path+' (reused pointer source)');
   const current=beforeHotfixMobileShop(path,beforePointer);
