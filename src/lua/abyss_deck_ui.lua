@@ -656,6 +656,10 @@ function M.new(root, presentation, clickEvent, platform, onClose)
     local function paintBrowser(entry,model,unchanged,current)
         local face,definition,instance=entry.face,model.definition,model.instance
         if not unchanged then
+            if entry.qualityTier and not entry.qualityBound then
+                CardSkin.bindBrowserTier(face,entry.qualityTier)
+                entry.qualityBound=true
+            end
             CardDisplay.writeTitle(face:GetChild('name'),model.display.name,instance.upgraded,
                 definition.repeatable and (instance.upgrades or 1) or nil,face:GetChild('type'),typeNames[definition.type] or definition.type,browserFit)
             if not current() then return end
@@ -770,6 +774,18 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         pool:request(cards)
         self.pendingGrid=#cards>0
         self.preparedCards,self.prepareError=0,nil
+    end
+    local quality=platform.visualQualityFactory
+    if pool and quality and quality.onBrowserRelease then
+        quality.onBrowserRelease(function()
+            if not pool:releaseQuality() then return false end
+            if self.visible and self.paged and not inDetail() then
+                -- Request the same stable projections after the factory commits or rolls back.
+                self.qualityRepaint=true
+                self.pendingGrid=true
+            end
+            return true
+        end)
     end
     local function refreshGrid()
         if self.paged then browserRequest();return end
@@ -960,6 +976,10 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         ready()
     end
     function self.update(_, dt)
+        if self.qualityRepaint then
+            self.qualityRepaint=nil
+            if self.visible and self.paged and not inDetail() then browserRequest() end
+        end
         browsePreview.update(self,dt)
         if self.focusRead and not self.focusCurrent() then return onClose() end
         if self.paged then

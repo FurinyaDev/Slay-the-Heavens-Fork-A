@@ -117,7 +117,7 @@ local function create(pool,job)
         retire(pool,{root=root})
         return
     end
-    local entry={root=root,version=0,parts={},nextPart=1}
+    local entry={root=root,version=0,parts={},nextPart=1,qualityTier=job.qualityTier}
     -- Track the allocation before child discovery so a failed bind can clean up.
     pool.incomplete=entry
     root:SetVisible(false)
@@ -136,11 +136,13 @@ local function create(pool,job)
     end
 end
 
-local function mountPart(pool,entry,part)
+local function mountPart(pool,entry,part,job)
     local mount=entry.root
     for _,name in ipairs(part.path)do mount=assert(mount:GetChild(name),'missing deck browser mount '..name) end
     entry.mounting=true
-    entry.parts[part.name]=assert(pool.factory.create(mount,part),'deck browser chunk creation failed')
+    local createPart=job.qualityTier and pool.quality.createBrowserPart or pool.factory.create
+    local control=assert(createPart(mount,part),'deck browser chunk creation failed')
+    entry.parts[part.role or part.name]=control
     entry.mounting=nil
     entry.nextPart=entry.nextPart+1
 end
@@ -228,9 +230,10 @@ local function prepare(pool,job)
         return -- Template creation is an independent budgeted operation.
     end
     assert(entryAlive(entry),'deck browser entry was destroyed')
-    local part=pool.factory.parts and pool.factory.parts[entry.nextPart]
+    assert(entry.qualityTier==job.qualityTier,'stale deck browser quality template')
+    local part=job.parts and job.parts[entry.nextPart]
     if part then
-        mountPart(pool,entry,part)
+        mountPart(pool,entry,part,job)
         return
     end
     local model=job.models[i]
@@ -258,7 +261,7 @@ local function prepare(pool,job)
 end
 
 function M.new(container,factory,platform,click,startY,model,paint,pick)
-    local pool={container=container,factory=factory,pointerBlocked=platform.pointerBlocked,
+    local pool={container=container,factory=factory,quality=platform.visualQualityFactory,pointerBlocked=platform.pointerBlocked,
         cursor=platform.cursorEvents or {},click=click,startY=startY,model=model,paint=paint,pick=pick,
         entries={},retired={},revision=0,changing=0}
     function pool:cancel(keepFaces)
@@ -295,6 +298,14 @@ function M.new(container,factory,platform,click,startY,model,paint,pick)
         if incomplete then retire(self,incomplete) end
         for _,entry in ipairs(entries) do retire(self,entry) end
     end
+    function pool:releaseQuality()
+        if self.stepping or self.changing>0 then return false end
+        self:release()
+        if self.container.alive==false then return true end
+        if #self.retired>0 then return false end
+        if #self.container:GetChildren()>0 then recoverShell(self) end
+        return #self.retired==0 and #self.container:GetChildren()==0
+    end
     function pool:request(cards)
         local revision=self:cancel(#cards>0)
         if self.revision~=revision or self.dead then return end
@@ -311,7 +322,12 @@ function M.new(container,factory,platform,click,startY,model,paint,pick)
             local cached=entry.model
             if cached then priorModels[cached.instance.uid]=cached end
         end
-        self.job={cards=cards,models={},priorModels=priorModels,slots={},next=1,yielded=false,ready=#cards==0}
+        local tier,parts
+        if self.quality and self.quality.browserParts then
+            tier,parts=self.quality.browserParts()
+            if tier then assert(#parts==5,'quality browser requires five material chunks') end
+        end
+        self.job={qualityTier=tier,parts=parts or self.factory.parts,cards=cards,models={},priorModels=priorModels,slots={},next=1,yielded=false,ready=#cards==0}
     end
     function pool:step()
         local job=self.job

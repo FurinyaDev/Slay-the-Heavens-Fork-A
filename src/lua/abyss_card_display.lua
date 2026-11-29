@@ -430,7 +430,7 @@ local function referenceBodyFrame(box,reference,rise,parts)
         part:SetLocalScale(1,scale,1)
     end
     local x,base=table.unpack(reference.type.position)
-    chrome:GetChild('plaqueFace'..(reference.cardFaceTier or '')):SetAnchoredPosition(x,base+rise)
+    CardSkin.referencePlaque(box,chrome,reference):SetAnchoredPosition(x,base+rise)
     box:GetChild('type'):SetAnchoredPosition(x,base+rise)
     for _,name in ipairs({'art','art_attack','art_skill','art_power','art_status','art_curse'})do
         local ok,part=pcall(box.GetChild,box,name)

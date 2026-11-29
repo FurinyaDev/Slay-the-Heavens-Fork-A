@@ -61,6 +61,7 @@ local decorations=setmetatable({},{__mode='k'})
 local pillWidths=setmetatable({},{__mode='k'})
 local bodyMaterialKinds=setmetatable({},{__mode='k'})
 local ribbonColours=setmetatable({},{__mode='k'})
+local browserGeometry=setmetatable({},{__mode='k'})
 local referenceRoots=setmetatable({},{__mode='k'})
 local referenceStates=setmetatable({},{__mode='k'})
 local function referenceRoot(box)
@@ -87,11 +88,21 @@ local function geometryOf(root)
 end
 function M.referenceGeometry(box)
     local root=referenceRoot(box)
-    return root and geometryOf(root)
+    return root and (browserGeometry[Roots.cacheKey(box)] or geometryOf(root))
+end
+function M.bindBrowserTier(box,tier)
+    box=Roots.cacheKey(box)
+    local reference=Theme.officialAssets.stsCardReference
+    browserGeometry[box]=tier and assert(reference.geometryByTier[tier])
+    referenceStates[box]=nil
+end
+function M.referencePlaque(box,root,geometry)
+    local suffix=not browserGeometry[Roots.cacheKey(box)] and geometry.cardFaceTier or ''
+    return root:GetChild('plaqueFace'..suffix)
 end
 function M.resetReference(box)
     box=Roots.cacheKey(box)
-    referenceRoots[box],referenceStates[box]=nil,nil
+    referenceRoots[box],referenceStates[box],browserGeometry[box]=nil,nil,nil
     phases[box],activeHalos[box],decorations[box],pillWidths[box]=nil,nil,nil,nil
 end
 local referenceMaterials={frame='frame',frameRails='frame',frameShadow='frameShadow',frameHighlight='frameHighlight',
@@ -132,7 +143,7 @@ local function referenceState(box,root,templateKind,parts)
     box=Roots.cacheKey(box)
     local state=referenceStates[box]
     if state and state.root.alive~=false and Roots.same(state.root,root) then return state end
-    state={root=root,geometry=geometryOf(root),groups={},materials={},wells={},banner={front={},fold={}},bodyMaterials={},frameParts={}}
+    state={root=root,geometry=browserGeometry[box] or geometryOf(root),groups={},materials={},wells={},banner={front={},fold={}},bodyMaterials={},frameParts={}}
     if templateKind then
         -- Read-only browser faces start with the generated common Geo materials.
         state.rarity,state.bodyKind,state.wellKind='common','geo',templateKind
@@ -146,7 +157,7 @@ local function referenceState(box,root,templateKind,parts)
         for i=1,state.geometry.wellCapacity do state.wellParts[i]=assert(portraits:GetChild('well'..i))end
     else discoverReferencePortraits(state,portraits)end
     discoverReferenceFrame(state,root:GetChild('frame'),parts)
-    local plaque=root:GetChild('plaqueFace'..(state.geometry.cardFaceTier or ''));state.materials.plaque={plaque}
+    local plaque=M.referencePlaque(box,root,state.geometry);state.materials.plaque={plaque}
     local bodyKinds={bodyFit='outer',paperWell='body',topBevel='shade',leftBevel='shade',rightBevel='outer',bottomBevel='outer',innerLight='bevel',cornerBevel='bevel'}
     local body=state.geometry.cardFaceTier=='C' and back or back:GetChild('body')
     for _,part in ipairs(body:GetChildren())do

@@ -1,0 +1,84 @@
+local spec=require('quality_specs')
+local source=require('abyss_ui_templates')
+for name,part in pairs(spec.byName)do source[name]=part end
+local F=dofile('tests/lua/support/game_ui_fixture.lua')
+local Deck=require('abyss_deck_ui')
+local Theme=require('abyss_theme')
+local factory=F.deckBrowser()
+local tier='A'
+local callback
+local shells,parts=0,0
+local quality={}
+function quality.browserParts()return tier,tier and spec.partsByTier[tier]end
+function quality.onBrowserRelease(fn)callback=fn end
+local function methods(node)
+    if node.kind=='image' then
+        function node:SetFillUnused()self.fillType='none' end
+        function node:SetFillHorizontal(dir,v)assert(dir=='right'and v==.5);self.fillType='half'end
+    end
+    for _,child in ipairs(node:GetChildren())do methods(child)end
+end
+local nativeCreate=factory.create
+factory.create=function(parent,part)
+    local control=nativeCreate(parent,part)
+    if not part then shells=shells+1 end
+    return control
+end
+function quality.createBrowserPart(parent,part)
+    local chunk=factory.create(parent,part)
+    methods(chunk);parts=parts+1
+    return chunk
+end
+local root=F.Viewport.apply(F.control({children=F.Layout}),1280,720):GetChild('deckPanel')
+local stage=root:GetChild('pileGrid')
+local api={color=function(r,g,b,a)return {r=r,g=g,b=b,a=a} end,imageSource='static',imageFillRight='right',
+    cursorEvents={CursorDown='down',CursorUp='up',CursorExit='exit',CursorEndDrag='end'},deckBrowser=factory,visualQualityFactory=quality}
+local view=Deck.new(root,F.Presentation,'click',api,function()end)
+local ids={'strike','defend','inflame'}
+local run={data=F.Data,deck={},relics={}}
+for i=1,11 do run.deck[i]={uid=i+100,cardId=ids[(i-1)%3+1],upgraded=i%2==0}end
+local function count(n)local total=1;for _,p in ipairs(n:GetChildren())do total=total+count(p)end;return total end
+local function settle()
+    for _=1,500 do view:update(.016);if not view.pendingGrid then assert(not view.prepareError,view.prepareError);return end end
+    error('deck browser did not finish')
+end
+local function visible()
+    local cards={}
+    for _,c in ipairs(stage:GetChildren())do if c.visible then cards[#cards+1]=c end end
+    return cards
+end
+assert(view:open(run))
+settle()
+assert(#visible()==10 and shells==10 and parts==50)
+assert(count(visible()[1])==spec.counts.A)
+assert(view:stepPage(1));settle()
+local cell=visible()[1]
+local uid=view.cards[11].uid
+local title=cell:GetChild('face'):GetChild('name').text
+local price=cell:GetChild('face'):GetChild('cost').text
+assert(view.pageIndex==2 and uid==111)
+for _,key in ipairs({'B','C','A'})do
+    local hit=cell:GetChild('hit');hit.listeners.down({touchId=7})
+    assert(callback() and #stage:GetChildren()==0 and not cell.alive)
+    tier=key
+    settle()
+    assert(view.pageIndex==2 and #visible()==1)
+    cell=visible()[1]
+    assert(count(cell)==spec.counts[key])
+    assert(cell:GetChild('face'):GetChild('name').text==title and cell:GetChild('face'):GetChild('cost').text==price)
+    hit.listeners.up({touchId=7});assert(not hit.click({touchId=7}));assert(not view.cardDetail)
+    assert(view.cards[11].uid==uid)
+end
+assert(view:close());assert(getmetatable(view.savedPage).__mode=='v')
+assert(callback() and #stage:GetChildren()==0);tier='C'
+assert(view:open(run));settle()
+assert(view.pageIndex==2 and #visible()==1 and count(visible()[1])==spec.counts.C)
+local destroy=factory.destroy
+factory.destroy=function()return false end
+assert(not callback() and #stage:GetChildren()==1)
+factory.destroy=destroy
+assert(callback() and #stage:GetChildren()==0)
+tier=nil;settle()
+assert(#visible()==1 and count(visible()[1])>spec.counts.A)
+assert(run.deck[11].uid==uid and run.deck[11].cardId=='defend')
+print('QUALITY_DECK_BROWSER_VERIFIED',shells,parts)
