@@ -81,10 +81,12 @@ function M.install(ctx)
   end
   CardDisplay.clearNativeArt(box);ctx.artFaces[box]=nil
  end
- function ctx.retireMatch()
+ function ctx.retireMatch(destroyed)
   ctx.matchEpoch=ctx.matchEpoch+1
   ctx.matchClock,ctx.matchRetry=nil,nil
-  masks,headers,active={},{},false
+  -- Live controls still need their original face/header state for the next
+  -- reset or Match. These records contain no Run, Map or event ownership.
+  if destroyed then masks,headers,active={},{},false end
  end
  function ctx.resetMatch()
   ctx.matchEpoch=ctx.matchEpoch+1
@@ -166,7 +168,10 @@ function M.install(ctx)
  function ctx.updateMatch(dt)
   local clock=ctx.matchClock
   if not clock then return end
-  if not clock.owned()then ctx.matchClock=nil;return end
+  local owned=clock.owned()
+  -- Native ownership lookups may have rendered a replacement timer.
+  if ctx.matchClock~=clock then return end
+  if not owned then ctx.matchClock=nil;return end
   if type(dt)~='number'or dt~=dt or dt<0 or dt==math.huge then return end
   clock.elapsed=clock.elapsed+dt
   if clock.elapsed<clock.seconds then return end
