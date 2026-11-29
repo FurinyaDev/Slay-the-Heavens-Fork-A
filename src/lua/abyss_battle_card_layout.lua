@@ -35,15 +35,19 @@ function M.install(owner, _ownership, host, _dependencies)
         local hot = owner.hover == slot
         return hot and R.hoverScale or R.scale, hot and R.hoverLift or 0
     end
+    local function moveReward(box,count,index,anim)
+        local x=(index-1-(count-1)/2)*R.step
+        box:SetAnchoredPosition(x,R.y+anim.lift+anim.rise)
+        box:SetLocalScale(anim.scale,anim.scale,1)
+        return x
+    end
     local function placeReward(box, count, index, anim, hot)
         local hit = box:GetChild('hit')
         hit:SetAnchoredPosition(0,0)
         hit:SetSizeDelta(L.card.size[1],L.card.size[2])
         hit:SetLocalScale(1,1,1)
         hit.localRotationZ = 0
-        local x = (index - 1 - (count - 1) / 2) * R.step
-        box:SetAnchoredPosition(x, R.y + anim.lift + anim.rise)
-        box:SetLocalScale(anim.scale, anim.scale, 1)
+        local x=moveReward(box,count,index,anim)
         box.localRotationZ = 0
         box:GetChild("glow"):SetVisible(hot)
         -- Later siblings draw on top: neighbours first, the hovered card last.
@@ -66,11 +70,15 @@ function M.install(owner, _ownership, host, _dependencies)
         self.hover = slot
         self.handHover = hand and {run=run,battle=run.combat,turn=run.combat.turn,slot=slot,uid=hand.uid}
         if full then return self:render() end
-        if not host.cardView.refreshHover() then return self:render(true) end
+        local page=self.rewardView
+        if page then
+            if self.info and not self:cardHelpReady(self.info) then return self:render(true) end
+            if not host.cardView.refreshReward(page) then return self:render(true) end
+        elseif not host.cardView.refreshHover() then return self:render(true) end
         if self.info then self:renderDetailsOnly() end
     end
     return {
-        placeCard=placeCard, rewardTarget=rewardTarget, placeReward=placeReward, canHover=canHover
+        placeCard=placeCard, rewardTarget=rewardTarget, placeReward=placeReward, moveReward=moveReward, canHover=canHover
     }
 end
 return M
