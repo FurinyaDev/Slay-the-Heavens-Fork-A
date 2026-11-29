@@ -14,6 +14,7 @@ local typeNames = { attack = "攻击", skill = "技能", power = "能力", statu
 local rarityNames = {common='普通',uncommon='罕见',rare='稀有',shop='商店专属'}
 local priceLabels = { missing = "未实装", sold = "已售出" }
 local priceColors = { poor = C.danger, sold = C.textMuted }
+local neutralPotionTint = { r = 255, g = 255, b = 255, a = 255 }
 local missingReasons = {
     card = "此商品尚未实装，不可购买", relic = "此遗物尚未实装，不可购买", potion = "此药水尚未实装，不可购买",
 }
@@ -241,7 +242,9 @@ function M.new(controller, ui)
 
     local function writePotion(tile, offer, definition, availability)
         state(tile, availability.enabled)
-        picture(tile:GetChild('icon'), Theme.icon.potion[offer.id])
+        local icon = tile:GetChild('icon')
+        picture(icon, Theme.icon.potion[offer.id])
+        ui.tint(icon, (Theme.icon.potionTint or {})[offer.id] or neutralPotionTint)
         tile:GetChild('name').text = definition and definition.name or (rarityNames[offer.rarity] or '') .. '药水'
         tile:GetChild('description').text = potionDescription(offer)
         show(tile:GetChild('veil'), offer.sold)
@@ -372,16 +375,16 @@ function M.new(controller, ui)
         if not q or q.category~='cards' then return end
         local face=cardFaces[q.slot]
         local box,definition=face.box,face.definition
-        local function current()
+        local function ownsFocus()
             return bound==binding and self.actions==binding.actions and ui.live(box)
         end
-        if not CardSkin.paintFocus(box,definition,selected,ui.tint,current) and current() then
+        if not CardSkin.paintFocus(box,definition,selected,ui.tint,ownsFocus) and ownsFocus() then
             local border=box:GetChild('border')
-            if current() and ui.live(border) then
+            if ownsFocus() and ui.live(border) then
                 ui.tint(border,selected and C.goldBright or face.dim and C.line or C.rarity[definition.rarity] or C.line)
             end
         end
-        if current() then selectedCards[q.slot]=selected end
+        if ownsFocus() then selectedCards[q.slot]=selected end
     end
 
     local function refreshFocus(previous)
