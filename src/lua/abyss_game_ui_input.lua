@@ -171,7 +171,7 @@ function M.bindCommand(platform,self,canManagePotions,clickEvent,owner)
             end
             local function runMenuAvailable()
                 if runMenuAction then
-                    if outsideMenu then return self.exitOpen and self.menuOpen==true end
+                    if outsideMenu or kind=='run_quality' then return self.exitOpen and self.menuOpen==true end
                     if kind=='run_mainMenu' then return Navigation.canReturnToMainMenu(self) end
                     if Navigation.minimalRunMenu(self) then return false end
                     return self.exitOpen and self.menuOpen == true and not self.routeOpen and (not enabled or enabled())
@@ -358,6 +358,11 @@ function M.installRunMenu(self,bindCommand,runMenu,canViewRoute,child,owner)
     if mapShortcut then bindCommand(mapShortcut,'mapHudReturn',function()return self:closeExit()end)end
     local nodeShortcut=Theme.presentationProfile=='official-assets-first' and child('nodePanel'):GetChild('runRoute')
     if nodeShortcut then bindCommand(nodeShortcut,'runRoute',openRoute,canViewRoute)end
+    local quality=runMenu:GetChild('qualityPreference')
+    if quality then bindCommand(quality,'run_quality',function()
+        local value=self.visualQuality.preference=='balanced' and 'performance' or 'balanced'
+        return self:selectVisualQuality(value)
+    end)end
     bindCommand(runMenu:GetChild('blocker'),'run_dismiss',function()return self:closeExit()end)
     bindCommand(runMenu:GetChild('resume'), 'run_resume', function() return self:closeExit() end)
     bindCommand(runMenu:GetChild('mainMenu'),'run_mainMenu',function()return self:returnToMainMenu()end,

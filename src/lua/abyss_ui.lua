@@ -1,10 +1,11 @@
 local view, Viewport, background, cardArt, portraits, v25Textures, nativeStage, componentBridge
 local artFailures={}
 local canvasWidth, canvasHeight
+local function qualityDevice()
+    return require('abyss_visual_quality').device(game.GetDevice,Enum.Device)
+end
 local function mobileCanvas()
-    local device=game.GetDevice and game.GetDevice()
-    local devices=Enum.Device
-    return device~=nil and devices~=nil and (device==devices.Mobile or device==devices.MobileController)
+    return qualityDevice()=='mobile'
 end
 local attempted = false
 local fatalMusic
@@ -294,6 +295,7 @@ function OnStart()
               textAlignments = {horizontal=Enum.TextHorizontalAlignment,vertical=Enum.TextVerticalAlignment},
               cursorPosition = function() return game.GetCursorUIPos() end,
               touchScreen = mobileCanvas,
+              visualQualityDevice=qualityDevice(),
               sound = function(cue)
                 local id = Theme.sound[cue]
                 if id and game.PlayAudio2D then
