@@ -140,6 +140,7 @@ function M.disable(self,platform,characterPanel,owner)
             self.disabled=true
             abandonReveal(self)
             if platform.titleMaterial then assert(platform.titleMaterial:release(),'title retirement failed')end
+            if platform.rewardMaterial then assert(platform.rewardMaterial:release(),'reward material retirement failed')end
             local eggReleased,eggReason=true,nil
             if self.easterEgg then eggReleased,eggReason=pcall(self.easterEgg.release,self.easterEgg)end
             if wasDisabled then

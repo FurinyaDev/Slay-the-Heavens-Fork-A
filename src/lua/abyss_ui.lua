@@ -1,5 +1,5 @@
 local view, Viewport, background, cardArt, portraits, v25Textures, nativeStage, componentBridge
-local qualityFactory,qualityCleanupElapsed,titleMaterial
+local qualityFactory,qualityCleanupElapsed,titleMaterial,rewardMaterial
 local artFailures={}
 local canvasWidth, canvasHeight
 local function qualityDevice()
@@ -15,6 +15,10 @@ local function retireQuality()
     if titleMaterial then
         local ok,released=pcall(titleMaterial.release,titleMaterial)
         titleReleased=ok and released
+    end
+    if rewardMaterial then
+        local ok,released=pcall(rewardMaterial.release,rewardMaterial)
+        titleReleased=titleReleased and ok and released
     end
     if not qualityFactory then return titleReleased end
     local ok,retired=pcall(function()return qualityFactory.stop() and qualityFactory.release() end)
@@ -137,6 +141,10 @@ local function presentationReady(intent)
     if titleMaterial then
         local ready,why,cursor=titleMaterial:ready()
         if not ready then return false,why,'title:'..tostring(cursor) end
+    end
+    if rewardMaterial then
+        local ready,why,cursor=rewardMaterial:ready()
+        if not ready then return false,why,'reward:'..tostring(cursor)end
     end
     local prepared,why,progress=preparedArtOwners(intent.page)
     if not prepared then return false,why,'component:'..tostring(progress) end
@@ -296,11 +304,13 @@ function OnStart()
             actorDestroy=function(control)return game.DestroyClientUIControl(componentBridge.unwrap(control))end
         end
         qualityFactory=cardQualityFactory(stage,actorDestroy)
-        titleMaterial=require('abyss_title_material').new(stage,require('abyss_title_material_binding'),
-            componentBridge and componentBridge.instantiateBusiness or function(index,parent)return actorInstantiate(index,parent)end,actorDestroy)
+        local visualBinding=require('abyss_page_material_binding')
+        local createVisual=componentBridge and componentBridge.instantiateBusiness or function(index,parent)return actorInstantiate(index,parent)end
+        titleMaterial=require('abyss_title_material').new(stage,visualBinding,createVisual,actorDestroy)
+        rewardMaterial=require('abyss_reward_material').new(stage,visualBinding.rewardBag,createVisual,actorDestroy)
         view = GameUI.new(stage, Data, Presentation, Enum.CursorEventType.CursorClick,
             { background = background, portraits = portraits, cardArt = cardArt, music = music, prologue = true, campaign = true, campaignProfile = "competition-two-act",
-              nativePageLifecycle = nativePageLifecycle,titleMaterial=titleMaterial,
+              nativePageLifecycle = nativePageLifecycle,titleMaterial=titleMaterial,rewardMaterial=rewardMaterial,
               nodeCardMaterials=qualityFactory and {readOnlyParts=qualityFactory.readOnlyParts,createReadOnlyPart=qualityFactory.createReadOnlyPart,destroy=actorDestroy},
               presentationReady=presentationReady,presentationPage=presentationPage,
               entryTrace=isTest and testPlay==true and traceEntry or nil,
@@ -446,7 +456,7 @@ function OnDestroy()
     if qualityFactory then pcall(qualityFactory.abandon);qualityFactory=nil end
     if componentBridge then componentBridge:onEngineDestroy()end
     background, portraits, cardArt, view = nil, nil, nil, nil
-    v25Textures,nativeStage,titleMaterial=nil,nil,nil
+    v25Textures,nativeStage,titleMaterial,rewardMaterial=nil,nil,nil,nil
     componentBridge=nil
     script:EnableUpdate(false)
 end

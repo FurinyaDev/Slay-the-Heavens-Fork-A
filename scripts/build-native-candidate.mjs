@@ -1,4 +1,4 @@
-import {titleBindingModule,titleMaterialNames,bindTitleMaterials,titleBindingSource} from './title-material-templates.mjs';
+import {pageMaterialBindingModule,pageMaterialNames,bindPageMaterials,pageMaterialBindingSource} from './page-material-templates.mjs';
 import {cardQualityBindingModule,qualityNames,bindCardQuality,bindBrowserQuality,browserQualityManifest,cardQualityBindingSource} from './card-quality-templates.mjs';
 import {prepareRefinedReleaseMonsterArt,refinedReleaseMonsterRegistry} from './refined-release-monsters.mjs';
 import {validateOfficialAssets,candidateAssetsArgs,matchesOfficialAssetFlags,officialAssetsProfile,refinedReleaseOfficialAssetsProfile,officialAssetFlagsFor} from './official-assets-profile.mjs';
@@ -38,7 +38,7 @@ import {prepareComponentControlLayout,assertComponentControlOutput,componentBind
 
 export const generatedRuntimeModules = {
   [deckBrowserBindingModule]:'scripts/build-ui.mjs',
-  [titleBindingModule]:'scripts/build-ui.mjs',
+  [pageMaterialBindingModule]:'scripts/build-ui.mjs',
   [cardQualityBindingModule]:'scripts/build-ui.mjs',
   abyss_component_binding:'scripts/build-ui.mjs',
   abyss_chapter_battle_scene_data:'scripts/build-ui.mjs',
@@ -265,7 +265,7 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
     const browserVariants=existsSync(browserManifest)?JSON.parse(readFileSync(browserManifest,'utf8')):null;
     const qualityTemplateNames=new Set([...qualityNames,...Object.values(browserVariants??{}).flat().map(part=>part.name)]);
     const qualityEnabled=templates.some(template=>qualityNames.includes(template.name));
-    const titleNames=new Set(titleMaterialNames(templates)),titleIndices={};
+    const titleNames=new Set(pageMaterialNames(templates)),titleIndices={};
     if(titleNames.size)cachedUi=null;
     const qualityIndices={};
     if(cachedUi&&qualityEnabled&&[...qualityTemplateNames].some(name=>!cachedUi.templateResults[name]?.templateIndex))cachedUi=null;
@@ -291,9 +291,9 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
       }
     }
     if(titleNames.size){
-      if(!modules.has(titleBindingModule))throw Error('Missing candidate title material binding');
-      writeFileSync(join(generated,titleBindingModule+'.lua'),titleBindingSource(bindTitleMaterials(titleIndices,allTemplateIds,templates)));
-      receipt.titleMaterial={templateIndices:titleIndices};
+      if(!modules.has(pageMaterialBindingModule))throw Error('Missing candidate page material binding');
+      writeFileSync(join(generated,pageMaterialBindingModule+'.lua'),pageMaterialBindingSource(bindPageMaterials(titleIndices,allTemplateIds,templates)));
+      receipt.pageMaterials={templateIndices:titleIndices};
     }
     if(qualityEnabled){
       if(!modules.has(cardQualityBindingModule))throw Error('Card quality binding missing from candidate');

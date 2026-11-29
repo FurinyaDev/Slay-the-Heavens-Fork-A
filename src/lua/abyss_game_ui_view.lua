@@ -790,6 +790,10 @@ function M.refresh(self,finishRunFlow,syncOpening,selectMode,syncOfficialBattleS
             if not beginRefresh(self,platform,refreshForeground)then return end
             local surfaceFrame=CardSkin.beginFrame()
             if platform.titleMaterial then platform.titleMaterial:request(self.mode=='menu' and not self.characterOpen and not self.easterEggOpen) end
+            if platform.rewardMaterial then
+                platform.rewardMaterial:setPage(self.mode=='battle' and run and run.phase=='reward' and not self.routeOpen
+                    and not (self.deckUI.visible and self.deckUI.browserShell) or false)
+            end
             syncOfficialBattleScene(run)
             local inMenu = self.mode == "menu" or self.mode == "defeat" or self.mode == "victory"
             syncMenuContext(run,inMenu)

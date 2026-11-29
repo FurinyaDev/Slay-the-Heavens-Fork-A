@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
 import {menuRedScene,menuRedBackground} from '../scripts/menu-red-scene.mjs';
-import {prepareTitleMaterials,bindTitleMaterials} from '../scripts/title-material-templates.mjs';
+import {prepareTitleMaterials,bindTitleMaterials} from '../scripts/page-material-templates.mjs';
 
 test('title batch relocation preserves every authored transform, draw order and image',()=>{
   const logo=menuRedBackground(JSON.parse(readFileSync('data/presentation/native-menu-sts1-logo.json')),true);
@@ -30,5 +30,5 @@ test('title batch relocation preserves every authored transform, draw order and 
 
 test('title batches publish together and cancel, retire and recover through native readback',()=>{
   const cli=createRequire(import.meta.url).resolve('fengari-node-cli/src/lua-cli.js');
-  assert.match(execFileSync(process.execPath,[cli,'tests/lua/title_material.lua'],{encoding:'utf8'}),/TITLE_MATERIAL_PASS/);
+  assert.match(execFileSync(process.execPath,[cli,'tests/lua/title_material.lua'],{encoding:'utf8'}),/REWARD_BAG_PASS/);
 });

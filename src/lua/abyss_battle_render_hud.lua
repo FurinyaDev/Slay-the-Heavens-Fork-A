@@ -65,7 +65,7 @@ function M.install(owner, _ownership, host, dependencies)
     end
     local mobileRewards=RewardLayout.mobileLayouts(host.platform.mobileRunHud)
     local function renderRewardRows(frame)
-        RewardLayout.render(frame,dependencies.child,rewardSizeOwner,mobileRewards)
+        RewardLayout.render(frame,dependencies.child,rewardSizeOwner,mobileRewards,host.platform.rewardMaterial)
     end
     local function renderRelicRewards(frame)
         local run=frame.run

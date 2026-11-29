@@ -1,6 +1,6 @@
 import {toLua} from './build-lua-data.mjs';
 
-export const titleBindingModule='abyss_title_material_binding';
+export const pageMaterialBindingModule='abyss_page_material_binding';
 const groups=[
   {prefix:'AbyssTitleBackground',path:['menuPanel','menuRuinsScene','menuRedBackground']},
   {prefix:'AbyssTitleLogo',path:['menuPanel','v25MainMenu','sts1TitleLogo']},
@@ -39,4 +39,30 @@ export function bindTitleMaterials(indices,occupied,templates){
     return {path,parts};
   });
 }
-export const titleBindingSource=groups=>'-- Candidate-local title scenery batches.\nreturn '+toLua({groups:groups??false})+'\n';
+export const rewardBagTemplate='AbyssRewardGoldBag';
+export const rewardStates=['normal','hover','pressed','disabled'];
+export function prepareRewardMaterials(layout,templates){
+  const battle=child(child(layout,'stage'),'battlePanel');
+  let material;
+  for(const name of ['goldReward','stolenGold']){
+    for(const state of rewardStates){
+      const icon=child(child(child(battle,name),state),'rewardIcon');
+      checkVisual(icon);
+      const authored={name:rewardBagTemplate,kind:'container',size:icon.size,children:icon.children};
+      if(!material)material=structuredClone(authored);
+      if(!authored.children?.length||JSON.stringify(authored)!==JSON.stringify(material))throw Error('Gold bag states differ');
+      icon.children=[];
+    }
+  }
+  templates.push(material);
+}
+export function pageMaterialNames(templates){
+  return [...titleMaterialNames(templates),...templates.filter(t=>t.name===rewardBagTemplate).map(t=>t.name)];
+}
+export function bindPageMaterials(indices,occupied,templates){
+  const template=templates.find(t=>t.name===rewardBagTemplate),templateIndex=indices[rewardBagTemplate];
+  if(!template||!Number.isSafeInteger(templateIndex)||templateIndex<=0||templateIndex>0xffffffff||
+    occupied.filter(id=>id===templateIndex).length!==1)throw Error('Invalid native reward bag binding');
+  return {groups:bindTitleMaterials(indices,occupied,templates),rewardBag:{name:rewardBagTemplate,templateIndex,nodes:count(template)}};
+}
+export const pageMaterialBindingSource=materials=>'-- Candidate-local passive page materials.\nreturn '+toLua(materials??{groups:false})+'\n';

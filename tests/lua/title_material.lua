@@ -45,3 +45,24 @@ assert(not ready and why and #stage.bg:GetChildren()==0 and not stage.logo.visib
 owner:request(false);owner:request(true);owner:step();owner:step()
 assert(owner:ready() and created==13)
 print('TITLE_MATERIAL_PASS')
+local rewardStage=control()
+local battle=control();rewardStage.battlePanel=battle
+for _,name in ipairs({'goldReward','stolenGold'})do
+    local button=control();battle[name]=button
+    for _,state in ipairs({'normal','hover','pressed','disabled'})do
+        button[state]=control();button[state].rewardIcon=control()
+    end
+end
+local bags=require('abyss_reward_material').new(rewardStage,{templateIndex=7,nodes=2},create,destroy)
+local before=created
+bags:setRow('goldReward',true);assert(created==before)
+bags:setPage(true);bags:setRow('goldReward',true)
+assert(created==before+4 and bags:ready())
+local first=battle.goldReward.normal.rewardIcon:GetChildren()[1]
+bags:setRow('goldReward',true);assert(created==before+4)
+bags:setRow('stolenGold',true);assert(created==before+8)
+bags:setRow('goldReward',false)
+assert(not first.alive and #battle.goldReward.pressed.rewardIcon:GetChildren()==0)
+assert(#battle.stolenGold.normal.rewardIcon:GetChildren()==1)
+bags:setPage(false);assert(bags:ready() and #battle.stolenGold.normal.rewardIcon:GetChildren()==0)
+print('REWARD_BAG_PASS')
