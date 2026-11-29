@@ -35,24 +35,46 @@ local function prepare(factory,key)
     return call(factory,'release') and call(factory,'create',key) and call(factory,'readback',key)
 end
 
+local function switch(owner,target)
+    local f,previous=owner.factory,owner.current
+    if not call(f,'stop') then
+        -- Input or an update may still own the old resources.
+        call(f,'resume')
+        return 'unavailable'
+    end
+    if not previous and not call(f,'readback',nil) then
+        -- A nil key is only restorable after verifying the original native layout.
+        call(f,'resume')
+        return 'unavailable'
+    end
+    if prepare(f,target) then
+        if call(f,'resume') then
+            owner.current=target
+            return 'active'
+        end
+        -- A rejected resume may have partially re-enabled the target.
+        if not call(f,'stop') then
+            owner.current=nil
+            call(f,'resume')
+            return 'unavailable'
+        end
+    end
+    local restored=call(f,'readback',previous) or prepare(f,previous)
+    local usable=call(f,'resume')
+    if restored and usable then return 'restored' end
+    owner.current=nil
+    return 'unavailable'
+end
+
 function Owner:apply(safe)
     if not self.pending or self.switching or not safe or self.status=='restored' or self.status=='unavailable' then return false end
     local target=quality[self.device] and quality[self.device][self.preference]
     if not target or not self.factory then self.status='unavailable';return false end
     self.switching=true
-    local f,previous=self.factory,self.current
-    local ok=call(f,'stop') and prepare(f,target) and call(f,'resume')
-    if ok then
-        self.current,self.status,self.pending=target,'active',false
-    else
-        -- release may have rejected before destroying the original resources.
-        local restored=call(f,'readback',previous) or prepare(f,previous)
-        local usable=call(f,'resume')
-        if not restored or not usable then self.current=nil end
-        self.status=restored and usable and 'restored' or 'unavailable'
-    end
+    self.status=switch(self,target)
     self.switching=false
-    return ok
+    self.pending=self.status~='active'
+    return not self.pending
 end
 
 function Owner:label()

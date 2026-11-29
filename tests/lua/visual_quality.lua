@@ -46,3 +46,21 @@ end
 local unknown=Q.new(nil,factory());assert(not unknown:apply(true) and unknown.current==nil)
 local noFactory=Q.new('pc');assert(noFactory:select('performance'));assert(not noFactory:apply(true) and noFactory.current==nil)
 print('VISUAL_QUALITY_PASS')
+for _,previous in ipairs({'initial','active'})do
+ local f=factory();local owner=Q.new('pc',f)
+ if previous=='active' then assert(owner:apply(true));owner:select('performance')end
+ local attempts={}
+ f.stop=function()attempts[#attempts+1]='stop';return false end
+ f.readback=function()attempts[#attempts+1]='readback';return false end
+ f.release=function()attempts[#attempts+1]='release';return true end
+ f.create=function()attempts[#attempts+1]='create';return true end
+ f.resume=function()attempts[#attempts+1]='resume';return true end
+ assert(not owner:apply(true))
+ assert(table.concat(attempts,',')=='stop,resume','unacknowledged stop mutated resources: '..table.concat(attempts,','))
+ assert(owner.current==(previous=='active' and 'A' or nil))
+ assert(owner.status~='restored','rejected stop is not an acknowledged restoration')
+end
+local unverified=factory();local first=Q.new('pc',unverified)
+unverified.readback=function()return false end
+assert(not first:apply(true));assert(table.concat(unverified.events,',')=='stop,resume')
+assert(first.status=='unavailable' and first.current==nil)
