@@ -73,5 +73,11 @@ for _,kind in ipairs({'deck','draw','discard'})do
     assert(live==3*#hand and identity==hand[1].uid and energy==run.combat.energy)
     assert(face:GetChild('hit')==hit and face:GetChild('art')==art and face:GetChild('cost')==cost)
 end
+assert(host:openMenu())
+assert(live==3*#hand,'partial settings retained the underlying hand')
+assert(host:closeExit())
+local route=battle:GetChild('topBar'):GetChild('battleRoute'):GetChild('hit')
+assert(route.click() and host.routeOpen and live==0,'full-screen route retained hand materials')
+assert(host:closeExit() and live==3*#hand and hand[1].uid==identity)
 assert(factory.stop() and factory.release() and live==0 and made==removed)
 print('QUALITY_SLOT_PASS created='..made..' destroyed='..removed..' hand='..#hand)
