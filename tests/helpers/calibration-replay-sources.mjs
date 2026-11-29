@@ -25,7 +25,7 @@ import {beforeUiEntranceWitness} from './ui-entrance-source.mjs';
 import {stsStylePriorRuntime} from './sts-style-prior-runtime.mjs';
 import {stsStyleCiBytes} from './sts-style-ci-binding.mjs';
 import {componentUiCiSourceProof} from './component-ui-ci-source-inverse.mjs';
-import {beforeSelectionReceiptSource,selectionCopierReceipt} from './ui-selection-current-source.mjs';
+import {beforeCandleCopier,beforeSelectionReceiptSource,selectionCopierReceipt} from './ui-selection-current-source.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {beforeRunHudDeckLabel} from './run-hud-successors.mjs';
 import {beforeCardReadingScope} from './chapter-battle-scene-source.mjs';
@@ -179,24 +179,6 @@ export function beforeCalibrationReplay(path,source){
  return source.includes('\r\n')?row.before.source.replaceAll('\n','\r\n'):row.before.source;
 }
 const copierPath='tests/helpers/copy-integration-source-closure.mjs';
-const candleReplayCopier=Object.freeze({
- current:{sha256:'4bf3dd428ce5aea88796c6612b38a52d1016e6d58e7026d7eca388880a336f1c',gitBlob:'3f0cba5dc360166ba7cc037726ea7e8a58b61c1d'},
- previous:{sha256:'9474597b89473ac023f2ce0d0cccfa83f7a2e441bf62c0b08d5762293a424836',gitBlob:'0f2a345d40c2e122b6cb08534f55777fb45a6aa9'},
- hunks:[
-  {at:977,
-   before:" ]\n});\nfunction beforeReleaseReplayReader(path,raw){\n if(path===runtime)return beforeSharedReleaseRuntimeReplay(path,raw);",
-   after:" ]\n});\nconst candleReplayReaders=Object.freeze({\n 'tests/helpers/master-backflow-source.mjs':{\n  current:{sha256:'eaff8108003a743c59e31b4cbc5249479fd404a485a8a928cceebf4091120b94',gitBlob:'6a25c777e8a0122255a673d2a3a3576bcabf2b6a'},\n  previous:{sha256:'6014caac1014eae826148c7da3c2d7d3d3bb585ea7c168e247d974c5503d7b67',gitBlob:'a8d83792b7dbe0ae780c97469b2882d0114c732a'},\n  hunks:[{\n   at:41,\n   before:\"  ['src/lua/abyss_game_ui_view.lua', ['817eb3428c3fc0bb081a11015212520f445f018368c2028a8c5e4216747eb178', '94addcbe13c7dd643469e0c1bf33062ed27a8a7a']],\",\n   after:\"  ['src/lua/abyss_game_ui_view.lua', ['817eb3428c3fc0bb081a11015212520f445f018368c2028a8c5e4216747eb178', '94addcbe13c7dd643469e0c1bf33062ed27a8a7a']],\\n  ['src/lua/abyss_lowcost_art.lua', ['618ea92493730663e07c5b6033afd2e88e519b2d8533d684d15ad0bf2ee28b9b', 'e75d75733c1c3ea7b3e1544baf51c2769b550a67']],\",\n  }],\n },\n 'tests/helpers/input-retirement-source.mjs':{\n  current:{sha256:'a117d223920ac42e574208779e4bd4ad4f86a40befe2298a0bcc19e0476c88db',gitBlob:'3f4a9e4c3a128ab2f5e71147eac7eb9d9d7a63c4'},\n  previous:{sha256:'e52b313959cd8834b1769546603f0d1212563d4b1c9d8592f970abf6f3afc4ba',gitBlob:'7aeedadf169523e27bc697d9db7aa44821847733'},\n  hunks:[{\n   at:290,\n   before:'}\\n\\nexport function beforeInputRetirementStsSuite(paths,read,trustSuccessors){',\n   after:\"}\\n\\nconst relicViewInputPath='tests/relic-view-input.test.mjs';\\nconst relicViewInputWithCandle=Object.freeze({\\n sha256:'885ca727f1333013e0975b1cb7a4eb6a099436265d6fd588d980f348abf7c607',\\n gitBlob:'469a2f02ab8b3611346c06a9bd73fff47eac97ba',\\n});\\nexport function beforeInputRetirementStsSuite(paths,read,trustSuccessors){\",\n  },{\n   at:303,\n   before:\"  assert(names.delete(path)&&matches(read(path,'utf8'),identity),'fresh new StS inventory source: '+path);\",\n   after:\"  const message='fresh new StS inventory source: '+path;\\n  assert(names.delete(path),message);\\n  const source=read(path,'utf8');\\n  const exact=matches(source,identity)||path===relicViewInputPath&&matches(source,relicViewInputWithCandle);\\n  assert(exact,message);\",\n  }],\n },\n});\nfunction beforeExactReplayReader(path,raw,readers){\n if(!Object.hasOwn(readers,path))return raw;\n const {current,previous,hunks}=readers[path];\n const text=integrationClosureBytes(path,raw).toString('utf8');\n if(!exactSourceMatches(text,current))return raw;\n const crlf=text.replaceAll('\\n','\\r\\n');\n assert(raw.equals(Buffer.from(text))||raw.equals(Buffer.from(crlf)),'uniform release replay owner: '+path);\n const prior=restoreExactFixtureHunks({path,beforeSha256:previous.sha256,afterSha256:current.sha256,hunks},path,text);\n assert(exactSourceMatches(prior,previous),'exact release replay owner predecessor: '+path);\n return Buffer.from(prior);\n}\nfunction beforeReleaseReplayReader(path,raw){\n if(path===runtime)return beforeSharedReleaseRuntimeReplay(path,raw);",
-  },
-  {at:1026,
-   before:"  }\n }\n if(!Object.hasOwn(releaseReplayReaders,path))return raw;\n const {current,previous,hunks}=releaseReplayReaders[path];\n const text=integrationClosureBytes(path,raw).toString('utf8');\n if(!exactSourceMatches(text,current))return raw;\n const crlf=text.replaceAll('\\n','\\r\\n');\n assert(raw.equals(Buffer.from(text))||raw.equals(Buffer.from(crlf)),'uniform release replay owner: '+path);\n const prior=restoreExactFixtureHunks({path,beforeSha256:previous.sha256,afterSha256:current.sha256,hunks},path,text);\n assert(exactSourceMatches(prior,previous),'exact release replay owner predecessor: '+path);\n return Buffer.from(prior);\n}\nfunction beforeReviewedCopySource(path,raw){",
-   after:"  }\n }\n return beforeExactReplayReader(path,raw,releaseReplayReaders);\n}\nfunction beforeReviewedCopySource(path,raw){",
-  },
-  {at:1054,
-   before:"  assert((path.startsWith('tests/helpers/')||path.startsWith('tests/fixtures/'))&&!path.split('/').includes('..'),'fixed helper path');\n  const source=join(sourceDirectory,path),bytes=readFileSync(source);\n  const raw=liveSource&&!exactRelease?beforeReleaseReplayReader(path,bytes):bytes;\n  let prior=raw;\n  if(exactRelease){",
-   after:"  assert((path.startsWith('tests/helpers/')||path.startsWith('tests/fixtures/'))&&!path.split('/').includes('..'),'fixed helper path');\n  const source=join(sourceDirectory,path),bytes=readFileSync(source);\n  const bound=liveSource?beforeExactReplayReader(path,bytes,candleReplayReaders):bytes;\n  const raw=liveSource&&!exactRelease?beforeReleaseReplayReader(path,bound):bound;\n  let prior=raw;\n  if(exactRelease){",
-  },
- ],
-});
 const historicalStsEntry='tests/helpers/historical-sts-style-entry.mjs';
 const isolatedStsEntry={
  sha256:'a762a913178c6d0fb8e4d8f72042bfe226145528657f90c173900a9cfaf4b619',gitBlob:'8fb1856e9fe072ab1bb0229937b35cfaad0966d5',
@@ -266,14 +248,7 @@ export function beforeCurrentReplayCopier(path,source){
   assert.equal(hash(prior),'f606b9a16cf0800cdec7f8a781aaab7deca6f05e08937a3488fef86a54b6742b','exact entrance copier predecessor');
   source=source.includes('\r\n')?prior.replaceAll('\n','\r\n'):prior;
  }
- if(path===copierPath&&matches(source,candleReplayCopier.current)){
-  const text=lf(source);
-  if(source!==text&&source!==text.replaceAll('\n','\r\n'))return source;
-  const {current,previous,hunks}=candleReplayCopier;
-  const prior=restoreExactFixtureHunks({path,beforeSha256:previous.sha256,afterSha256:current.sha256,hunks},path,text);
-  assert(matches(prior,previous),'exact pre-candle copier identity');
-  source=source===text?prior:prior.replaceAll('\n','\r\n');
- }
+ source=beforeCandleCopier(path,source);
  if(path!==copierPath||!(matches(source,{
   sha256:'f606b9a16cf0800cdec7f8a781aaab7deca6f05e08937a3488fef86a54b6742b',gitBlob:'a796a1ddf69bd0a3c19e21eb7be78d21f498e720',
  })||matches(source,{
