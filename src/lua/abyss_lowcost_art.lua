@@ -112,15 +112,25 @@ local function hidePool(pool,icon,restore,hideAtlas)
  fallback(pool,icon,token,restore)
  if current(pool,icon,token)then painted[pool]=nil end
 end
-function M.paint(icon,kind,id,size,platform)
+local function hideRelicAtlas(kind,id)
  -- The official atlas entry for Blue Candle is the generic treasure box.
- local hideAtlas=kind=='relic' and id=='blue_candle' and Theme.presentationProfile=='official-assets-first'
- local pool=poolFor(icon)
- local wasSuppressed=icon and suppressedAtlas[icon]
- if not pool then
-  if (hideAtlas or wasSuppressed) and icon and icon.alive~=false then paintAtlas(icon,nil,hideAtlas)end
+ return kind=='relic' and id=='blue_candle' and Theme.presentationProfile=='official-assets-first'
+end
+local function paintWithoutPool(icon,hideAtlas)
+ if icon and icon.alive~=false and (hideAtlas or suppressedAtlas[icon])then paintAtlas(icon,nil,hideAtlas)end
+ return false
+end
+local function repaintCachedArt(pool,icon,old)
+ if old.failed then
+  if old.hideAtlas and icon.visible~=false and current(pool,icon,old)then fallback(pool,icon,old)end
   return false
  end
+ if old.ready then return reveal(pool,icon,old)end
+end
+function M.paint(icon,kind,id,size,platform)
+ local hideAtlas=hideRelicAtlas(kind,id)
+ local pool=poolFor(icon)
+ if not pool then return paintWithoutPool(icon,hideAtlas)end
  if not hideAtlas then suppressedAtlas[icon]=nil end
  local registry=Theme.lowCostArt and Theme.lowCostArt[kind]
  local asset=registry and registry.assets[id]
@@ -129,11 +139,10 @@ function M.paint(icon,kind,id,size,platform)
   return false
  end
  local old=painted[pool]
- if old and old.failed and matches(old,asset,size,platform)then
-  if hideAtlas and icon.visible~=false and current(pool,icon,old)then fallback(pool,icon,old)end
-  return false
+ if old and matches(old,asset,size,platform)then
+  local reused=repaintCachedArt(pool,icon,old)
+  if reused~=nil then return reused end
  end
- if old and old.ready and matches(old,asset,size,platform)then return reveal(pool,icon,old)end
  local token={asset=asset,size=size,source=platform.imageSource,color=platform.color,fillRight=platform.imageFillRight,hideAtlas=hideAtlas,
   parent=icon.parent,pose=old and old.pose,dim=old and old.dim}
  painted[pool]=token
@@ -142,7 +151,7 @@ end
 function M.hide(icon,restore)
  local pool=poolFor(icon)
  if not pool then
-  if restore~=false and icon and suppressedAtlas[icon] and icon.alive~=false then paintAtlas(icon,nil,false)end
+  if restore~=false then paintWithoutPool(icon,false)end
   return
  end
  hidePool(pool,icon,restore)
