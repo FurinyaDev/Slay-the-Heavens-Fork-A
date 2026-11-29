@@ -10,32 +10,35 @@ import {buildUiTheme} from '../scripts/build-ui-theme.mjs';
 import {luaString,toLua} from '../scripts/build-lua-data.mjs';
 import {runLua} from '../scripts/test-lua.mjs';
 import {applyV25RewardLayout} from '../scripts/v25-node-layout.mjs';
+import {attachLowCostArt} from '../scripts/lowcost-art.mjs';
 const all=n=>[n,...(n.children??n.controls??[]).flatMap(all)];
 test('real reward button writer retains measured state colours, resolves changing rewards and caches idle icons',t=>{
  const temp=resolve('.artifacts/test-tmp');mkdirSync(temp,{recursive:true});const dir=mkdtempSync(join(temp,'reward-row-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
- const theme=officialAssetsTheme(nativeTheme),tree=gameLayout();applyV25RewardLayout(tree,theme);applyStsRewardRows(tree,theme);
+ const theme=officialAssetsTheme(nativeTheme),tree=gameLayout();applyV25RewardLayout(tree,theme);applyStsRewardRows(tree,theme);attachLowCostArt(tree);
  const names=['goldReward','stolenGold','cardReward','claimPotion','relicReward1','relicReward2','emeraldKeyReward','continue','rewardList','potionReward'];
  const faces=names.map(name=>all(tree).find(n=>n.name===name));
  writeFileSync(join(dir,'theme.json'),JSON.stringify(theme));buildUiTheme(join(dir,'theme.json'),'data',join(dir,'abyss_theme.lua'));
  const script=`package.path=${luaString(dir.replaceAll('\\','/')+'/?.lua;src/lua/?.lua;')}..package.path
 local imageWrites=0
-local function control(spec)
- local c={name=spec.name,children={},order={},text=spec.text and spec.text.content or''}
+local function control(spec,parent)
+ local c={name=spec.name,parent=parent,children={},order={},visible=spec.visible~=false,
+  imageId=spec.image,text=spec.text and spec.text.content or''}
  function c:GetChild(name)return assert(self.children[name],self.name..'/'..name)end
  function c:GetChildren()return self.order end
  function c:SetImage(source,id)assert(source=='StaticReference');self.imageId=id;imageWrites=imageWrites+1 end
  function c:SetAnchoredPosition(x,y)self.position={x,y}end
  function c:SetSizeDelta(w,h)self.size={w,h}end
  function c:SetLocalScale(x,y,z)self.scale={x,y,z}end
+ function c:SetLocalRotation(x,y,z)self.rotation={x,y,z}end
  function c:SetVisible(v)self.visible=v end
- for _,s in ipairs(spec.children or{})do local n=control(s);c.children[n.name]=n;c.order[#c.order+1]=n end
+ for _,s in ipairs(spec.children or{})do local n=control(s,c);c.children[n.name]=n;c.order[#c.order+1]=n end
  return c
 end
 local boxes={};for _,s in ipairs(${toLua(faces)})do boxes[s.name]=control(s)end
 local Theme=require('abyss_theme')
 local run={phase='reward',rewards={gold=12,goldClaimed=false,potion={id='fire_potion',resolved=false},relics={{sourceId='tiny_chest',claimed=false}}}}
 local owner={run=run}
-local api={imageSource='StaticReference'}
+local api={imageSource='StaticReference',color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end}
 local writer=require('abyss_battle_details').install(owner,{}, {platform=api}, {
  child=function(name)return boxes[name]end,
  tint=function(c,tone)c.imageColor=tone end,ink=function(c,tone)c.fontColor=tone end,
@@ -71,6 +74,46 @@ assert(boxes.claimPotion:GetChild('normal'):GetChild('rewardIcon').imageId==Them
 assert(boxes.relicReward1:GetChild('normal'):GetChild('rewardIcon').imageId==105065)
 assert(same(boxes.continue:GetChild('normal'):GetChild('label').fontColor,token.ink),'Proceed flag cannot inherit generic primary dark ink')
 assert(run.rewards.gold==12 and not run.rewards.goldClaimed and not run.rewards.potion.resolved and not run.rewards.relics[1].claimed)
+local states={'normal','hover','pressed','disabled'}
+local relicRow=boxes.relicReward1
+local normalSetImage={}
+for _,state in ipairs(states)do
+ local shape=relicRow:GetChild(state):GetChild('rewardIconArt'):GetChild('shape0')
+ normalSetImage[state]=shape.SetImage
+ shape.SetImage=function()return false end
+end
+run.rewards.relics[1].sourceId='Blue Candle'
+writer.button('relicReward1',true,false,'蓝蜡烛')
+for _,state in ipairs(states)do
+ local part=relicRow:GetChild(state)
+ assert(part:GetChild('label').text=='蓝蜡烛')
+ assert(not part:GetChild('rewardIconArt').visible and not part:GetChild('rewardIcon').visible,
+  'missing candle art must not show the treasure image in '..state)
+end
+assert(not run.rewards.relics[1].claimed,'visual fallback must not claim the reward')
+local normalIcon=relicRow:GetChild('normal'):GetChild('rewardIcon')
+normalIcon:SetVisible(true) -- Owned slots set their occupied icon visible before repainting it.
+require('abyss_relic_view_ui').paint(normalIcon,'blue_candle',token.iconSize,api,run)
+assert(not normalIcon.visible,'a cached failure must still hide the unrelated atlas icon')
+run.rewards.relics[1].sourceId='anchor'
+writer.button('relicReward1',true,false,'石锚')
+for _,state in ipairs(states)do
+ local part=relicRow:GetChild(state)
+ local icon=part:GetChild('rewardIcon')
+ assert(icon.visible and icon.imageId==105065,'the next relic restores its own atlas fallback')
+ part:GetChild('rewardIconArt'):GetChild('shape0').SetImage=normalSetImage[state]
+end
+run.rewards.relics[1].sourceId='blue_candle'
+writer.button('relicReward1',true,false,'蓝蜡烛')
+for _,state in ipairs(states)do
+ local part=relicRow:GetChild(state)
+ local art=part:GetChild('rewardIconArt')
+ assert(art.visible and not part:GetChild('rewardIcon').visible)
+ for i,id in ipairs({100002,100001,100001,100001,100001,100003,100002})do
+  local shape=art:GetChild('shape'..(i-1))
+  assert(shape.visible and shape.imageId==id,'the approved candle must return when the art is available')
+ end
+end
 local layout=require('abyss_battle_reward_layout')
 local frame={listing=true,run=run,pendingPotion=true,manual=true}
 run.rewards.relics[2]={sourceId='tiny_chest',claimed=false};run.rewards.emeraldKey={claimed=false}
