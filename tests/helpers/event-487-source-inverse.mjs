@@ -33,12 +33,15 @@ const repeatedReward={
   rows[i]=row('trade_'..i,'选择'..(d and d.name or id),description,id,preview)`},
  ],
 };
-function beforeRepeatedReward(path,text){
- if(!matches(text,repeatedReward.afterSha256,'d8e9a2af928b5f657ad5b96fd05b277849e7603e'))return text;
- const prior=restoreExactFixtureHunks(repeatedReward,path,text);
+export function beforeNlothRepeatedReward(path,source){
+ if(path!==proof.path||typeof source!=='string')return source;
+ const normalized=source.replaceAll('\r\n','\n');
+ if(normalized.includes('\r')||source!==normalized&&source!==normalized.replaceAll('\n','\r\n'))return source;
+ if(!matches(normalized,repeatedReward.afterSha256,'d8e9a2af928b5f657ad5b96fd05b277849e7603e'))return source;
+ const prior=restoreExactFixtureHunks(repeatedReward,path,normalized);
  assert(matches(prior,repeatedReward.beforeSha256,'8881ccf2a077bfd4cb3cb4f911cc07ed82c15933'),
   'exact N’loth repeated reward predecessor');
- return prior;
+ return source===normalized?prior:prior.replaceAll('\n','\r\n');
 }
 function beforeRelicPreview(text){
  if(!matches(text,'50634aeecabdab8ae5c384c0294cf727a2e9d20ce72ccee2b120856f4e2fdda3',
@@ -54,7 +57,7 @@ export function preEvent487Source(path,source){
  if(path!==proof.path||typeof source!=='string')return source;
  const normalized=source.replaceAll('\r\n','\n');
  if(normalized.includes('\r')||source!==normalized&&source!==normalized.replaceAll('\n','\r\n'))return source;
- const text=beforeRelicPreview(beforeRepeatedReward(path,normalized));
+ const text=beforeRelicPreview(beforeNlothRepeatedReward(path,normalized));
  if(hash(text)!==proof.afterSha256)return source;
  const lines=text.split('\n');assert.equal(lines.length,proof.afterLines);
  for(const h of [...proof.hunks].reverse()){assert.deepEqual(lines.slice(h.at,h.at+h.after.length),h.after,'exact event inverse hunk');lines.splice(h.at,h.after.length,...h.before);}

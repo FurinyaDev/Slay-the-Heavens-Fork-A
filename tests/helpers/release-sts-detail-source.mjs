@@ -6,6 +6,7 @@ import {gunzipSync} from 'node:zlib';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';
+import {beforeNlothRepeatedReward} from './event-487-source-inverse.mjs';
 
 // The combined replay verifies its old owners byte-for-byte. Admit only the
 // reviewed STS details replacements before entering that frozen proof.
@@ -122,6 +123,7 @@ function beforeReviewedDeckOwner(path,source,owners){
 }
 
 export function beforeStsDetailSource(path,source){
+ source=beforeNlothRepeatedReward(path,source);
  source=beforeHotfixRetirementSource(path,source);
  source=beforeMapOwnerExtractionConfig(path,source);
  source=beforeReviewedDeckOwner(path,source,deckBookmarkOwners);
