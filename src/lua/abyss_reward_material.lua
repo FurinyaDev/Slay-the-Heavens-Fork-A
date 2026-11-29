@@ -9,7 +9,7 @@ local function row(stage,name,part,instantiate,destroy)
     end
     return Batches.new(stage,{groups=groups},instantiate,destroy)
 end
-function M.new(stage,part,instantiate,destroy)
+function M.new(stage,part,instantiate,destroy,relicShapes)
     if not part then return end
     local owners={}
     for _,name in ipairs({'goldReward','stolenGold'})do owners[name]=row(stage,name,part,instantiate,destroy)end
@@ -18,10 +18,12 @@ function M.new(stage,part,instantiate,destroy)
     function material:setPage(value)
         page=value
         if not page then
+            if relicShapes then relicShapes:setRegion('relicReward1',false);relicShapes:setRegion('relicReward2',false)end
             for _,owner in pairs(owners)do owner:request(false)end
         end
     end
     function material:setRow(name,show)
+        if relicShapes and (name=='relicReward1' or name=='relicReward2')then relicShapes:setRegion(name,page and show)end
         local owner=owners[name]
         if not owner then return end
         owner:request(page and show)

@@ -17,8 +17,11 @@ local function paintRelic(cached,index,run,platform,size)
  local rewards=run and run.rewards
  local item=rewards and rewards.relics and rewards.relics[index]
  local id=item and (item.id or item.sourceId) or false
- if cached.relic==id then return end
- RelicView.paint(cached.icon,id or nil,size,platform,run,Theme.icon.node.treasure)
+ local region='relicReward'..index
+ local revision=platform.relicShapes and platform.relicShapes:revision(region)
+ if cached.relic==id and cached.revision==revision then return end
+ RelicView.paint(cached.icon,id or nil,size,platform,run,Theme.icon.node.treasure,region)
+ cached.revision=revision
  cached.relic=id
 end
 local function paintIcon(cached,name,run,platform,size)

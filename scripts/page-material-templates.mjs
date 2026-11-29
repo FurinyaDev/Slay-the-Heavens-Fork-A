@@ -40,6 +40,7 @@ export function bindTitleMaterials(indices,occupied,templates){
     return {path,parts};
   });
 }
+export const relicShapeTemplate='AbyssRelicArtShape';
 export const powerTipTemplate='AbyssBattlePowerTip';
 export const rewardBagTemplate='AbyssRewardGoldBag';
 export const rewardStates=['normal','hover','pressed','disabled'];
@@ -67,8 +68,30 @@ export function prepareRewardMaterials(layout,templates){
   layer.children=[];
 
 }
+export function prepareRelicShapes(layout,templates){
+  const stage=child(layout,'stage');
+  let shape,pools=0;
+  function extract(node){
+    const rows=node.children??[];
+    if(rows[0]?.name==='shape0'){
+      if(rows.length!==16)throw Error('Relic slot capacity changed');
+      for(const [i,row] of rows.entries()){
+        const material={...row,name:relicShapeTemplate};
+        shape??=material;
+        if(row.name!=='shape'+i||row.kind!=='image'||row.children?.length||row.raycastTarget!==false||
+          JSON.stringify(shape)!==JSON.stringify(material))throw Error('Nonuniform relic slot image');
+      }
+      node.children=[];pools++;
+    }else rows.forEach(extract);
+  }
+  for(const name of ['relicBar','relicPanel'])extract(child(stage,name));
+  const potions=child(child(stage,'battlePanel'),'potionHelp');
+  for(const name of ['relicReward1','relicReward2'])extract(child(potions,name));
+  if(pools!==38)throw Error('Missing native relic shape pools');
+  templates.push(shape);
+}
 export function pageMaterialNames(templates){
-  return [...titleMaterialNames(templates),...templates.filter(t=>[rewardBagTemplate,powerTipTemplate,...nodeRoomSceneryNames].includes(t.name)).map(t=>t.name)];
+  return [...titleMaterialNames(templates),...templates.filter(t=>[relicShapeTemplate,rewardBagTemplate,powerTipTemplate,...nodeRoomSceneryNames].includes(t.name)).map(t=>t.name)];
 }
 export function bindPageMaterials(indices,occupied,templates){
   function part(name){
@@ -77,7 +100,7 @@ export function bindPageMaterials(indices,occupied,templates){
       occupied.filter(id=>id===templateIndex).length!==1)throw Error('Invalid native page material binding '+name);
     return {name,templateIndex,nodes:count(template)};
   }
-  return {groups:bindTitleMaterials(indices,occupied,templates),rewardBag:part(rewardBagTemplate),powerTip:part(powerTipTemplate),
+  return {groups:bindTitleMaterials(indices,occupied,templates),rewardBag:part(rewardBagTemplate),powerTip:part(powerTipTemplate),relicShape:part(relicShapeTemplate),
     roomScenery:Object.fromEntries(nodeRoomSceneryNames.map(name=>[name,part(name)]))};
 }
 export const pageMaterialBindingSource=materials=>'-- Candidate-local passive page materials.\nreturn '+toLua(materials??{groups:false})+'\n';

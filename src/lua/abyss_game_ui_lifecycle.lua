@@ -141,6 +141,7 @@ function M.disable(self,platform,characterPanel,owner)
             self.disabled=true
             abandonReveal(self)
             if platform.titleMaterial then assert(platform.titleMaterial:release(),'title retirement failed')end
+            if platform.relicShapes then assert(platform.relicShapes:release(),'relic shape retirement failed')end
             if platform.powerTipMaterial then assert(platform.powerTipMaterial:setPage(false),'power tip retirement failed')end
             if platform.rewardMaterial then assert(platform.rewardMaterial:release(),'reward material retirement failed')end
             local eggReleased,eggReason=true,nil

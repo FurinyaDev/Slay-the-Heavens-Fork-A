@@ -358,8 +358,9 @@ function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResourc
             coveredDeckBattle=nil
             coveredPaint=coveredPaintCheck(run,deckBattle,pass)
         end
-        self.battleUI.qualityHandCovered=fullScreenHandCover(self,run,deckOpen) or self.deckUI.battleBrowserRetirement==true
-        self.battleUI:setActive(active,suspendBattle(run,deckOpen,potionOpen) or self.deckUI.battleBrowserRetirement==true,deferDeckRender or recover~=nil,
+        local retiring=self.deckUI and self.deckUI.battleBrowserRetirement==true or false
+        self.battleUI.qualityHandCovered=fullScreenHandCover(self,run,deckOpen) or retiring
+        self.battleUI:setActive(active,suspendBattle(run,deckOpen,potionOpen) or retiring,deferDeckRender or recover~=nil,
             deckBattle~=nil and self.deckUI.browserShell==true)
         if visibilityPass==pass then coveredDeckBattle=deckBattle end
         return coveredPaint
@@ -376,7 +377,7 @@ function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResourc
             if syncNative then syncNative(run) end
             menu:SetVisible(inMenu and not self.characterOpen and not self.easterEggOpen)
             local active=self.mode=='battle' and not deckOpen and not potionOpen and not blocked
-            if active and run and run.phase=='combat' then active=self.deckUI:retireBrowserForBattle()end
+            if active and run and run.phase=='combat' and self.deckUI then active=self.deckUI:retireBrowserForBattle()end
             local recover=stableBattleRecovery(self,run,active)
             local coveredPaint=refreshBattleVisibility(run,deckOpen,potionOpen,active,pass,recover)
             if recover then finishBattleVisibility(recover,pcall(refreshSiblingVisibility,run,deckOpen,potionOpen,blocked))

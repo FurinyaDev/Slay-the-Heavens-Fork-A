@@ -2,6 +2,15 @@
 -- Keep only the displayed prefix, and keep failed destruction in the ledger.
 local M={}
 local function same(a,b)return a==b or a.id~=nil and a.id==b.id end
+local function destroyTips(retire,retained,destroy)
+    local clean=true
+    for _,root in pairs(retire)do
+        local ok,value=pcall(destroy,root)
+        if root.alive~=false then retained[#retained+1]=root end
+        clean=ok and value~=false and clean
+    end
+    return clean
+end
 function M.new(stage,part,create,destroy)
     if not part then return end
     local layer=stage:GetChild('battlePanel'):GetChild('statusInfo'):GetChild('powerTips')
@@ -21,12 +30,7 @@ function M.new(stage,part,create,destroy)
         end
         local retained={}
         for i=1,amount do retained[i]=roots[i]end
-        local clean=true
-        for _,root in pairs(retire)do
-            local ok,value=pcall(destroy,root)
-            if root.alive~=false then retained[#retained+1]=root end
-            clean=ok and value~=false and clean
-        end
+        local clean=destroyTips(retire,retained,destroy)
         roots=retained
         clean=clean and #roots==amount and #layer:GetChildren()==amount
         dirty=not clean or amount>0

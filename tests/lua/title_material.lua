@@ -82,3 +82,17 @@ assert(tips:trim(2) and tips:box(1)==one)
 assert(tips:trim(1) and not two.alive and one.alive)
 assert(tips:setPage(false) and not one.alive and #layer:GetChildren()==0)
 print('POWER_TIP_PASS')
+local relicPool=control()
+local function relicImage(_,parent)
+    local shape=control();shape.parent=parent
+    table.insert(parent.children,shape)
+    return shape
+end
+local shapes=require('abyss_relic_shapes').new({templateIndex=9,nodes=1},relicImage,destroy)
+shapes:setRegion('bar',true)
+local images=shapes:prepare(relicPool,'bar',5);assert(#images==5 and #relicPool:GetChildren()==5)
+local old=images[1];local current=shapes:prepare(relicPool,'bar',3)
+assert(not old.alive and #current==3)
+skipDestroy=true;assert(not shapes:setRegion('bar',false) and not shapes:allowed('bar') and #relicPool:GetChildren()==3)
+skipDestroy=false;assert(shapes:setRegion('bar',false) and #relicPool:GetChildren()==0 and not current[1].alive)
+print('RELIC_SHAPES_PASS')

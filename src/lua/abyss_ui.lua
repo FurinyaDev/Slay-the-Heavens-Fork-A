@@ -1,5 +1,5 @@
 local view, Viewport, background, cardArt, portraits, v25Textures, nativeStage, componentBridge
-local qualityFactory,qualityCleanupElapsed,titleMaterial,rewardMaterial,powerTipMaterial
+local qualityFactory,qualityCleanupElapsed,titleMaterial,rewardMaterial,powerTipMaterial,relicShapes
 local artFailures={}
 local canvasWidth, canvasHeight
 local function qualityDevice()
@@ -12,12 +12,8 @@ local attempted = false
 local fatalMusic
 local function retireQuality()
     local titleReleased=true
-    if titleMaterial then
-        local ok,released=pcall(titleMaterial.release,titleMaterial)
-        titleReleased=ok and released
-    end
-    if rewardMaterial then
-        local ok,released=pcall(rewardMaterial.release,rewardMaterial)
+    for _,owner in pairs({titleMaterial,rewardMaterial,relicShapes})do
+        local ok,released=pcall(owner.release,owner)
         titleReleased=titleReleased and ok and released
     end
     if powerTipMaterial then
@@ -207,7 +203,8 @@ local function mountPageMaterials(stage,actorInstantiate,actorDestroy)
     local createVisual=componentBridge and componentBridge.instantiateBusiness or function(index,parent)return actorInstantiate(index,parent)end
     titleMaterial=require('abyss_title_material').new(stage,visualBinding,createVisual,actorDestroy)
     powerTipMaterial=require('abyss_power_tip_material').new(stage,visualBinding.powerTip,createVisual,actorDestroy)
-    rewardMaterial=require('abyss_reward_material').new(stage,visualBinding.rewardBag,createVisual,actorDestroy)
+    relicShapes=require('abyss_relic_shapes').new(visualBinding.relicShape,createVisual,actorDestroy)
+    rewardMaterial=require('abyss_reward_material').new(stage,visualBinding.rewardBag,createVisual,actorDestroy,relicShapes)
     local cards=qualityFactory and {readOnlyParts=qualityFactory.readOnlyParts,createReadOnlyPart=qualityFactory.createReadOnlyPart,destroy=actorDestroy}
     local scenery=visualBinding.roomScenery and {templates=visualBinding.roomScenery,instantiate=createVisual,destroy=actorDestroy}
     return cards,scenery
@@ -326,7 +323,7 @@ function OnStart()
         local nodeCards,nodeScenery=mountPageMaterials(stage,actorInstantiate,actorDestroy)
         view = GameUI.new(stage, Data, Presentation, Enum.CursorEventType.CursorClick,
             { background = background, portraits = portraits, cardArt = cardArt, music = music, prologue = true, campaign = true, campaignProfile = "competition-two-act",
-              nativePageLifecycle = nativePageLifecycle,titleMaterial=titleMaterial,rewardMaterial=rewardMaterial,powerTipMaterial=powerTipMaterial,
+              nativePageLifecycle = nativePageLifecycle,titleMaterial=titleMaterial,rewardMaterial=rewardMaterial,powerTipMaterial=powerTipMaterial,relicShapes=relicShapes,
               nodeCardMaterials=nodeCards,nodeRoomScenery=nodeScenery,
               presentationReady=presentationReady,presentationPage=presentationPage,
               entryTrace=isTest and testPlay==true and traceEntry or nil,
@@ -472,7 +469,7 @@ function OnDestroy()
     if qualityFactory then pcall(qualityFactory.abandon);qualityFactory=nil end
     if componentBridge then componentBridge:onEngineDestroy()end
     background, portraits, cardArt, view = nil, nil, nil, nil
-    v25Textures,nativeStage,titleMaterial,rewardMaterial,powerTipMaterial=nil,nil,nil,nil,nil
+    v25Textures,nativeStage,titleMaterial,rewardMaterial,powerTipMaterial,relicShapes=nil,nil,nil,nil,nil,nil
     componentBridge=nil
     script:EnableUpdate(false)
 end
