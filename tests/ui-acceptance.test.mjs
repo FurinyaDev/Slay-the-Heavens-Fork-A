@@ -4,9 +4,99 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { sha256 } from '../scripts/evidence-files.mjs';
+import { artFeatureReceipt } from '../scripts/art-features.mjs';
+import { payloadDigest, sourceInputs } from '../scripts/build-native-candidate.mjs';
+import { fileRecord, sha256 } from '../scripts/evidence-files.mjs';
 import { loadUiReferences, reusedReference } from '../scripts/check-ui-references.mjs';
-import { approvedDesignDigest, criticalUiChecks, reviewUiAcceptance, uiCandidateTargetVersion } from '../scripts/verify-ui-acceptance.mjs';
+import { approvedDesignDigest, criticalUiChecks, reviewUiAcceptance, uiCandidateTargetVersion, verifyUiCandidateInputs } from '../scripts/verify-ui-acceptance.mjs';
+
+function hostedUiFixture(t) {
+  const directory = mkdtempSync(join(tmpdir(), 'abyss-hosted-ui-'));
+  t.after(() => rmSync(directory, {recursive: true, force: true}));
+  const root = join(directory, 'source');
+  const toolRoot = join(directory, 'mcp');
+  mkdirSync(join(root, 'scripts'), {recursive: true});
+  mkdirSync(join(toolRoot, 'src'), {recursive: true});
+  const sourcePath = join(toolRoot, 'src/scene-save.mjs');
+  const helperPath = join(root, 'scripts/native-client-check.mjs');
+  const candidateFile = join(directory, 'candidate.gil');
+  writeFileSync(join(root, 'package.json'), '{"version":"2.2.0"}');
+  writeFileSync(sourcePath, 'encoder');
+  writeFileSync(helperPath, 'helper');
+  writeFileSync(candidateFile, 'downloaded candidate');
+  const source = fileRecord(sourcePath);
+  const helper = fileRecord(helperPath);
+  const toolchainIdentity = {sourcePath, helperPath, sourceSha256: source.sha256, sourceBytes: source.bytes,
+    helperSha256: helper.sha256, helperBytes: helper.bytes};
+  const artFeatures = artFeatureReceipt({});
+  const inputs = sourceInputs(root, {artFeatures: artFeatures.flags, toolchainIdentity});
+  const encoderPayloadPaths = ['D:/actions/mcp/src/scene-save.mjs', 'D:/actions/source/scripts/native-client-check.mjs'];
+  const [encoder, check] = inputs.slice(-2);
+  const receipt = {
+    receiptSchema: 'github-actions-gil-v1', candidate: {path: 'candidate.gil', sha256: fileRecord(candidateFile).sha256},
+    buildId: 'fixture-build', release: {version: 'v2.2.0'}, artFeatures, encoderPayloadPaths,
+    toolchainIdentity: {...toolchainIdentity, sourcePath: 'src/scene-save.mjs', helperPath: 'scripts/native-client-check.mjs'},
+    payloadDigest: payloadDigest([...inputs.slice(0, -2), {...encoder, path: encoderPayloadPaths[0]},
+      {...check, path: encoderPayloadPaths[1]}]),
+  };
+  return {directory, root, toolRoot, sourcePath, candidateFile, receipt, inputs};
+}
+
+test('UI acceptance verifies hosted candidate bytes using local encoder files and the original payload labels', t => {
+  const {root, toolRoot, sourcePath, candidateFile, receipt, inputs} = hostedUiFixture(t);
+  const originalToolRoot = process.env.MILIASTRA_MCP_ROOT;
+  process.env.MILIASTRA_MCP_ROOT = toolRoot;
+  t.after(() => {
+    if (originalToolRoot === undefined) delete process.env.MILIASTRA_MCP_ROOT;
+    else process.env.MILIASTRA_MCP_ROOT = originalToolRoot;
+  });
+  const verify = () => verifyUiCandidateInputs(receipt, candidateFile, {root});
+  assert.notEqual(receipt.payloadDigest, payloadDigest(inputs));
+  assert.doesNotThrow(verify);
+  writeFileSync(sourcePath, 'changed encoder');
+  assert.throws(verify, /Native UI encoder input changed: source/);
+  writeFileSync(sourcePath, 'encoder');
+  writeFileSync(candidateFile, 'different candidate');
+  assert.throws(verify, /Candidate receipt\/payload is stale/);
+});
+
+test('UI CLI accepts raw startup evidence from the frozen source and rejects other candidates, builds and runs', t => {
+  const {directory, root, toolRoot, candidateFile, receipt} = hostedUiFixture(t);
+  const manifest = join(directory, 'review.json');
+  const startupFile = join(directory, 'startup-evidence.json');
+  const runId = 'current-run';
+  const runDir = join(directory, runId);
+  const log = join(runDir, 'log.gia');
+  const prints = [{clientScript: true, text: 'ABYSS_BUILD fixture-build'}, {clientScript: true, text: 'ABYSS_UI ready'}];
+  mkdirSync(runDir);
+  writeFileSync(log, JSON.stringify(prints));
+  writeFileSync(join(directory, 'candidate.json'), JSON.stringify(receipt));
+  writeFileSync(manifest, '{}');
+  writeFileSync(join(toolRoot, 'src/debug-log.mjs'), `
+    import { createHash } from 'node:crypto';
+    export const inspectDebugLog = bytes => ({
+      prints: JSON.parse(bytes), nextOffset: null, sourceHash: createHash('sha256').update(bytes).digest('hex'),
+    });
+  `);
+  const expected = {runId, runDir, mapPath: candidateFile, buildId: receipt.buildId,
+    candidateHash: receipt.candidate.sha256, startedAt: 0};
+  const statusSnapshot = {state: 'succeeded', runId, runDir,
+    steps: [{step: 'log-subscribed', clientScripts: true}], log: {file: log, prints}};
+  const verify = (changes = {}) => {
+    const context = {...expected, ...changes};
+    writeFileSync(join(runDir, 'request.json'), JSON.stringify({runDir, mapPath: context.mapPath, clientScriptLog: true}));
+    writeFileSync(startupFile, JSON.stringify({runId, buildId: receipt.buildId,
+      candidateHash: receipt.candidate.sha256, expected: context, statusSnapshot}));
+    return spawnSync(process.execPath, ['scripts/verify-ui-acceptance.mjs', '--source-root', root, manifest, candidateFile],
+      {encoding: 'utf8', env: {...process.env, MILIASTRA_MCP_ROOT: toolRoot}});
+  };
+  assert.match(verify().stderr, /UI acceptance incomplete/, 'valid startup reaches screenshot acceptance');
+  const anotherMap = join(directory, 'another.gil');
+  writeFileSync(anotherMap, readFileSync(candidateFile));
+  for (const changes of [{mapPath: anotherMap}, {candidateHash: 'f'.repeat(64)}, {buildId: 'other-build'}, {runId: 'other-run'}]) {
+    assert.match(verify(changes).stderr, /Startup evidence belongs to another candidate\/build\/run/);
+  }
+});
 
 test('UI proof accepts complete decoded fixture and rejects missing fields, changed images and invalid reviews',()=>{
   const dir=mkdtempSync(join(tmpdir(),'abyss-ui-proof-'));

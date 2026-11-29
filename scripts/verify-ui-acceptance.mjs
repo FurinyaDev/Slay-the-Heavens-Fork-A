@@ -4,10 +4,12 @@ import { spawnSync } from 'node:child_process';
 import Ajv from 'ajv';
 import { resolve, dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 import { fileRecord, validDate, sha256 } from './evidence-files.mjs';
 import { inside } from './evidence-files.mjs';
 import { requireStartupEvidence } from './native-playtest-evidence.mjs';
 import { sourceInputs, payloadDigest } from './build-native-candidate.mjs';
+import { verifiedPayloadInputs } from './hosted-gil-receipt.mjs';
 import { verifyNativeCardArtReceipt } from './card-art-samples.mjs';
 import { loadUiReferences } from './check-ui-references.mjs';
 
@@ -121,8 +123,13 @@ export function reviewUiAcceptance(manifest, expected, {
 export function verifyUiCandidateInputs(receipt,candidateFile,{root=process.cwd()}={}) {
   verifyNativeCardArtReceipt(receipt.nativeCardArt,{root});
   const artOptions=artBuildOptionsFromReceipt(receipt);
-  if(receipt.candidate.sha256!==fileRecord(candidateFile).sha256 || receipt.payloadDigest!==payloadDigest(sourceInputs(root,artOptions)))throw new Error('Candidate receipt/payload is stale');
+  const candidate = fileRecord(candidateFile);
+  if (receipt.candidate.sha256 !== candidate.sha256 ||
+    receipt.payloadDigest !== payloadDigest(verifiedPayloadInputs(root, receipt, artOptions, sourceInputs))) {
+    throw new Error('Candidate receipt/payload is stale');
+  }
   verifyNativeCardArtReceipt(receipt.nativeCardArt,{root});
+  return candidate;
 }
 
 // The CLI calls this only after verifying the payload, which includes package.json.
@@ -139,26 +146,33 @@ export function uiCandidateTargetVersion(receipt, root=process.cwd()) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const paths = process.argv.slice(2), candidateFile = paths.at(-1);
+  const {positionals: paths, values} = parseArgs({allowPositionals: true, options: {'source-root': {type: 'string'}}});
+  const candidateFile = paths.at(-1);
   if (!candidateFile || paths.length > 2) {
-    throw new Error('Usage: npm run verify:ui -- [review.json] <candidate.gil>');
+    throw new Error('Usage: npm run verify:ui -- [--source-root <frozen-checkout>] [review.json] <candidate.gil>');
   }
   const manifestFile = paths.length === 2 ? paths[0] : 'docs/design/ui-acceptance.json';
   const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
   const receipt=JSON.parse(readFileSync(join(dirname(resolve(candidateFile)),'candidate.json'),'utf8'));
   const startup=JSON.parse(readFileSync(join(dirname(resolve(candidateFile)),'startup-evidence.json'),'utf8'));
-  const hash=fileRecord(candidateFile).sha256;
-  verifyUiCandidateInputs(receipt,candidateFile);
-  const targetVersion = uiCandidateTargetVersion(receipt);
-  if(startup.candidateHash!==hash||startup.buildId!==receipt.buildId)throw new Error('Startup evidence belongs to another candidate/build');
-  inside(dirname(resolve(candidateFile)),startup.expected.runDir);
+  const sourceRoot = resolve(values['source-root'] ?? '.');
+  const candidate = verifyUiCandidateInputs(receipt, candidateFile, {root: sourceRoot});
+  const hash = candidate.sha256;
+  const targetVersion = uiCandidateTargetVersion(receipt, sourceRoot);
+  const {expected, statusSnapshot} = startup;
+  if (!expected || startup.candidateHash !== hash || startup.buildId !== receipt.buildId ||
+    expected.candidateHash !== hash || expected.buildId !== receipt.buildId || expected.runId !== startup.runId ||
+    typeof expected.mapPath !== 'string' || fileRecord(expected.mapPath).path !== candidate.path) {
+    throw new Error('Startup evidence belongs to another candidate/build/run');
+  }
+  inside(dirname(resolve(candidateFile)), expected.runDir);
   const toolRoot=process.env.MILIASTRA_MCP_ROOT||'D:/MiliastraTools/genshin-miliastra-mcp';
   const {inspectDebugLog}=await import(pathToFileURL(join(toolRoot,'src/debug-log.mjs')));
-  requireStartupEvidence(startup.statusSnapshot,startup.expected,{decodeLog:bytes=>inspectDebugLog(bytes,{limit:100000}),parserVersion:fileRecord(join(toolRoot,'src/debug-log.mjs')).sha256});
+  requireStartupEvidence(statusSnapshot,expected,{decodeLog:bytes=>inspectDebugLog(bytes,{limit:100000}),parserVersion:fileRecord(join(toolRoot,'src/debug-log.mjs')).sha256});
   const references = loadUiReferences();
   const errors = reviewUiAcceptance(manifest,{candidateHash:hash,buildId:receipt.buildId,runId:startup.runId,
     payloadDigest:receipt.payloadDigest,targetVersion,baselineRevision:approvedDesignDigest(undefined,references,targetVersion)},
-    {evidenceRoot:startup.expected.runDir,references});
+    {evidenceRoot:expected.runDir,references});
   if (errors.length) { console.error('UI acceptance incomplete:\n' + errors.map(row => `- ${row}`).join('\n')); process.exitCode = 1; }
   else console.log('Critical UI information/actions accepted against approved baseline for this exact candidate.');
 }
