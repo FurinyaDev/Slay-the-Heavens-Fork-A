@@ -1,19 +1,29 @@
 -- Permanent slot handles keep their original draw order and input identity.
 local M={}
 local slots=setmetatable({},{__mode='k'})
+-- GetChild can return a fresh userdata wrapper for the same live native.
+local nativeSlots=setmetatable({},{__mode='v'})
+local function owner(box)
+    return slots[box] or nativeSlots[box.id]
+end
 function M.bind(box,slot)
     slots[box]=slot
+    if box.id~=nil then nativeSlots[box.id]=slot end
+end
+function M.unbind(box,slot)
+    slots[box]=nil
+    if box.id~=nil and nativeSlots[box.id]==slot then nativeSlots[box.id]=nil end
 end
 function M.get(box,name)
-    local slot=slots[box]
+    local slot=owner(box)
     return slot and slot.roots[name] or box:GetChild(name)
 end
 function M.ensure(box)
-    local slot=slots[box]
+    local slot=owner(box)
     if slot then assert(slot.ensure(),'card quality material creation failed') end
 end
 function M.release(box)
-    local slot=slots[box]
+    local slot=owner(box)
     return not slot or slot.release()
 end
 return M
