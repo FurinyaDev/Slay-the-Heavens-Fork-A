@@ -7,13 +7,14 @@ local battle=stage:GetChild('battlePanel')
 local face=battle:GetChild('card1')
 local hit,art,cost=face:GetChild('hit'),face:GetChild('art'),face:GetChild('cost')
 local made,removed,live,browserParts=0,0,0,0
-local wrong,reject,afterAttach
+local wrong,reject,afterAttach,wrongHistory,failSecond
 local tierBinding=require('abyss_card_quality_binding')
 local ids={}
 for _,parts in pairs(tierBinding.tiers)do for _,part in ipairs(parts)do ids[part.templateIndex]=part.name end end
 for _,parts in pairs(tierBinding.browser)do for _,part in ipairs(parts)do ids[part.templateIndex]=part.name end end
 local function instantiate(id,parent,name)
     assert(ids[id]==name and #parent:GetChildren()==0)
+    if wrongHistory and name=='AbyssCardQualityhistoryBack' then name='AbyssCardQualityABack' end
     if wrong and name=='AbyssCardQualityCChrome' then name='AbyssCardQualityAChrome' end
     local child=F.control(assert(F.Templates[name]),parent)
     local function nativeFill(c)
@@ -29,12 +30,27 @@ local function instantiate(id,parent,name)
     return child
 end
 local function destroy(child)
+    if failSecond and child.parent.parent.name=='card2' and child.parent.name=='stsReferenceChrome' then
+        failSecond=nil
+        error('native destroy threw after the back was retired')
+    end
     if reject then return false end
     assert(child.parent.children[child.name]==child)
     child.parent.children[child.name]=nil
     removed,live=removed+1,live-1
     return true
 end
+wrongHistory=true
+local ok=pcall(Factory.new,stage,instantiate,destroy)
+assert(not ok and live==0 and not Roots.managed(face))
+reject=true
+local owned
+local failed,reason=pcall(Factory.new,stage,instantiate,destroy,nil,function(f)owned=f end)
+assert(not failed and reason.factory==owned and live==3 and Roots.managed(face))
+reject=false
+assert(owned.stop() and owned.release());owned.abandon()
+assert(live==0 and not Roots.managed(face))
+wrongHistory=nil
 local factory=assert(Factory.new(stage,instantiate,destroy))
 assert(factory.readback(nil) and live==3)
 assert(factory.stop() and factory.release() and live==0)
@@ -58,6 +74,15 @@ for _,key in ipairs({'A','B','C'})do
     end
     assert(live==30 and face:GetChild('hit')==hit and face:GetChild('art')==art and face:GetChild('cost')==cost)
 end
+local owner=require('abyss_visual_quality').new('pc',factory)
+choose('A');owner.current='A'
+Roots.ensure(battle:GetChild('card2'));failSecond=true
+assert(owner:select('performance') and not owner:apply(true) and owner.status=='restored' and owner.current=='A')
+assert(live==3,'rollback populated unrequested hand slots')
+local second=battle:GetChild('card2')
+Roots.ensure(second)
+for _,part in ipairs(tierBinding.tiers.A) do assert(#second:GetChild(part.role):GetChildren()==1) end
+choose('C')
 local host=F.GameUI.new(stage,F.Data,F.Presentation,'click',{seed=1,deckBrowser=F.deckBrowser(),imageSource='static',
     visualQualityFactory=factory,imageFillRight='right',cursorEvents={CursorDown='down',CursorUp='up'},color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end})
 assert(F.start(host))

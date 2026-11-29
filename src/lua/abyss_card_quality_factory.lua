@@ -18,6 +18,7 @@ local function count(root)
     return total
 end
 local function release(slot,destroy)
+    slot.verified,slot.dirty=nil,true
     if CardGlow.clear(slot.box)==false then return false end
     CardSkin.resetReference(slot.box)
     CardDisplay.resetReference(slot.box)
@@ -27,11 +28,11 @@ local function release(slot,destroy)
         -- These mounts are exclusively owned and generated empty. Enumeration
         -- also recovers a creation that attached a native before throwing.
         for _,child in ipairs(mount:GetChildren())do
-            if destroy(child)==false then empty=false end
+            local ok,removed=pcall(destroy,child)
+            if not ok or removed==false then empty=false end
         end
         if #mount:GetChildren()==0 then slot.roots[role]=nil else empty=false end
     end
-    slot.verified=nil
     slot.dirty=not empty
     return empty
 end
@@ -50,14 +51,21 @@ local function attach(slot,parts,instantiate)
     slot.verified=true
     return true
 end
-function M.new(stage,instantiate,destroy,binding)
+local function complete(slot,parts)
+    if not slot.verified then return false end
+    for _,part in ipairs(parts)do
+        if not check(slot,part.role) or count(slot.roots[part.role])~=part.nodes then return false end
+    end
+    return true
+end
+function M.new(stage,instantiate,destroy,binding,onOwned)
     binding=binding or require('abyss_card_quality_binding')
     local tiers=binding.tiers
     if not tiers then return end
     assert(type(instantiate)=='function' and type(destroy)=='function','native card quality ports unavailable')
     local battle=stage:GetChild('battlePanel')
     local factory,slots={},{}
-    local releaseBrowser
+    local releaseBrowser,retirementFailed
     local key,stopped,busy='history',true,false
     local function transaction(action,...)
         if busy then return false end
@@ -68,6 +76,7 @@ function M.new(stage,instantiate,destroy,binding)
     end
     local function ensure(slot)
         if slot.verified then return true end
+        if slot.dirty and not release(slot,destroy) then return false end
         local ok,value=pcall(attach,slot,tiers[key],instantiate)
         if ok and value then return true end
         release(slot,destroy)
@@ -77,7 +86,10 @@ function M.new(stage,instantiate,destroy,binding)
         if releaseBrowser and releaseBrowser()~=true then return false end
         local cleared=true
         for _,slot in ipairs(slots)do
-            if not release(slot,destroy) then cleared=false end
+            if slot.dirty then
+                local ok,removed=pcall(release,slot,destroy)
+                if not ok or not removed then cleared=false end
+            end
         end
         return cleared
     end
@@ -92,7 +104,6 @@ function M.new(stage,instantiate,destroy,binding)
         slot.release=function() return not slot.dirty or transaction(release,slot,destroy) end
         slots[i]=slot
     end
-    for _,slot in ipairs(slots)do Roots.bind(slot.box,slot) end
     function factory.browserParts()
         if binding.browser and key~='history' then return key,binding.browser[key] end
     end
@@ -122,11 +133,13 @@ function M.new(stage,instantiate,destroy,binding)
         return true
     end
     function factory.release()
-        return stopped and transaction(clearAll)
+        if not stopped then return false end
+        retirementFailed=not transaction(clearAll)
+        return not retirementFailed
     end
     function factory.create(target)
         target=target or 'history'
-        if not stopped or busy or not tiers[target] then return false end
+        if not stopped or busy or retirementFailed or not tiers[target] then return false end
         for _,slot in ipairs(slots)do if slot.dirty then return false end end
         key=target
         -- Exercise actual candidate-local templates before acknowledging the
@@ -134,10 +147,11 @@ function M.new(stage,instantiate,destroy,binding)
         return transaction(ensure,slots[1])
     end
     function factory.readback(target)
-        if busy or key~=(target or 'history') then return false end
+        if busy or retirementFailed or key~=(target or 'history') then return false end
         if stopped and not slots[1].dirty and not transaction(ensure,slots[1]) then return false end
-        for _,part in ipairs(tiers[key])do
-            if not check(slots[1],part.role) or count(slots[1].roots[part.role])~=part.nodes then return false end
+        if not slots[1].verified then return false end
+        for _,slot in ipairs(slots)do
+            if slot.dirty and not complete(slot,tiers[key]) then return false end
         end
         return true
     end
@@ -146,7 +160,20 @@ function M.new(stage,instantiate,destroy,binding)
         stopped=false
         return true
     end
-    assert(factory.create(nil) and factory.readback(nil) and factory.resume(),'historical card material bootstrap failed')
+    if onOwned then onOwned(factory) end
+    local ok,ready=pcall(function()
+        for _,slot in ipairs(slots)do Roots.bind(slot.box,slot) end
+        return factory.create(nil) and factory.readback(nil) and factory.resume()
+    end)
+    if not ok or not ready then
+        if factory.stop() and factory.release() then
+            factory.abandon()
+            error('historical card material bootstrap failed')
+        end
+        -- Native destruction was refused. The entry already owns this object.
+        -- Other callers can retry through the error object's factory as well.
+        error(setmetatable({factory=factory},{__tostring=function()return 'historical card material cleanup pending' end}))
+    end
     return factory
 end
 return M

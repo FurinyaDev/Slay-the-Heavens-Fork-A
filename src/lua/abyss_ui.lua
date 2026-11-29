@@ -1,5 +1,5 @@
 local view, Viewport, background, cardArt, portraits, v25Textures, nativeStage, componentBridge
-local qualityFactory
+local qualityFactory,qualityCleanupElapsed
 local artFailures={}
 local canvasWidth, canvasHeight
 local function qualityDevice()
@@ -10,6 +10,14 @@ local function mobileCanvas()
 end
 local attempted = false
 local fatalMusic
+local function retireQuality()
+    if not qualityFactory then return true end
+    local ok,retired=pcall(function()return qualityFactory.stop() and qualityFactory.release() end)
+    if not ok or not retired then return false end
+    qualityFactory.abandon()
+    qualityFactory=nil
+    return true
+end
 local function failed(phase, reason)
     -- The independent server music graph survives a disabled Lua UI. Retire
     -- this live signal port before cleanup; failure must never retry it.
@@ -25,12 +33,8 @@ local function failed(phase, reason)
         local cleaned,why=pcall(function()view:disable()end)
         if cleaned then view=nil else print('ABYSS_UI cleanup_failed '..tostring(why))end
     end
-    if qualityFactory then
-        pcall(function()
-            if qualityFactory.stop() and qualityFactory.release() then qualityFactory.abandon();qualityFactory=nil end
-        end)
-    end
-    script:EnableUpdate(false)
+    if not retireQuality() then qualityCleanupElapsed=0 end
+    script:EnableUpdate(qualityCleanupElapsed~=nil)
     pcall(function()
         local stage = script.object:GetChild("stage")
         for _, name in ipairs({"battlePanel", "mapPanel", "nodePanel", "deckEntry", "deckPanel",
@@ -160,7 +164,7 @@ local function cardQualityFactory(stage,destroy)
         if componentBridge then return componentBridge.instantiateBusiness(index,parent,name) end
         return game.InstantiateClientUIControl(index,parent)
     end
-    return require('abyss_card_quality_factory').new(stage,instantiate,destroy,binding)
+    return require('abyss_card_quality_factory').new(stage,instantiate,destroy,binding,function(owner)qualityFactory=owner end)
 end
 local function readNativePageLifecycle()
     local uiProfile=require('abyss_ui_profile')
@@ -364,7 +368,17 @@ local function prewarmSelection(gate,dt,frameStarted)
     local eligible=frameStarted and gate and not gate:covered() and titleAllowsSelectionWarmup()
     portraits:warmSelection(eligible==true,dt,frameStarted)
 end
+local function serviceQualityCleanup(dt)
+    if qualityCleanupElapsed==nil then return false end
+    qualityCleanupElapsed=qualityCleanupElapsed+(tonumber(dt) or 0)
+    if qualityCleanupElapsed>=.25 then
+        qualityCleanupElapsed=0
+        if retireQuality() then qualityCleanupElapsed=nil;script:EnableUpdate(false) end
+    end
+    return true
+end
 function OnUpdate(dt)
+    if serviceQualityCleanup(dt) then return end
     if not view or view.disabled or view.visualQuality and view.visualQuality.switching then return end
     local ok, reason = pcall(function()
         local frameStarted=portraits and view.mode=='menu' and os.clock()
@@ -408,6 +422,7 @@ function OnUpdate(dt)
 end
 
 function OnDestroy()
+    qualityCleanupElapsed=nil
     fatalMusic=nil -- Engine teardown only forgets ownership; no native signals.
     pcall(function()require('abyss_card_skin').destroySurface()end)
     if v25Textures then pcall(function()v25Textures:onDestroy()end)end
