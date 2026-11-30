@@ -139,6 +139,10 @@ local function menuAvailable(self,kind,menuAction)
     return self.exitOpen == true
 end
 
+local function runMenuOpen(self)
+    return self.exitOpen and self.menuOpen==true
+end
+
 function M.bindCommand(platform,self,canManagePotions,clickEvent,owner)
     local function bind(box, kind, action, enabled, potionSlot)
             local outsideMenu = kind=='run_dismiss'
@@ -178,13 +182,13 @@ function M.bindCommand(platform,self,canManagePotions,clickEvent,owner)
             end
             local function runMenuAvailable()
                 if runMenuAction then
-                    if outsideMenu or kind=='run_quality' then return self.exitOpen and self.menuOpen==true end
+                    if outsideMenu or kind=='run_quality' then return runMenuOpen(self) end
                     if kind=='run_mainMenu' then return Navigation.canReturnToMainMenu(self) end
                     if Theme.presentationProfile=='official-assets-first' then
-                        if kind=='run_resume' then return self.exitOpen and self.menuOpen==true end
+                        if kind=='run_resume' then return runMenuOpen(self) end
                         if kind~='run_quit' then return false end
                     end
-                    return self.exitOpen and self.menuOpen == true and not self.routeOpen and (not enabled or enabled())
+                    return runMenuOpen(self) and not self.routeOpen and (not enabled or enabled())
                 end
                 if self.menuOpen or self.routeOpen then return false end
                 return characterAvailable()

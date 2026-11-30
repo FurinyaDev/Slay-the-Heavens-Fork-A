@@ -119,7 +119,7 @@ function M.runMenu(self,menu,routeEnabled)
     local hit=main:GetChild('hit')
     local mainAvailable=Navigation.canReturnToMainMenu(self)==true
     hit.interactable,hit.raycastTarget=mainAvailable,mainAvailable
-    menu:GetChild('quit'):SetVisible(mainEnabled and not minimal)
+    menu:GetChild('quit'):SetVisible(mainEnabled)
     for _,state in ipairs({'normal','hover','pressed','disabled'})do
         menu:GetChild('abandon'):GetChild('hit'):GetChild(state):GetChild('label').text=hasRun and '放弃本局' or '退出游戏'
     end
