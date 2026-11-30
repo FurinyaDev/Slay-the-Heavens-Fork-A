@@ -106,8 +106,12 @@ if (['pull_request_target', 'schedule'].includes(process.env.GITHUB_EVENT_NAME))
 }
 
 const options = new Set(process.argv.slice(2));
-if ([...options].some(option => !['--three-repos', '--branches-only'].includes(option))) {
-  throw new Error('Usage: node scripts/branch-hygiene.mjs [--three-repos] [--branches-only]');
+const dynamicOptions = [...options].filter(option => option.startsWith('--dynamic-wip-limit='));
+const dynamicLimit = dynamicOptions.length ? Number(dynamicOptions[0].split('=')[1]) : null;
+if (dynamicOptions.length > 1 || (dynamicLimit !== null &&
+    (!/^--dynamic-wip-limit=\d+$/.test(dynamicOptions[0]) || !Number.isSafeInteger(dynamicLimit))) ||
+    [...options].some(option => !['--three-repos', '--branches-only', ...dynamicOptions].includes(option))) {
+  throw new Error('Usage: node scripts/branch-hygiene.mjs [--three-repos] [--branches-only] [--dynamic-wip-limit=N]');
 }
 const branchesOnly = options.has('--branches-only');
 const main = { full_name: repo };
@@ -142,7 +146,7 @@ const developTree = truncated ? null : new Map(tree.filter(row => row.type !== '
 const history = branchesOnly ? [] : auditHistory({
   repo, branches, prs, comments, tasks: readBacklogRecords(process.cwd()), developTree, loadFiles
 });
-const { rows, wip } = branchInventory(snapshots, repo);
+const { rows, wip } = branchInventory(snapshots, repo, dynamicLimit);
 const ageCandidates = rows.filter(needsBranchAge);
 const measuredAt = Date.now();
 const commits = new Map();
@@ -161,7 +165,7 @@ await Promise.all(Array.from({ length: 6 }, async () => {
   }
 }));
 rows.sort((a, b) => a.category.localeCompare(b.category) ||
-  (b.age_days ?? -1) - (a.age_days ?? -1) || a.branch.localeCompare(b.branch));
+  (b.age_days ?? -1) - (a.age_days ?? -1) || a.repository.localeCompare(b.repository) || a.branch.localeCompare(b.branch));
 const counts = {};
 for (const row of rows) counts[row.category] = (counts[row.category] || 0) + 1;
 const handoffs = await history;
@@ -192,21 +196,25 @@ const lines = [
   ...summary.repositories.map(row => '- ' + row.repository + ': ' + row.total + ' branches, ' + row.prs_open +
     ' open PRs, native head deletion ' + (row.delete_branch_on_merge ?? 'unknown')),
   '',
-  'Main develop open PR branches: **' + wip.main_develop_open_pr_branches + '/' + wip.main_develop_cap + '**. ' +
-    'Unresolved main work refs: **' + wip.unresolved_main_develop_refs + '**.',
-  'Apply the lower of the dynamic WIP limit and the main branch cap. ' +
-    (wip.pause_new_nonurgent ? 'Pause new non-urgent develop branches.' : 'Reconcile unresolved refs before allocating capacity.'),
+  'Main ordinary branches associated with open develop PRs: **' +
+    wip.main_develop_open_pr_branches + '/' + wip.main_develop_cap + '**.',
+  'Distinct sources associated with open develop PRs: **' + wip.develop_open_pr_sources + '**. ' +
+    'Unresolved refs in this inventory: **' + wip.unresolved_develop_refs +
+    '** (main: **' + wip.unresolved_main_develop_refs + '**).',
+  'Effective develop WIP limit: **' + (wip.effective_develop_limit ?? 'dynamic capacity not supplied') + '**.',
+  wip.pause_new_nonurgent ? 'Pause new non-urgent develop work.' :
+    'Reconcile unresolved refs and pending acceptance in Backlog before allocating capacity.',
   '', '## Category counts', '',
   '| Category | Count |', '| --- | ---: |',
   ...Object.entries(counts).sort((a, b) => b[1] - a[1])
     .map(([key, val]) => '| ' + key + ' | ' + val + ' |'),
   '', '## Ownership and closeout review queue', '',
   'Do not delete based on this list alone. Preserve experiments and unique evidence.', '',
-  '| Repository | Branch | HEAD | PR | Last commit | Age (days) | Reason |',
+  '| Repository | Branch | HEAD | PR | Last activity | Age (days) | Reason |',
   '| --- | --- | --- | --- | --- | ---: | --- |',
   ...branchAnomalies.map(row => '| ' + esc(row.repository) + ' | ' + esc(row.branch) + ' | ' + row.sha.slice(0, 12) +
     ' | ' + (row.pr ? '[#' + row.pr + '](https://github.com/' + row.pr_repository + '/pull/' + row.pr + ')' : '-') +
-    ' | ' + esc(row.last_commit?.slice(0, 10)) + ' | ' + esc(row.age_days) + ' | ' + row.anomaly + ' |'),
+    ' | ' + esc(row.last_activity?.slice(0, 10)) + ' | ' + esc(row.age_days) + ' | ' + row.anomaly + ' |'),
   ...(branchesOnly ? [] : ['', '## PR handoff review', '',
   'Develop SHA: `' + developSha + '`. Closed without merge: **' + summary.closed_unmerged_prs +
     '**. Merged into Release: **' + summary.merged_release_prs + '**.', '',
