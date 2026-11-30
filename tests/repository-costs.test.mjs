@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, symlinkSyn
 import { join, resolve, relative, isAbsolute, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { addBranchAge, branchInventory, needsBranchAge } from '../scripts/branch-hygiene-inventory.mjs';
 import { inspectRepository, measureBuilds, requiredBuildOutputs } from '../scripts/repository-costs.mjs';
 
@@ -712,7 +712,7 @@ globalThis.fetch = async url => {
   return {ok: true, json: async () => responses[key]};
 };`);
   const cli = fileURLToPath(new URL('../scripts/branch-hygiene.mjs', import.meta.url));
-  execFileSync(process.execPath, ['--import', preload, cli, '--three-repos', '--branches-only', '--dynamic-wip-limit=2'], {
+  execFileSync(process.execPath, ['--import', pathToFileURL(preload).href, cli, '--three-repos', '--branches-only', '--dynamic-wip-limit=2'], {
     cwd, env: { ...process.env, GITHUB_TOKEN: 'test', GITHUB_REPOSITORY: main, GITHUB_EVENT_NAME: '' }
   });
   const report = JSON.parse(readFileSync(join(cwd, 'build/branch-hygiene.json'), 'utf8'));
