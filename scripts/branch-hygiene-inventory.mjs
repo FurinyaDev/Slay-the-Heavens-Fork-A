@@ -3,9 +3,16 @@ const mainDevelopCap = 15;
 const shaPattern = /^[a-f0-9]{40}$/;
 const repoKey = (repo, ref) => `${repo.toLowerCase()}:${ref}`;
 const specialRef = /^(?:archive|gh-readonly-queue|handoff|release|hotfix)\/|^release-please--/;
-const frozenExperiment = /design-lab|review-decisions|review-economy|review-presentation/;
+const frozenExperiment = /(?:^|\/)(?:design-lab|review-decisions|review-economy|review-presentation)(?:\/|$)/;
+export const inventoryForkIds = { A: 1460097312, B: 1460133275 };
 
-function activeDevelopRefs(rows, owners) {
+function lastPrActivity(matches) {
+  const times = matches.flatMap(({ pr }) => [pr.updated_at, pr.closed_at]).map(value => Date.parse(value))
+    .filter(Number.isFinite);
+  return times.length ? new Date(Math.max(...times)).toISOString() : null;
+}
+
+function activeDevelopRefs(rows, owners, forkRoles) {
   const ordinary = rows.filter(row => row.ordinary_branch && shaPattern.test(row.sha));
   const byBranch = new Map();
   const byCommit = new Map();
@@ -31,20 +38,30 @@ function activeDevelopRefs(rows, owners) {
   }
 
   const heads = ordinary.filter(row => row.open_develop_head);
+  const declaredSources = new Map();
   for (const row of heads) {
     const prs = owners.get(repoKey(row.repository, row.branch)) ?? [];
+    const source = groupOf(row);
+    const declared = declaredSources.get(source) ?? new Set();
     for (const { pr } of prs) {
       if (pr.state !== 'open' || pr.base?.ref !== 'develop' || pr.head.sha !== row.sha) continue;
-      // Reuse the source link already written in PRs. Shared baseline SHAs
-      // and commits associated with multiple refs do not identify a slice.
       const body = (pr.body ?? '').replace(/<!--[^]*?(?:-->|$)/g, '');
-      const links = body.matchAll(/\[Fork [AB] (?:来源|source)\]\(https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/commit\/([a-f0-9]{40})\)/gi);
-      for (const [, repository, sha] of links) {
-        if (repository.toLowerCase() === row.repository.toLowerCase()) continue;
-        const matches = byCommit.get(repoKey(repository, sha.toLowerCase()));
-        if (matches?.length === 1) join(row, matches[0]);
+      const links = body.matchAll(/\[Fork ([AB]) (?:来源|source)\]\(https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/commit\/([a-f0-9]{40})\)/gi);
+      for (const [, role, repository, sha] of links) {
+        const repo = repository.toLowerCase();
+        const key = repoKey(repo, sha.toLowerCase());
+        declared.add(forkRoles.get(repo) === inventoryForkIds[role.toUpperCase()] ? key : null);
       }
     }
+    declaredSources.set(source, declared);
+  }
+  for (const [source, declared] of declaredSources) {
+    // A coordination PR can name multiple independent slices. Only a single
+    // pinned source tied to a unique current ref can identify the same slice.
+    if (declared.size !== 1) continue;
+    const [identity] = declared;
+    const matches = byCommit.get(identity);
+    if (matches?.length === 1) join(source, matches[0]);
   }
   const sources = new Set(heads.map(groupOf));
   const refs = new Set();
@@ -112,12 +129,26 @@ export function branchInventory(repositories, mainRepo, dynamicLimit = null) {
       pr_base: pr?.base?.ref ?? null, merged: Boolean(pr?.merged_at),
       open_develop_head: openDevelopHead, ordinary_branch: ordinaryBranch,
       open_pr_heads: open.map(({ repo, pr }) => ({ repository: repo, number: pr.number })),
-      open_pr_bases: protectedBase, pr_last_activity: pr?.updated_at ?? pr?.closed_at ?? null,
+      open_pr_bases: protectedBase, pr_last_activity: lastPrActivity(exact),
       develop_slice: null, last_commit: null, last_activity: null, age_days: null, anomaly: null
     };
   }));
 
-  const { heads, sources, refs: activeRefs } = activeDevelopRefs(rows, owners);
+  const inventoryRefs = new Set(rows.map(row => repoKey(row.repository, row.branch)));
+  const unobserved = allPrs.flatMap(({ repo, pr }) => {
+    if (pr.state !== 'open' || pr.base?.ref !== 'develop') return [];
+    const headRepo = pr.head?.repo?.full_name;
+    const headRef = pr.head?.ref;
+    const identity = headRepo && headRef ? repoKey(headRepo, headRef) : null;
+    return identity && inventoryRefs.has(identity) ? [] : [{
+      repository: repo, number: pr.number, head_repository: headRepo ?? null,
+      head_ref: headRef ?? null, head_sha: pr.head?.sha ?? null,
+      identity: identity ?? repoKey(repo, '#' + pr.number)
+    }];
+  });
+  const forkRoles = new Map(repositories.map(({ repo, id }) => [repo.toLowerCase(), id]));
+  const { heads, sources, refs: activeRefs } = activeDevelopRefs(rows, owners, forkRoles);
+  const distinctSources = sources.size + new Set(unobserved.map(row => row.identity)).size;
   const isMain = row => row.repository.toLowerCase() === mainRepo.toLowerCase();
   const mirrors = [...activeRefs].filter(row => !row.open_develop_head);
   for (const row of mirrors.filter(needsBranchAge)) row.category = 'duplicate-open-pr-ref';
@@ -127,7 +158,8 @@ export function branchInventory(repositories, mainRepo, dynamicLimit = null) {
   const effective = dynamicLimit === null ? null : Math.min(dynamicLimit, mainDevelopCap);
   const wip = {
     main_develop_open_pr_branches: ordinaryMain,
-    develop_open_pr_sources: sources.size,
+    develop_open_pr_sources: distinctSources,
+    unobserved_develop_open_prs: unobserved,
     duplicate_open_pr_refs: heads.length - sources.size,
     matching_fork_refs: mirrors.filter(row => !isMain(row)).length,
     matching_main_refs: mirrors.filter(isMain).length,
@@ -136,7 +168,7 @@ export function branchInventory(repositories, mainRepo, dynamicLimit = null) {
     main_develop_cap: mainDevelopCap,
     dynamic_develop_limit: dynamicLimit,
     effective_develop_limit: effective,
-    pause_new_nonurgent: ordinaryMain >= mainDevelopCap || sources.size >= (effective ?? mainDevelopCap)
+    pause_new_nonurgent: ordinaryMain >= mainDevelopCap || distinctSources >= (effective ?? mainDevelopCap)
   };
   return { rows, wip };
 }

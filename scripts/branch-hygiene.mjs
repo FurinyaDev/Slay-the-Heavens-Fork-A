@@ -3,7 +3,7 @@
 import { mkdir, writeFile, appendFile, readFile } from 'node:fs/promises';
 import { readBacklogRecords } from './backlog-closeout.mjs';
 import { auditHistory } from './branch-hygiene-history.mjs';
-import { addBranchAge, branchInventory, needsBranchAge } from './branch-hygiene-inventory.mjs';
+import { addBranchAge, branchInventory, inventoryForkIds, needsBranchAge } from './branch-hygiene-inventory.mjs';
 import { projectRepositoryId, projectRepositoryMatches } from './repository-identity.mjs';
 const token = process.env.GITHUB_TOKEN;
 const repo = process.env.GITHUB_REPOSITORY || 'FurinyaWorks/Slay-the-Heavens';
@@ -117,10 +117,11 @@ const branchesOnly = options.has('--branches-only');
 const main = { full_name: repo };
 let repositories = [main];
 if (options.has('--three-repos')) {
-  repositories = await Promise.all([projectRepositoryId, 1460097312, 1460133275].map(id => request('/repositories/' + id)));
+  const forkIds = Object.values(inventoryForkIds);
+  repositories = await Promise.all([projectRepositoryId, ...forkIds].map(id => request('/repositories/' + id)));
   const [origin, ...forks] = repositories;
   if (!projectRepositoryMatches(origin, origin.full_name) || origin.full_name !== repo ||
-      forks.some((fork, i) => fork.id !== [1460097312, 1460133275][i] ||
+      forks.some((fork, i) => fork.id !== forkIds[i] ||
         fork.fork !== true || fork.parent?.id !== projectRepositoryId)) {
     throw new Error('Three-repository branch inventory identity mismatch');
   }
@@ -131,7 +132,7 @@ const [snapshots, comments] = await Promise.all([
     const [branches, prs] = await Promise.all([
       paged('/branches', undefined, name), paged('/pulls?state=all&sort=updated&direction=desc', undefined, name)
     ]);
-    return { repo: name, defaultBranch: repository.default_branch, branches, prs,
+    return { repo: name, id: repository.id, defaultBranch: repository.default_branch, branches, prs,
       deleteBranchOnMerge: repository.delete_branch_on_merge ?? null };
   })),
   branchesOnly ? [] : paged('/issues/comments')
@@ -201,6 +202,7 @@ const lines = [
   'Distinct sources associated with open develop PRs: **' + wip.develop_open_pr_sources + '**. ' +
     'Unresolved refs in this inventory: **' + wip.unresolved_develop_refs +
     '** (main: **' + wip.unresolved_main_develop_refs + '**).',
+  'Open develop PRs with heads absent from inventory: **' + wip.unobserved_develop_open_prs.length + '**.',
   'Effective develop WIP limit: **' + (wip.effective_develop_limit ?? 'dynamic capacity not supplied') + '**.',
   wip.pause_new_nonurgent ? 'Pause new non-urgent develop work.' :
     'Reconcile unresolved refs and pending acceptance in Backlog before allocating capacity.',
