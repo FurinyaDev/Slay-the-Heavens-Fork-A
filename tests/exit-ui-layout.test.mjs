@@ -114,3 +114,21 @@ test('pause menu keeps the outside blocker below its interior catch and compacts
   assert.ok(y('resume') > y('map') && y('map') > y('mainMenu') && y('mainMenu') > y('abandon'));
   assert.equal(y('resume') - y('map'), y('map') - y('mainMenu'));
 });
+
+test('pause menu dismissal covers the actual input canvas at different aspect ratios', () => {
+  const menu = named(gameLayout().controls, 'runMenu');
+  const blocker = child(menu, 'blocker');
+  const anchoredSize = (control, parentSize) => control.size.map((delta, axis) =>
+    delta + ((control.anchor?.max[axis] ?? 0.5) - (control.anchor?.min[axis] ?? 0.5)) * parentSize[axis]);
+
+  for (const viewport of [[1920, 1080], [2556, 1179], [1560, 1080]]) {
+    const scale = Math.min(...viewport.map((pixels, axis) => pixels / theme.canvas.base[axis]));
+    const stageSize = viewport.map(pixels => pixels / scale);
+    const menuSize = anchoredSize(menu, stageSize);
+    const blockerSize = anchoredSize(blocker, menuSize);
+    for (const axis of [0, 1]) {
+      assert.ok(Math.abs(blockerSize[axis] * scale - viewport[axis]) < 0.001,
+        `pause blocker must cover the input canvas at ${viewport.join('×')}, axis ${axis}`);
+    }
+  }
+});

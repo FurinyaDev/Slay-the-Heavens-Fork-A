@@ -42,6 +42,7 @@ export function exitControls(theme = nativeTheme) {
       plate(`menuStroke${i + 1}`, [0, (1 - i) * v.lineStep, v.lineWidth, v.lineHeight], palette.ink));
   }
   const panel = l.panel, menu = theme.layout.runMenu;
+  const fullCanvas = { anchor: { min: [0, 0], max: [1, 1] }, size: [0, 0] };
   return [
     { name: 'exitEntry', kind: 'container', size: [...theme.canvas.base], children: [
       entry,
@@ -60,9 +61,10 @@ export function exitControls(theme = nativeTheme) {
       button('cancel', l.cancel, '继续游戏'),
       button('confirm', l.confirm, '退出并结算', true),
     ] },
-    { name: 'runMenu', kind: 'container', size: [...theme.canvas.base], visible: false, children: [
+    { name: 'runMenu', kind: 'container', ...fullCanvas, visible: false, children: [
       plate('veil', [0, 0, ...theme.canvas.base], c.backdropVeil),
-      { name: 'blocker', kind: 'cursorArea', size: [...theme.canvas.base], focusable: false },
+      // The stage follows the native input canvas; keep the menu artwork on its design coordinates.
+      { name: 'blocker', kind: 'cursorArea', ...fullCanvas, focusable: false },
       plate('border', menu.panel, c.goldDim),
       plate('face', [...menu.panel.slice(0, 2), ...menu.panel.slice(2).map(value => value - s.border * 2)], c.panel),
       // TASK-4.16: 面板自身吞点击，只有面板外的空白（blocker）才关闭菜单。

@@ -28,18 +28,23 @@ local function geometry(root,screen)
     end
     local tree=mount(root,stage,nil,'',1)
     local function pose(row)
-        local x,y,sx,sy=screen[1]/2,-screen[2]/2,1,1
-        if row.parent then x,y,sx,sy=pose(row.parent)end
+        local x,y,sx,sy,parentWidth,parentHeight=screen[1]/2,-screen[2]/2,1,1,screen[1],screen[2]
+        if row.parent then x,y,sx,sy,parentWidth,parentHeight=pose(row.parent)end
         local c,s=row.control,row.spec
         local p=s.position or {0,0}
         local k=s.scale or {1,1}
-        return x+(c.x or p[1])*sx,y+(c.y or p[2])*sy,
-            sx*(c.localScaleX or k[1]),sy*(c.localScaleY or k[2])
+        local anchor=s.anchor or {min={.5,.5},max={.5,.5}}
+        local minimum,maximum=c.anchorMin or anchor.min,c.anchorMax or anchor.max
+        local centerX,centerY=(minimum[1]+maximum[1])/2,(minimum[2]+maximum[2])/2
+        local width=(c.sizeDeltaX or 0)+(maximum[1]-minimum[1])*parentWidth
+        local height=(c.sizeDeltaY or 0)+(maximum[2]-minimum[2])*parentHeight
+        return x+((c.x or p[1])+(centerX-.5)*parentWidth)*sx,
+            y+((c.y or p[2])+(centerY-.5)*parentHeight)*sy,
+            sx*(c.localScaleX or k[1]),sy*(c.localScaleY or k[2]),width,height
     end
     local function rect(row)
-        local x,y,sx,sy=pose(row)
-        local c=row.control
-        return {x=x,y=y,w=(c.sizeDeltaX or 0)*sx,h=(c.sizeDeltaY or 0)*sy,path=row.path}
+        local x,y,sx,sy,width,height=pose(row)
+        return {x=x,y=y,w=width*sx,h=height*sy,path=row.path}
     end
     local function visit(row,x,y,found)
         local c,s=row.control,row.spec
