@@ -53,6 +53,7 @@ function M.start(view)
                 'diagnostic point still hits the earlier actor')
             -- Controlled aim context for renderer QA, not native pointer evidence.
             ui.gesture={run=view.run,battle=s,turn=s.turn,uid=s.hand[slot].uid,slot=slot,
+                generation=ui.selectionEpoch,
                 phase='combat',origin=pose,sx=pose[1],sy=pose[2],
                 x=aimX,y=aimY,moving=true}
             CardInput.begin(ui.gesture,Theme.canvas.base[2],false,Theme.canvas.base[1])
