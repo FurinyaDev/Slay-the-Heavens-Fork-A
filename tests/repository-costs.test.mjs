@@ -520,6 +520,34 @@ test('a develop PR from a fourth repository contributes WIP without inventing a 
   assert.deepEqual(wip.unobserved_develop_open_prs.map(row => row.number), [61, 62]);
 });
 
+test('unobserved head identities keep different or unknown commits independent', () => {
+  const external = 'contributor/elsewhere';
+  const target = ref(main, 'develop');
+  const head = ref(external, 'fix/external');
+  for (const [first, second] of [[sha, next], [null, null], ['invalid', 'invalid']]) {
+    const { wip } = branchInventory([snapshot(main, [branch('develop')], [
+      pr(61, { ...head, sha: first }, target), pr(62, { ...head, sha: second }, target)
+    ])], main, 2);
+    assert.equal(wip.develop_open_pr_sources, 2);
+    assert.equal(wip.main_develop_open_pr_branches, 0);
+    assert.equal(wip.pause_new_nonurgent, true);
+  }
+});
+
+test('a pinned same-repository commit does not join independent open branches', () => {
+  const target = ref(forkA, 'develop');
+  const { rows, wip } = branchInventory([
+    snapshot(main, [branch('develop')]),
+    snapshot(forkA, [branch('fix/original'), branch('fix/follow-on', next)], [
+      pr(1, ref(forkA, 'fix/original'), target),
+      pr(2, ref(forkA, 'fix/follow-on', next), target, { body: fromA })
+    ])
+  ], main, 2);
+  assert.equal(wip.develop_open_pr_sources, 2);
+  assert.equal(wip.pause_new_nonurgent, true);
+  assert.equal(new Set(rows.filter(row => row.develop_slice).map(row => row.develop_slice)).size, 2);
+});
+
 test('a review theme in an ordinary branch name does not exempt it from WIP', () => {
   const target = ref(main, 'develop');
   const work = 'fix/review-presentation-regression';

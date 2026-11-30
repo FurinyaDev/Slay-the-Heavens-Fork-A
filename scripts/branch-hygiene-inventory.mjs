@@ -50,7 +50,9 @@ function activeDevelopRefs(rows, owners, forkRoles) {
       for (const [, role, repository, sha] of links) {
         const repo = repository.toLowerCase();
         const key = repoKey(repo, sha.toLowerCase());
-        declared.add(forkRoles.get(repo) === inventoryForkIds[role.toUpperCase()] ? key : null);
+        const isCrossFork = repo !== row.repository.toLowerCase() &&
+          forkRoles.get(repo) === inventoryForkIds[role.toUpperCase()];
+        declared.add(isCrossFork ? key : null);
       }
     }
     declaredSources.set(source, declared);
@@ -139,11 +141,13 @@ export function branchInventory(repositories, mainRepo, dynamicLimit = null) {
     if (pr.state !== 'open' || pr.base?.ref !== 'develop') return [];
     const headRepo = pr.head?.repo?.full_name;
     const headRef = pr.head?.ref;
-    const identity = headRepo && headRef ? repoKey(headRepo, headRef) : null;
-    return identity && inventoryRefs.has(identity) ? [] : [{
+    const headSha = pr.head?.sha ?? null;
+    const refKey = headRepo && headRef ? repoKey(headRepo, headRef) : null;
+    if (refKey && inventoryRefs.has(refKey)) return [];
+    return [{
       repository: repo, number: pr.number, head_repository: headRepo ?? null,
-      head_ref: headRef ?? null, head_sha: pr.head?.sha ?? null,
-      identity: identity ?? repoKey(repo, '#' + pr.number)
+      head_ref: headRef ?? null, head_sha: headSha,
+      identity: refKey && shaPattern.test(headSha) ? refKey + '@' + headSha : repoKey(repo, '#' + pr.number)
     }];
   });
   const forkRoles = new Map(repositories.map(({ repo, id }) => [repo.toLowerCase(), id]));
