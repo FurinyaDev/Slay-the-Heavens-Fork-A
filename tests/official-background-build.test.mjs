@@ -72,6 +72,22 @@ function beforeRewardBannerInk(controls) {
  return prior;
 }
 
+// #1185 moved the default 12-slot row by one pixel to keep its paging
+// hitbox on-canvas. Authenticate the live lane before restoring only X.
+function beforeRelicPagingOrigin(controls) {
+ const prior=structuredClone(controls);
+ const bars=prior.filter(node=>node.name==='relicBar');
+ assert.equal(bars.length,1,'one default relic bar');
+ const slots=bars[0].children.filter(node=>/^slot\d+$/.test(node.name));
+ assert.equal(slots.length,12,'exact default relic slot count');
+ for(const [i,slot] of slots.entries()) {
+  assert.equal(slot.name,'slot'+(i+1),'unchanged relic slot order');
+  assert.deepEqual(slot.position,[-583+i*38,270],slot.name+' approved #1185 position');
+  slot.position[0]=-584+i*38;
+ }
+ return prior;
+}
+
 test('real UI build registers one shared hidden background host and one native image template without moving controls',t=>{
  const dir=mkdtempSync(join(tmpdir(),'abyss-background-build-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
  buildUI(dir,undefined,{artFeatures:{menuBackground:true,monsters:true}});
@@ -121,11 +137,11 @@ test('real UI build registers one shared hidden background host and one native i
  for(const name of ['confirm','cancel'])character.children.find(n=>n.name===name).visible=false;
  // Pin the original full-tree identities before and after #1007; reverse
  // only the authenticated #1066 title ink on a copy.
- const prior=beforeRewardBannerInk(beforeEventPreviewHosts(approved));
+ const prior=beforeRelicPagingOrigin(beforeRewardBannerInk(beforeEventPreviewHosts(approved)));
  assert.equal(digest(prior),'1ceab50aded5e448e38de47cba984f74c9bedc8eaa1213ce943968165d082983');
  anchorBattlePeriphery({children:prior},1280,false);
  assert.equal(digest(prior),'c127761d9ef7021f65f8f91528c60ae87e918b1419cbc01fb351c659468a0d13');
- const assertControls=controls=>assert.ok(isDeepStrictEqual(beforeRewardBannerInk(beforeEventPreviewHosts(controls)),prior),'approved controls/input and entrance groups remain exact apart from explicit empty artwork hosts');
+ const assertControls=controls=>assert.ok(isDeepStrictEqual(beforeRelicPagingOrigin(beforeRewardBannerInk(beforeEventPreviewHosts(controls))),prior),'approved controls/input and entrance groups remain exact apart from explicit empty artwork hosts');
  removeMenuEdgePlates(original);
  strip(original);
  assertControls(original);
@@ -155,6 +171,12 @@ test('real UI build registers one shared hidden background host and one native i
   const drift=changed(mutate);removeMenuEdgePlates(drift);strip(drift);
   assert.throws(()=>assertControls(drift),assert.AssertionError,
    'only the exact approved passive preview hosts and layers may be reversed');
+ }
+ const relicSlot=(controls,name)=>controls.find(n=>n.name==='relicBar').children.find(n=>n.name===name);
+ for(const [name,axis,offset] of [['slot1',0,1],['slot6',0,-1],['slot12',1,1]]) {
+  const drift=changed(c=>{relicSlot(c,name).position[axis]+=offset;});
+  removeMenuEdgePlates(drift);strip(drift);
+  assert.throws(()=>assertControls(drift),new RegExp(name+' approved #1185 position'));
  }
  const menuOf=c=>c.find(n=>n.name==='menuPanel');
  const edgeOf=c=>menuOf(c).children.find(n=>n.name==='sceneEdgeLeft');
