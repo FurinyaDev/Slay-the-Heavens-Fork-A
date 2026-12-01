@@ -4,6 +4,7 @@ tests/helpers/epochs/**/*.gz -text
 tests/helpers/combined-epoch/*.gz -text
 tests/helpers/combined-epoch/*.mjs text eol=lf
 tests/helpers/integration-source-closure.json text eol=lf
+tests/helpers/potion-callback-after-11042528.json text eol=lf
 tests/helpers/*-source-inverse.mjs text eol=lf
 tests/helpers/m7-core-final-source-inverse.mjs text eol=lf
 tests/helpers/relic-query-source-inverse.mjs text eol=lf
