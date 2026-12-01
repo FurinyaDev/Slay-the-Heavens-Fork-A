@@ -10,8 +10,16 @@ assert(owner.cardPositions[uid][2]==poses[uid].y and poses[uid].y==poses[uid].go
 local before=writes;for i=1,120 do OnUpdate(1/60)end;assert(writes==before,'steady hand wrote geometry')
 local token={name='playArea',run=owner.run,phase=owner.run.phase,battle=owner.run.combat,turn=owner.run.combat.turn,slot=2,uid=uid,selectionEpoch=owner.selectionEpoch}
 assert(inputState.actionReady(token));owner:playSlot(2);assert(not inputState.actionReady(token))
-local g=a:capture(1,false);assert(inputState.cardReady(g));g.turn=g.turn-1;assert(not inputState.cardReady(g))
-g=a:capture(1,false);g.moving=true;owner.carry=g;owner.selected=g.uid;renderDrag()
+local g=captureCard(1,false)
+assert(inputState.cardReady(g),'fresh preview capture must be ready')
+local currentTurn=g.turn;g.turn=currentTurn-1
+assert(not inputState.cardReady(g),'a stale turn must be rejected')
+g.turn=currentTurn
+owner:playSlot(2)
+assert(not inputState.cardReady(g),'a capture from the previous selection must stay stale')
+owner:playSlot(2)
+g=captureCard(1,false);assert(inputState.cardReady(g),'a new capture must bind the current selection')
+g.moving=true;owner.carry=g;owner.selected=g.uid;renderDrag()
 assert(root:GetChild('dragLayer'):GetChild('hit').visible==false)
 assert(root:GetChild('dragLayer').disableCursorEventPassthrough==false)
 owner.gesture=g;owner.carry=nil;renderDrag()
@@ -47,7 +55,7 @@ owner:render();for i=1,120 do OnUpdate(1/60)end
 -- Direct adapter method with a coordinate data object, never dispatch a native event.
 local slot=1;local instance=a.run.combat.hand[slot];local origin=owner.cardPositions[instance.uid]
 local sample={GetUIPos=function()return 640,70 end}
-local drag=a:capture(slot,false);bindings.beginCardDrag(drag,instance,a.run.combat,sample)
+local drag=captureCard(slot,false);bindings.beginCardDrag(drag,instance,a.run.combat,sample)
 assert(drag.origin==origin and drag.grabDx==origin[1] and drag.grabDy==origin[2]+290)
 owner.gesture=nil;owner:render()
 owner:playSlot(2);local commands=a.commandCount;owner:playSelected(nil);assert(a.commandCount==commands+1)

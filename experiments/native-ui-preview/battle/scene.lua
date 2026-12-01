@@ -124,8 +124,13 @@ local function paint()
  for uid in pairs(poses)do if not seen[uid]then poses[uid]=nil end end
  renderDrag()
 end
+local function captureCard(slot,touch)
+ local g=a:capture(slot,touch)
+ if g then g.generation=owner.selectionEpoch end
+ return g
+end
 local function beginSemantic(slot)
- local g=a:capture(slot,false);if not g then return end
+ local g=captureCard(slot,false);if not g then return end
  g.input=ownership.cardInputs[slot];g.input.held=g;g.touch='semantic-not-pointer';g.moving=true
  owner.gesture,owner.selected=g,g.uid;return g
 end
@@ -165,7 +170,7 @@ function OnStart()
   local slot
   for i,c in ipairs(a.run.combat.hand)do if c.uid==self.selected then slot=i;break end end
   if not slot then return false end
-  local g=self.gesture or self.carry or a:capture(slot,true)
+  local g=self.gesture or self.carry or captureCard(slot,true)
   local flight=root:GetChild('playedCard');setFace(flight,a.run.combat.hand[slot])
   local ok,why=a:submit(g,index,'candidate_'..(a.commandCount+1))
   if ok then
